@@ -29,3 +29,11 @@ class RankingStrategy(Protocol):
             requested: Criticidad que se pidió para el plan.
         """
         ...
+
+
+class MostCriticalRanking:
+    """Prefiere siempre las tareas más críticas, sin importar el nivel pedido."""
+
+    def sort_key(self, task_criticality: Criticality, requested: Criticality) -> tuple[int, ...]:
+        """Mayor criticidad primero."""
+        return (-CRITICALITY_RANK[task_criticality],)

@@ -98,3 +98,85 @@ def _choose_equipment(
             f"{params.total}"
         )
     return chosen
+
+
+def generate(
+    candidates: Sequence[Candidate],
+    params: GenerationParams,
+    ranking: RankingStrategy | None = None,
+) -> list[Candidate]:
+    """Selecciona las tareas del plan.
+
+    El resultado es determinista: los mismos datos y parámetros dan siempre el mismo plan.
+
+    Args:
+        candidates: Tareas de la línea que pueden entrar en el plan.
+        params: Parámetros de generación.
+        ranking: Estrategia de ordenación; por defecto, ``ProximityRanking``.
+
+    Returns:
+        Exactamente ``params.total`` tareas distintas que cubren exactamente
+        ``params.coverage`` equipos.
+
+    Raises:
+        GenerationError: Las tareas disponibles no permiten cumplir los parámetros.
+    """
+    strategy = ranking or ProximityRanking()
+    percentages = params.percentages
+    total_percentage = sum(percentages.values())
+    if params.coverage > params.total:
+        raise GenerationError("La cobertura no puede superar la cantidad total de tareas")
+    if total_percentage <= 0:
+        raise GenerationError("Al menos un porcentaje debe ser mayor que cero")
+
+    # Candidatas utilizables, de mejor a peor. Un tipo con 0 % no se usa.
+    usable = sorted(
+        (c for c in candidates if percentages.get(c.type, 0) > 0),
+        key=lambda c: (*strategy.sort_key(c.criticality, params.criticality), c.id_task),
+    )
+    by_equipment: dict[int, list[Candidate]] = {}
+    for candidate in usable:
+        by_equipment.setdefault(candidate.id_equipment, []).append(candidate)
+
+    equipment = _choose_equipment(by_equipment, params)
+    pool = [c for c in usable if c.id_equipment in set(equipment)]
+
+    # Tareas que le corresponderían a cada tipo si el reparto fuera exacto (pueden ser decimales).
+    target = {t: percentages.get(t, 0) / total_percentage * params.total for t in TYPE_ORDER}
+    taken_by_type: Counter[TaskType] = Counter()
+    taken_by_equipment: Counter[int] = Counter()
+    selected: list[Candidate] = []
+
+    def take(candidate: Candidate) -> None:
+        selected.append(candidate)
+        taken_by_type[candidate.type] += 1
+        taken_by_equipment[candidate.id_equipment] += 1
+        pool.remove(candidate)
+
+    def deficit(task_type: TaskType) -> float:
+        return target[task_type] - taken_by_type[task_type]
+
+    # 1. Cobertura: cada equipo elegido aporta su mejor tarea, prefiriendo un tipo que aún falte.
+    for eq in equipment:
+        options = [c for c in pool if c.id_equipment == eq]
+        wanted = [c for c in options if deficit(c.type) > 0]
+        take((wanted or options)[0])
+
+    # 2. Completar hasta el total con el tipo más rezagado que aún tenga tareas. Dentro del tipo,
+    #    la estrategia manda y, a igual preferencia, se prefiere el equipo con menos tareas.
+    while len(selected) < params.total:
+        types_left = [t for t in TYPE_ORDER if any(c.type is t for c in pool)]
+        if not types_left:  # no debería ocurrir: _choose_equipment ya garantizó el total
+            raise GenerationError("No quedan tareas utilizables para completar el plan")
+        task_type = max(types_left, key=deficit)  # max devuelve el primero en caso de empate
+        take(
+            min(
+                (c for c in pool if c.type is task_type),
+                key=lambda c: (
+                    *strategy.sort_key(c.criticality, params.criticality),
+                    taken_by_equipment[c.id_equipment],
+                    c.id_task,
+                ),
+            )
+        )
+    return selected

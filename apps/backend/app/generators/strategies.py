@@ -31,6 +31,19 @@ class RankingStrategy(Protocol):
         ...
 
 
+class ProximityRanking:
+    """Prefiere las tareas cuya criticidad está más cerca de la pedida.
+
+    Con el nivel ``medium`` las tareas ``high`` se prefieren a las ``low`` (ante igual distancia
+    gana la más crítica). Es el criterio por defecto.
+    """
+
+    def sort_key(self, task_criticality: Criticality, requested: Criticality) -> tuple[int, ...]:
+        """Distancia al nivel pedido y, en caso de empate, mayor criticidad primero."""
+        rank = CRITICALITY_RANK[task_criticality]
+        return (abs(rank - CRITICALITY_RANK[requested]), -rank)
+
+
 class MostCriticalRanking:
     """Prefiere siempre las tareas más críticas, sin importar el nivel pedido."""
 

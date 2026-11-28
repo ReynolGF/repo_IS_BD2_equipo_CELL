@@ -1,0 +1,31 @@
+"""Estrategias de ordenación de tareas candidatas (patrón *Strategy*).
+
+El generador de planes necesita decidir qué tarea es «mejor» cuando hay más candidatas que
+huecos. Esa decisión es intercambiable: cada estrategia implementa ``RankingStrategy`` y el
+generador no sabe cuál usa. Añadir otro criterio es añadir una clase y registrarla en
+``RANKING_STRATEGIES``, sin tocar el generador.
+"""
+
+from typing import Protocol
+
+from app.db.enums import Criticality
+
+# Orden numérico de la criticidad: sirve para medir distancias entre niveles.
+CRITICALITY_RANK: dict[Criticality, int] = {
+    Criticality.low: 0,
+    Criticality.medium: 1,
+    Criticality.high: 2,
+}
+
+
+class RankingStrategy(Protocol):
+    """Criterio para ordenar candidatas: la de clave menor se prefiere."""
+
+    def sort_key(self, task_criticality: Criticality, requested: Criticality) -> tuple[int, ...]:
+        """Devuelve la clave de ordenación de una tarea.
+
+        Args:
+            task_criticality: Criticidad de la tarea candidata.
+            requested: Criticidad que se pidió para el plan.
+        """
+        ...

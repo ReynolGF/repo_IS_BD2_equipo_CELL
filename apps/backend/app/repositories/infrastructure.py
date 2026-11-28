@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db.enums import OperationalStatus
@@ -88,7 +88,7 @@ def list_equipment(
         limit: Máximo de resultados.
         offset: Resultados a saltar.
     """
-    conditions = []
+    conditions: list[ColumnElement[bool]] = []
     if id_line is not None:
         conditions.append(
             EquipmentSystem.id_equipment.in_(

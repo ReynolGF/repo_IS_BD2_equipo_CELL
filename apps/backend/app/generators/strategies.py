@@ -50,3 +50,19 @@ class MostCriticalRanking:
     def sort_key(self, task_criticality: Criticality, requested: Criticality) -> tuple[int, ...]:
         """Mayor criticidad primero."""
         return (-CRITICALITY_RANK[task_criticality],)
+
+
+RANKING_STRATEGIES: dict[str, RankingStrategy] = {
+    "proximity": ProximityRanking(),
+    "most_critical": MostCriticalRanking(),
+}
+DEFAULT_STRATEGY = "proximity"
+
+
+def get_strategy(name: str) -> RankingStrategy:
+    """Devuelve la estrategia registrada con ese nombre.
+
+    Raises:
+        KeyError: No existe una estrategia con ese nombre.
+    """
+    return RANKING_STRATEGIES[name]

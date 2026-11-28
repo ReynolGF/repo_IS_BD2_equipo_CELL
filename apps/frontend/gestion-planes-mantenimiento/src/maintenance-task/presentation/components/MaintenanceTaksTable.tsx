@@ -3,11 +3,17 @@ import { DataTable } from "../../../shared/presentation/components/DataTable.tsx
 import { SeverityTag } from "../../../shared/presentation/components/SeverityTag.tsx";
 import type { MaintenanceTasksTableProps } from "../props/MaintenanceTasksTableProps.ts";
 import type { MaintenanceTask } from "../../domain/models/entities/MaintenanceTask.ts";
+import { useDeleteMaintenanceTask } from "../hooks/useDeleteMaintenanceTask.ts";
 
 export const MaintenanceTasksTable = ({
   tasks,
+  setUpdateMaintenanceTaskPopUp,
 }: MaintenanceTasksTableProps) => {
   const [sort, setSort] = useState({ key: "id", asc: true });
+
+  const handleCreate = () => setUpdateMaintenanceTaskPopUp(true);
+  const handleDelete = () => useDeleteMaintenanceTask;
+
   return (
     <DataTable
       columns={[
@@ -42,8 +48,10 @@ export const MaintenanceTasksTable = ({
           <td>{task.timesExecuted}</td>
           <td>
             <div className="row-actions">
-              <button>Editar</button>
-              <button className="danger-link">Eliminar</button>
+              <button onClick={handleCreate}>Editar</button>
+              <button className="danger-link" onClick={handleDelete}>
+                Eliminar
+              </button>
             </div>
           </td>
         </tr>

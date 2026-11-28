@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useCreateMaintenanceTask } from "../hooks/useCreateMaintenanceTask";
+import { useUpdateMaintenanceTask } from "../hooks/useUpdateMaintenanceTask";
 import type { MaintenanceTask } from "../../domain/models/entities/MaintenanceTask";
 import type { MaintenanceTasksModalFormProps } from "../props/MaintenanceTasksModalFormProps";
 
@@ -39,21 +41,14 @@ export const MaintenanceTasksModalForm = ({
     event.preventDefault();
 
     if (submitType === "create") {
-      // Lógica para crear una nueva tarea de mantenimiento
-      console.log("Creando tarea de mantenimiento:", {
-        taskName,
-        line,
-        system,
-        type,
-        severity,
-        duration,
-        author,
-      });
+      //TODO
+      useCreateMaintenanceTask();
       return;
     }
     if (submitType === "update") {
-      // Lógica para actualizar una tarea de mantenimiento existente
-      console.log("Actualizando tarea de mantenimiento:");
+      //TODO
+      useUpdateMaintenanceTask();
+      return;
     }
   };
 

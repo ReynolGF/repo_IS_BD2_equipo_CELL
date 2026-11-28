@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import type { MaintenanceTasksPanelProps } from "../props/MaintenanceTasksPanelProps";
 import { MaintenanceTasksTable } from "./MaintenanceTaksTable";
+import { CreateMaintenanceTasksModal } from "./CreateMaintenanceTasksModal";
+import { UpdateMaintenanceTasksModal } from "./UpdateMaintenanceTasksModal";
 
 export const MaintenanceTasksPanel = ({
   tasks,
@@ -15,6 +17,11 @@ export const MaintenanceTasksPanel = ({
   const [type, setType] = useState("Todos");
   const [severity, setSeverity] = useState("Todas");
 
+  const [createMaintenanceTaskPopUp, setCreateMaintenanceTaskPopUp] =
+    useState(false);
+  const [updateMaintenanceTaskPopUp, setUpdateMaintenanceTaskPopUp] =
+    useState(false);
+
   return (
     <section className="panel">
       <div className="panel-toolbar tabs-toolbar">
@@ -24,7 +31,10 @@ export const MaintenanceTasksPanel = ({
             <span>{tasks.length}</span>
           </button>
         </div>
-        <button className="button min-h-9.5 inline-flex items-center justify-center gap-1.75 rounded-full border border-line-strong px-4 text-[11.5px] font-semibold leading-none whitespace-nowrap transition hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:transform-none button-primary">
+        <button
+          className="button min-h-9.5 inline-flex items-center justify-center gap-1.75 rounded-full border border-line-strong px-4 text-[11.5px] font-semibold leading-none whitespace-nowrap transition hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-45 disabled:transform-none button-primary"
+          onClick={() => setCreateMaintenanceTaskPopUp(true)}
+        >
           <Plus size={12} />
           Agregar tarea
         </button>
@@ -68,7 +78,22 @@ export const MaintenanceTasksPanel = ({
         </label>
         <span className="filter-count">{tasks.length} tareas</span>
       </div>
-      <MaintenanceTasksTable tasks={tasks} />
+      <MaintenanceTasksTable
+        tasks={tasks}
+        setUpdateMaintenanceTaskPopUp={setUpdateMaintenanceTaskPopUp}
+      />
+
+      {createMaintenanceTaskPopUp && (
+        <CreateMaintenanceTasksModal
+          close={() => setCreateMaintenanceTaskPopUp(false)}
+        />
+      )}
+      {updateMaintenanceTaskPopUp && (
+        <UpdateMaintenanceTasksModal
+          taskName="Nombre de la tarea"
+          close={() => setUpdateMaintenanceTaskPopUp(false)}
+        />
+      )}
     </section>
   );
 };

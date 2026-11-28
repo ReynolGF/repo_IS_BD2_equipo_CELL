@@ -1,4 +1,4 @@
-import { CrossIcon } from "lucide-react";
+import { X } from "lucide-react";
 export const CloseButtonMaintenanceTasksModal = ({
   close,
 }: {
@@ -11,7 +11,7 @@ export const CloseButtonMaintenanceTasksModal = ({
       aria-label="Cerrar"
       type="button"
     >
-      <CrossIcon size={10} />
+      <X size={10} />
     </button>
   );
 };

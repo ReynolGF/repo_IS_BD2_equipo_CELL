@@ -2,9 +2,9 @@ import { MaintenanceTasksModalForm } from "./MaintenanceTasksModalForm";
 import type { CreateMaintenanceTaskModalProps } from "../props/CreateMaintenanceTasksModalProps";
 import { CloseButtonMaintenanceTasksModal } from "./CloseButtonMaintenanceTasksModal";
 
-export function CreateMaintenanceTasksModal({
+export const CreateMaintenanceTasksModal = ({
   close,
-}: CreateMaintenanceTaskModalProps) {
+}: CreateMaintenanceTaskModalProps) => {
   return (
     <div
       className="modal-backdrop"
@@ -39,4 +39,4 @@ export function CreateMaintenanceTasksModal({
       </section>
     </div>
   );
-}
+};

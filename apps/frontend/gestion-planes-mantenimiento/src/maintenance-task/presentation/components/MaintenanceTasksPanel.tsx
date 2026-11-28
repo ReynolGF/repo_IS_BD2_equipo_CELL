@@ -22,6 +22,13 @@ export const MaintenanceTasksPanel = ({
   const [updateMaintenanceTaskPopUp, setUpdateMaintenanceTaskPopUp] =
     useState(false);
 
+  const filteredTasks = tasks.filter((task) => {
+    const lineMatch = line === "Todas las líneas" || task.line === line;
+    const typeMatch = type === "Todos" || task.type === type;
+    const severityMatch = severity === "Todas" || task.severity === severity;
+    return lineMatch && typeMatch && severityMatch;
+  });
+
   return (
     <section className="panel">
       <div className="panel-toolbar tabs-toolbar">
@@ -76,10 +83,10 @@ export const MaintenanceTasksPanel = ({
             <option>Baja</option>
           </select>
         </label>
-        <span className="filter-count">{tasks.length} tareas</span>
+        <span className="filter-count">{filteredTasks.length} tareas</span>
       </div>
       <MaintenanceTasksTable
-        tasks={tasks}
+        tasks={filteredTasks}
         setUpdateMaintenanceTaskPopUp={setUpdateMaintenanceTaskPopUp}
       />
 

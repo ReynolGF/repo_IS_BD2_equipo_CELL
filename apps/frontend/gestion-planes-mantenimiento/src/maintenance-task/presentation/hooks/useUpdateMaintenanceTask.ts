@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { UpdateMaintenanceTaskDTO } from "../../application/DTOs/UpdateMaintenanceTaskDTO";
-import { createMaintenanceTask } from "../../composition-root";
+import { createMaintenanceTask } from "../..";
 
 export const useUpdateMaintenanceTask = () => {
   const qc = useQueryClient();

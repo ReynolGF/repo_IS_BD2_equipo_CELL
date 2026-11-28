@@ -1,7 +1,7 @@
 import { CreateMaintenanceTaskUseCase } from "./application/use-cases/CreateMaintenanceTaskUseCase";
 import { DeleteMaintenanceTaskUseCase } from "./application/use-cases/DeleteMaintenanceTaskUseCase";
 import { GetMaintenanceTasksUseCase } from "./application/use-cases/GetMaintenanceTasksUseCase";
-import { GetMaintenanceTaskUseCase } from "./application/use-cases/getMaintenanceTaskUseCase";
+import { GetMaintenanceTaskUseCase } from "./application/use-cases/GetMaintenanceTaskUseCase";
 import { UpdateMaintenanceTaskUseCase } from "./application/use-cases/UpdateMaintenanceTaskUseCase";
 import { MaintenanceTaskService } from "./infrastructure/services/MaintenanceTaskService";
 

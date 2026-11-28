@@ -1,5 +1,5 @@
 import type { MaintenanceTask } from "../../domain/models/entities/MaintenanceTask";
 
-export interface MaintenanceMetricsProps {
+export interface MaintenanceTasksMetricsProps {
   visibleTasks: MaintenanceTask[];
 }

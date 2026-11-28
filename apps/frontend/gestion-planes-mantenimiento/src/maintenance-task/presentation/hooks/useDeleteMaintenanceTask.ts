@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { deleteMaintenanceTask } from "../../composition-root";
+import { deleteMaintenanceTask } from "../..";
 
 export const useDeleteMaintenanceTask = () => {
   const qc = useQueryClient();

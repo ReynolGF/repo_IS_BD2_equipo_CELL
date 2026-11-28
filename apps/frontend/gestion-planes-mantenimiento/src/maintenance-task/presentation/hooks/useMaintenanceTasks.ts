@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getMaintenanceTasks } from "../../composition-root";
+import { getMaintenanceTasks } from "../..";
 
 export const useMaintenanceTasks = () =>
   useQuery({

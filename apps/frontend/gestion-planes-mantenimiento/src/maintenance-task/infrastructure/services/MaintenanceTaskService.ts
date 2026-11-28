@@ -1,4 +1,3 @@
-import axiosCLient from "../http/axiosClient.ts";
 import type { MaintenanceTask } from "../../domain/models/entities/MaintenanceTask.ts";
 import type { MaintenanceTaskRepository } from "../../application/repositories/MaintenanceTaskRepository.ts";
 import type { CreateMaintenanceTaskDTO } from "../../application/DTOs/CreateMaintenanceTaskDTO.ts";
@@ -84,7 +83,8 @@ export class MaintenanceTaskService implements MaintenanceTaskRepository {
     return data;
   }
   async getAllMaintenanceTasks(): Promise<MaintenanceTask[]> {
-    const { data } = await axiosClient.get("/tasks");
-    return data;
+    // const { data } = await axiosClient.get("/tasks");
+    // return data;
+    return databaseTasks;
   }
 }

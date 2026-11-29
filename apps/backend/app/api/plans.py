@@ -12,6 +12,7 @@ from app.schemas.plans import (
     PlanDetail,
     PlanGenerate,
     PlanRead,
+    RevisionCreate,
     ValidationCreate,
 )
 from app.services import plan_generation
@@ -85,3 +86,17 @@ def validate_plan(
 ) -> PlanDetail:
     """Valida un plan generado (técnico con permiso de validación en la línea)."""
     return PlanDetail.from_plan_detail(service.validate_plan(db, technician, id_plan, body))
+
+
+@router.post("/{id_plan}/review", response_model=PlanDetail)
+def review_plan(
+    id_plan: int,
+    body: RevisionCreate,
+    manager: PlantManager = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+) -> PlanDetail:
+    """Revisa un plan validado: lo aprueba o pide uno nuevo con criterios (jefe de planta).
+
+    Pedir un plan nuevo rechaza el plan: se desasigna a sus operarios y queda como registro.
+    """
+    return PlanDetail.from_plan_detail(service.review_plan(db, manager, id_plan, body))

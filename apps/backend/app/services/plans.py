@@ -14,15 +14,16 @@ Reglas:
 
 from collections.abc import Sequence
 
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError, PermissionDeniedError
-from app.db.enums import Occupation, PlanStatus
-from app.models.plans import Plan, Validation
-from app.models.users import Technician, User
+from app.db.enums import DecisionRevision, Occupation, PlanStatus
+from app.models.plans import Plan, PlanOperatorAssignment, Revision, Validation
+from app.models.users import PlantManager, Technician, User
 from app.repositories import authorizations as auth_repo
 from app.repositories import plans as repo
-from app.schemas.plans import ValidationCreate
+from app.schemas.plans import RevisionCreate, ValidationCreate
 from app.services.authorization_policy import AuthorizationPolicy
 from app.services.plan_states import transition
 
@@ -106,5 +107,34 @@ def validate_plan(
             observations=data.observations,
         )
     )
+    db.commit()
+    return _require_plan(db, id_plan)
+
+
+def review_plan(db: Session, manager: PlantManager, id_plan: int, data: RevisionCreate) -> Plan:
+    """Registra la revisión del jefe de planta: aprobar el plan o pedir uno nuevo.
+
+    Al pedir un plan nuevo, el plan pasa a ``rejected`` y se desasigna a todos sus operarios; el
+    plan se conserva como registro. El plan nuevo lo genera un técnico con
+    ``POST /plans/generate`` indicando ``id_origin_revision``.
+
+    Raises:
+        NotFoundError: El plan no existe.
+        ConflictError: El plan no está en estado ``validated``.
+    """
+    plan = _require_plan(db, id_plan)
+    approved = data.decision is DecisionRevision.approve
+    transition(plan, PlanStatus.approved if approved else PlanStatus.rejected)
+    db.add(
+        Revision(
+            id_plan=plan.id_plan,
+            id_manager=manager.id_manager,
+            decision=data.decision,
+            observations=data.observations,
+            new_generation_criteria=data.new_generation_criteria,
+        )
+    )
+    if not approved:
+        db.execute(delete(PlanOperatorAssignment).where(PlanOperatorAssignment.id_plan == id_plan))
     db.commit()
     return _require_plan(db, id_plan)

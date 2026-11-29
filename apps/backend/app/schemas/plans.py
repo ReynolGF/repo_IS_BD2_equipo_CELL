@@ -74,34 +74,6 @@ class PlanGenerate(BaseModel):
         return self
 
 
-class ValidationCreate(BaseModel):
-    """Datos para validar un plan (RF15)."""
-
-    observations: Observations | None = None
-
-    _clean = field_validator("observations")(_clean_optional)
-
-
-class RevisionCreate(BaseModel):
-    """Datos de la revisión de un plan por el jefe de planta (RF13, RF14)."""
-
-    decision: DecisionRevision
-    observations: Observations | None = None
-    new_generation_criteria: Annotated[str, StringConstraints(max_length=2000)] | None = None
-
-    _clean = field_validator("observations", "new_generation_criteria")(_clean_optional)
-
-    @model_validator(mode="after")
-    def _criteria_match_decision(self) -> Self:
-        """Exige criterios al pedir un plan nuevo y los prohíbe al aprobar."""
-        if self.decision is DecisionRevision.request_new_plan:
-            if not self.new_generation_criteria:
-                raise ValueError("Indique los criterios con los que debe elaborarse el plan nuevo")
-        elif self.new_generation_criteria:
-            raise ValueError("Los criterios solo se indican al pedir un plan nuevo")
-        return self
-
-
 class ValidationRead(BaseModel):
     """Validación de un plan."""
 

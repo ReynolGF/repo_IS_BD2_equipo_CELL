@@ -74,6 +74,14 @@ class PlanGenerate(BaseModel):
         return self
 
 
+class ValidationCreate(BaseModel):
+    """Datos para validar un plan (RF15)."""
+
+    observations: Observations | None = None
+
+    _clean = field_validator("observations")(_clean_optional)
+
+
 class ValidationRead(BaseModel):
     """Validación de un plan."""
 

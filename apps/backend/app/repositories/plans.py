@@ -38,6 +38,55 @@ def get(db: Session, id_plan: int) -> Plan | None:
     )
 
 
+def list_plans(
+    db: Session,
+    *,
+    id_line: int | None = None,
+    status: PlanStatus | None = None,
+    id_creator: int | None = None,
+    authorized_technician: int | None = None,
+    limit: int,
+    offset: int,
+) -> tuple[Sequence[Plan], int]:
+    """Lista planes con filtros y paginación, del más reciente al más antiguo.
+
+    Args:
+        db: Sesión de base de datos.
+        id_line: Solo los planes de esa línea.
+        status: Solo los planes en ese estado.
+        id_creator: Solo los creados por ese técnico.
+        authorized_technician: Si se indica, solo los planes de líneas donde ese técnico tiene
+            alguna autorización.
+        limit: Máximo de resultados.
+        offset: Resultados a saltar.
+    """
+    conditions: list[ColumnElement[bool]] = []
+    if id_line is not None:
+        conditions.append(Plan.id_line == id_line)
+    if status is not None:
+        conditions.append(Plan.status == status)
+    if id_creator is not None:
+        conditions.append(Plan.id_creator_technician == id_creator)
+    if authorized_technician is not None:
+        conditions.append(
+            Plan.id_line.in_(
+                select(LineAuthorization.id_line).where(
+                    LineAuthorization.id_technician == authorized_technician
+                )
+            )
+        )
+    total = db.scalar(select(func.count()).select_from(Plan).where(*conditions)) or 0
+    plans = db.scalars(
+        select(Plan)
+        .where(*conditions)
+        .options(*_SUMMARY)
+        .order_by(Plan.creation_date.desc(), Plan.id_plan.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return plans, total
+
+
 def candidate_tasks(
     db: Session, id_line: int, task_ids: Sequence[int] | None = None
 ) -> Sequence[Task]:

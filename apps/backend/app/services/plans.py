@@ -18,11 +18,13 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError, PermissionDeniedError
 from app.db.enums import Occupation, PlanStatus
-from app.models.plans import Plan
-from app.models.users import User
+from app.models.plans import Plan, Validation
+from app.models.users import Technician, User
 from app.repositories import authorizations as auth_repo
 from app.repositories import plans as repo
+from app.schemas.plans import ValidationCreate
 from app.services.authorization_policy import AuthorizationPolicy
+from app.services.plan_states import transition
 
 
 def _require_plan(db: Session, id_plan: int) -> Plan:
@@ -82,3 +84,27 @@ def list_plans(
         limit=limit,
         offset=offset,
     )
+
+
+def validate_plan(
+    db: Session, technician: Technician, id_plan: int, data: ValidationCreate
+) -> Plan:
+    """Registra la validación de un plan por un técnico habilitado en su línea.
+
+    Raises:
+        NotFoundError: El plan no existe.
+        PermissionDeniedError: El técnico no puede validar en la línea del plan.
+        ConflictError: El plan no está en estado ``generated``.
+    """
+    plan = _require_plan(db, id_plan)
+    AuthorizationPolicy(db).require_validate(technician.id_technician, plan.id_line)
+    transition(plan, PlanStatus.validated)
+    db.add(
+        Validation(
+            id_plan=plan.id_plan,
+            id_technician=technician.id_technician,
+            observations=data.observations,
+        )
+    )
+    db.commit()
+    return _require_plan(db, id_plan)

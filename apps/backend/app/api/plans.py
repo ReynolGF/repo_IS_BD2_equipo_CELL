@@ -3,12 +3,17 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_technician, require_role
+from app.api.deps import get_current_manager, get_current_technician, require_role
 from app.core.database import get_db
 from app.db.enums import Occupation, PlanStatus
-from app.models.users import Technician, User
+from app.models.users import PlantManager, Technician, User
 from app.schemas.common import Page
-from app.schemas.plans import PlanDetail, PlanGenerate, PlanRead
+from app.schemas.plans import (
+    PlanDetail,
+    PlanGenerate,
+    PlanRead,
+    ValidationCreate,
+)
 from app.services import plan_generation
 from app.services import plans as service
 
@@ -69,3 +74,14 @@ def get_plan(
 ) -> PlanDetail:
     """Devuelve un plan con sus tareas, validaciones y revisión."""
     return PlanDetail.from_plan_detail(service.get_plan(db, user, id_plan))
+
+
+@router.post("/{id_plan}/validate", response_model=PlanDetail)
+def validate_plan(
+    id_plan: int,
+    body: ValidationCreate,
+    technician: Technician = Depends(get_current_technician),
+    db: Session = Depends(get_db),
+) -> PlanDetail:
+    """Valida un plan generado (técnico con permiso de validación en la línea)."""
+    return PlanDetail.from_plan_detail(service.validate_plan(db, technician, id_plan, body))

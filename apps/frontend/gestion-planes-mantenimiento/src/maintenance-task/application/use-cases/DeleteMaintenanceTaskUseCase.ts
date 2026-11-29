@@ -1,6 +1,6 @@
 import type { MaintenanceTask } from "../../domain/models/entities/MaintenanceTask";
 import type { CreateMaintenanceTaskDTO } from "../DTOs/CreateMaintenanceTaskDTO";
-import type { MaintenanceTaskRepository } from "../repositories/MaintenanceTaskRepository";
+import type { MaintenanceTaskRepository } from "../../domain/repositories/MaintenanceTaskRepository";
 
 export class DeleteMaintenanceTaskUseCase {
   private readonly maintenanceTaskService: MaintenanceTaskRepository;

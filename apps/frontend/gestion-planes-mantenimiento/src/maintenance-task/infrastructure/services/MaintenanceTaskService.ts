@@ -1,8 +1,10 @@
-import type { MaintenanceTask } from "../../domain/models/entities/MaintenanceTask.ts";
-import type { MaintenanceTaskRepository } from "../../application/repositories/MaintenanceTaskRepository.ts";
-import type { CreateMaintenanceTaskDTO } from "../../application/DTOs/CreateMaintenanceTaskDTO.ts";
-import type { UpdateMaintenanceTaskDTO } from "../../application/DTOs/UpdateMaintenanceTaskDTO.ts";
 import axiosClient from "../http/axiosClient.ts";
+import type { MaintenanceTask } from "../../domain/models/entities/MaintenanceTask.ts";
+import type { MaintenanceTaskRepository } from "../../domain/repositories/MaintenanceTaskRepository.ts";
+import type { MaintenanceTaskAPI } from "../mappers/MaintenanceTaskAPI.ts";
+import { MaintenanceTaskMapper } from "../mappers/MaintenanceTaskMapper.ts";
+import type { UpdateMaintenanceTaskPayload } from "../../domain/repositories/UpdateMaintenanceTaskPayload.ts";
+import type { CreateMaintenanceTaskPayload } from "../../domain/repositories/CreateMaintenanceTaskPayload.ts";
 
 const databaseTasks: MaintenanceTask[] = [
   {
@@ -64,12 +66,12 @@ const databaseTasks: MaintenanceTask[] = [
 
 export class MaintenanceTaskService implements MaintenanceTaskRepository {
   async createMaintenanceTask(
-    task: CreateMaintenanceTaskDTO,
+    task: CreateMaintenanceTaskPayload,
   ): Promise<MaintenanceTask | null> {
     throw new Error("Method not implemented.");
   }
   async updateMaintenanceTask(
-    task: UpdateMaintenanceTaskDTO,
+    task: UpdateMaintenanceTaskPayload,
   ): Promise<MaintenanceTask | null> {
     throw new Error("Method not implemented.");
   }
@@ -79,12 +81,15 @@ export class MaintenanceTaskService implements MaintenanceTaskRepository {
   async getMaintenanceTaskById(
     taskId: string,
   ): Promise<MaintenanceTask | null> {
-    const { data } = await axiosClient.get(`/tasks/${taskId}`);
+    const { data } = await axiosClient.get<MaintenanceTaskAPI>(
+      `/tasks/${taskId}`,
+    );
     return data;
   }
   async getAllMaintenanceTasks(): Promise<MaintenanceTask[]> {
-    // const { data } = await axiosClient.get("/tasks");
-    // return data;
-    return databaseTasks;
+    const { data } = await axiosClient.get<MaintenanceTaskAPI[]>("/tasks");
+    return data.map((task: MaintenanceTaskAPI) =>
+      MaintenanceTaskMapper.toDomain(task),
+    );
   }
 }

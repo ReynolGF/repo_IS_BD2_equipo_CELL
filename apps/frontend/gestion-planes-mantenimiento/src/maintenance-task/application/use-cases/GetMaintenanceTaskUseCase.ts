@@ -1,5 +1,5 @@
 import type { MaintenanceTask } from "../../domain/models/entities/MaintenanceTask";
-import type { MaintenanceTaskRepository } from "../repositories/MaintenanceTaskRepository";
+import type { MaintenanceTaskRepository } from "../../domain/repositories/MaintenanceTaskRepository";
 
 export class GetMaintenanceTaskUseCase {
   private readonly maintenanceTaskService: MaintenanceTaskRepository;

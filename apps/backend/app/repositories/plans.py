@@ -101,3 +101,17 @@ def candidate_tasks(
     if task_ids is not None:
         statement = statement.where(Task.id_task.in_(task_ids))
     return db.scalars(statement.order_by(Task.id_task)).all()
+
+
+def get_revision(db: Session, id_revision: int) -> Revision | None:
+    """Devuelve la revisión con su plan, o ``None`` si no existe."""
+    return db.scalar(
+        select(Revision)
+        .where(Revision.id_revision == id_revision)
+        .options(joinedload(Revision.plan))
+    )
+
+
+def revision_has_plan(db: Session, id_revision: int) -> bool:
+    """Indica si ya existe un plan nuevo creado a partir de esa revisión."""
+    return db.scalar(select(Plan.id_plan).where(Plan.id_origin_revision == id_revision)) is not None

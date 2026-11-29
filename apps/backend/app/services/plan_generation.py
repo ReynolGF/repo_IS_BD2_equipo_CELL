@@ -20,6 +20,25 @@ from app.schemas.plans import PlanGenerate
 from app.services.authorization_policy import AuthorizationPolicy
 
 
+def _check_origin_revision(db: Session, id_revision: int, id_line: int) -> None:
+    """Valida que la revisión pueda originar un plan nuevo en esa línea.
+
+    Raises:
+        NotFoundError: La revisión no existe.
+        BusinessRuleError: La revisión no pidió un plan nuevo o es de otra línea.
+        ConflictError: Ya existe un plan nuevo creado a partir de esa revisión.
+    """
+    revision = repo.get_revision(db, id_revision)
+    if revision is None:
+        raise NotFoundError("Revisión no encontrada")
+    if revision.decision is not DecisionRevision.request_new_plan:
+        raise BusinessRuleError("Esa revisión aprobó el plan: no pidió un plan nuevo")
+    if revision.plan.id_line != id_line:
+        raise BusinessRuleError("La revisión corresponde a un plan de otra línea")
+    if repo.revision_has_plan(db, id_revision):
+        raise ConflictError("Ya existe un plan nuevo creado a partir de esa revisión")
+
+
 def _load_candidates(db: Session, data: PlanGenerate) -> list[Candidate]:
     """Carga las tareas de la línea que pueden entrar en el plan.
 
@@ -58,6 +77,8 @@ def generate_plan(db: Session, technician: Technician, data: PlanGenerate) -> Pl
     if db.get(ProductionLine, data.id_line) is None:
         raise NotFoundError("Línea no encontrada")
     AuthorizationPolicy(db).require_generate(technician.id_technician, data.id_line)
+    if data.id_origin_revision is not None:
+        _check_origin_revision(db, data.id_origin_revision, data.id_line)
 
     percentages = data.rounded_percentages
     params = GenerationParams(

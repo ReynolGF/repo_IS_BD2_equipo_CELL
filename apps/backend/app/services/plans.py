@@ -1,0 +1,84 @@
+"""Consulta, validación y revisión de planes (RF12, RF13, RF14, RF15, RF16).
+
+Reglas:
+
+* Un técnico ve los planes de las líneas donde tiene alguna autorización (RF12); el jefe de
+  planta y el administrador ven todos.
+* Solo un plan ``generated`` se puede validar, y solo un técnico con ``can_validate`` en la línea
+  (RF15). Cualquier técnico habilitado puede validar, incluido quien creó el plan. Una
+  validación pasa el plan a ``validated``, así que cada plan tiene una sola.
+* Solo un plan ``validated`` se puede revisar. El jefe aprueba (``approved``) o pide un plan
+  nuevo con criterios (``rejected``) (RF13, RF14). Cada plan tiene una sola revisión.
+* Rechazar un plan desasigna a todos sus operarios y lo deja como registro inmutable.
+"""
+
+from collections.abc import Sequence
+
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import NotFoundError, PermissionDeniedError
+from app.db.enums import Occupation, PlanStatus
+from app.models.plans import Plan
+from app.models.users import User
+from app.repositories import authorizations as auth_repo
+from app.repositories import plans as repo
+from app.services.authorization_policy import AuthorizationPolicy
+
+
+def _require_plan(db: Session, id_plan: int) -> Plan:
+    """Devuelve el plan o lanza ``NotFoundError``."""
+    plan = repo.get(db, id_plan)
+    if plan is None:
+        raise NotFoundError("Plan no encontrado")
+    return plan
+
+
+def get_plan(db: Session, user: User, id_plan: int) -> Plan:
+    """Devuelve un plan con su detalle si el usuario puede verlo.
+
+    Raises:
+        NotFoundError: El plan no existe.
+        PermissionDeniedError: Un técnico sin autorización en la línea del plan.
+    """
+    plan = _require_plan(db, id_plan)
+    if user.occupation is Occupation.technician:
+        technician = user.technician
+        if technician is None or (
+            auth_repo.find_active(db, technician.id_technician, plan.id_line) is None
+        ):
+            raise PermissionDeniedError("No estás autorizado en la línea de este plan")
+    return plan
+
+
+def list_plans(
+    db: Session,
+    user: User,
+    *,
+    id_line: int | None,
+    status: PlanStatus | None,
+    id_creator: int | None,
+    limit: int,
+    offset: int,
+) -> tuple[Sequence[Plan], int]:
+    """Lista los planes que el usuario puede ver.
+
+    Raises:
+        PermissionDeniedError: Un técnico pide una línea donde no está autorizado.
+    """
+    authorized = None
+    if user.occupation is Occupation.technician:
+        technician = user.technician
+        if technician is None:
+            raise PermissionDeniedError("El usuario no tiene perfil de técnico")
+        authorized = technician.id_technician
+        if id_line is not None and auth_repo.find_active(db, authorized, id_line) is None:
+            raise PermissionDeniedError("No estás autorizado en esta línea")
+    return repo.list_plans(
+        db,
+        id_line=id_line,
+        status=status,
+        id_creator=id_creator,
+        authorized_technician=authorized,
+        limit=limit,
+        offset=offset,
+    )

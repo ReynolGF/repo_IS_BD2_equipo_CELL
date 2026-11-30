@@ -36,3 +36,36 @@ def list_assignments_of_plan(db: Session, id_plan: int) -> Sequence[PlanOperator
         .options(*_ASSIGNMENT_WITH_OPERATOR)
         .order_by(PlanOperatorAssignment.assignment_date, PlanOperatorAssignment.id_operator)
     ).all()
+
+
+def list_assignments_of_operator(
+    db: Session, id_operator: int, *, from_date: date | None = None
+) -> Sequence[PlanOperatorAssignment]:
+    """Lista las asignaciones de un operario con su plan, su línea y su creador cargados."""
+    statement = (
+        select(PlanOperatorAssignment)
+        .where(PlanOperatorAssignment.id_operator == id_operator)
+        .options(
+            joinedload(PlanOperatorAssignment.plan).options(
+                joinedload(Plan.line),
+                joinedload(Plan.creator_technician).joinedload(Technician.user),
+            )
+        )
+        .order_by(PlanOperatorAssignment.assignment_date, PlanOperatorAssignment.id_plan)
+    )
+    if from_date is not None:
+        statement = statement.where(PlanOperatorAssignment.assignment_date >= from_date)
+    return db.scalars(statement).all()
+
+
+def operator_is_assigned(db: Session, id_operator: int, id_plan: int) -> bool:
+    """Indica si el operario tiene asignado el plan en alguna fecha."""
+    return (
+        db.scalar(
+            select(PlanOperatorAssignment.id_plan).where(
+                PlanOperatorAssignment.id_operator == id_operator,
+                PlanOperatorAssignment.id_plan == id_plan,
+            )
+        )
+        is not None
+    )

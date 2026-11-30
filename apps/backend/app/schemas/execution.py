@@ -7,6 +7,8 @@ from pydantic import BaseModel, StringConstraints, field_validator
 
 from app.core.text import clean_text
 from app.models.plans import PlanOperatorAssignment
+from app.schemas.infrastructure import LineRead
+from app.schemas.plans import PlanRead
 
 
 def _clean_optional(value: str | None) -> str | None:
@@ -48,3 +50,17 @@ class AssignmentRead(BaseModel):
             assignment_date=assignment.assignment_date,
             id_plan=assignment.id_plan,
         )
+
+
+class OperatorPlanItem(BaseModel):
+    """Un plan asignado a un operario, con su fecha."""
+
+    assignment_date: date
+    plan: PlanRead
+
+
+class OperatorLinePlans(BaseModel):
+    """Planes de un operario en una línea de producción (RF18)."""
+
+    line: LineRead
+    plans: list[OperatorPlanItem]

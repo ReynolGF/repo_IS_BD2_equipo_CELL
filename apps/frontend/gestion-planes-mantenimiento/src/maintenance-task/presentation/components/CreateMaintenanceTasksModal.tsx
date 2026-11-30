@@ -1,4 +1,4 @@
-import { MaintenanceTasksModalForm } from "./MaintenanceTasksModalForm";
+import { CreateMaintenanceTasksModalForm } from "./CreateMaintenanceTasksModalForm";
 import type { CreateMaintenanceTaskModalProps } from "../props/CreateMaintenanceTasksModalProps";
 import { CloseButtonMaintenanceTasksModal } from "./CloseButtonMaintenanceTasksModal";
 
@@ -26,16 +26,7 @@ export const CreateMaintenanceTasksModal = ({
           </div>
           <CloseButtonMaintenanceTasksModal close={close} />
         </div>
-        <MaintenanceTasksModalForm submitType="create" />
-
-        <div className="modal-actions">
-          <button type="button" className="button button-quiet" onClick={close}>
-            Cancelar
-          </button>
-          <button className="button button-primary" type="submit">
-            Guardar tarea
-          </button>
-        </div>
+        <CreateMaintenanceTasksModalForm close={close} />
       </section>
     </div>
   );

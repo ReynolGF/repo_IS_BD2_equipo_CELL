@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { useCreateMaintenanceTask } from "../hooks/useCreateMaintenanceTask";
-import { useUpdateMaintenanceTask } from "../hooks/useUpdateMaintenanceTask";
 import type { MaintenanceTask } from "../../domain/models/entities/MaintenanceTask";
-import type { MaintenanceTasksModalFormProps } from "../props/MaintenanceTasksModalFormProps";
 
 const lines = [
   { id: "1", name: "Línea 1" },
@@ -25,9 +23,11 @@ const technicians = [
   { id: "5", name: "Luis Fernández" },
 ];
 
-export const MaintenanceTasksModalForm = ({
-  submitType,
-}: MaintenanceTasksModalFormProps) => {
+export const CreateMaintenanceTasksModalForm = ({
+  close,
+}: {
+  close: () => void;
+}) => {
   const [taskName, setTaskName] = useState("");
   const [line, setLine] = useState("");
   const [system, setSystem] = useState("");
@@ -35,21 +35,14 @@ export const MaintenanceTasksModalForm = ({
   const [severity, setSeverity] = useState("");
   const [duration, setDuration] = useState(0);
   const [author, setAuthor] = useState("");
-  const [error, setError] = useState("");
+  const [error] = useState("");
+
+  const createUser = useCreateMaintenanceTask();
 
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (submitType === "create") {
-      //TODO
-      useCreateMaintenanceTask();
-      return;
-    }
-    if (submitType === "update") {
-      //TODO
-      useUpdateMaintenanceTask();
-      return;
-    }
+    return;
   };
 
   return (
@@ -146,6 +139,15 @@ export const MaintenanceTasksModalForm = ({
       </div>
 
       {error && <div className="form-error">{error}</div>}
+
+      <div className="modal-actions">
+        <button type="button" className="button button-quiet" onClick={close}>
+          Cancelar
+        </button>
+        <button className="button button-primary" type="submit">
+          Guardar tarea
+        </button>
+      </div>
     </form>
   );
 };

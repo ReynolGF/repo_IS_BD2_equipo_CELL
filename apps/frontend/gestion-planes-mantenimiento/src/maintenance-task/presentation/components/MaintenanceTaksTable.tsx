@@ -10,9 +10,11 @@ export const MaintenanceTasksTable = ({
   setUpdateMaintenanceTaskPopUp,
 }: MaintenanceTasksTableProps) => {
   const [sort, setSort] = useState({ key: "id", asc: true });
-
+  const delteUser = useDeleteMaintenanceTask();
   const handleCreate = () => setUpdateMaintenanceTaskPopUp(true);
-  const handleDelete = () => useDeleteMaintenanceTask;
+  const handleDelete = () => {
+    return;
+  };
 
   return (
     <DataTable

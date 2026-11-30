@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, authorizations, equipment, health, lines, plans, tasks, users
+from app.api import auth, authorizations, equipment, execution, health, lines, plans, tasks, users
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 
@@ -29,3 +29,4 @@ app.include_router(lines.router)
 app.include_router(equipment.router)
 app.include_router(tasks.router)
 app.include_router(plans.router)
+app.include_router(execution.router)

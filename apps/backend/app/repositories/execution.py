@@ -11,6 +11,7 @@ from app.models.execution import Intervention, Reinspection
 from app.models.infrastructure import LineAuthorization
 from app.models.plans import Plan, PlanOperatorAssignment
 from app.models.users import Operator, Technician
+
 # --- Asignaciones -----------------------------------------------------------------------------
 
 _ASSIGNMENT_WITH_OPERATOR = (joinedload(PlanOperatorAssignment.operator).joinedload(Operator.user),)

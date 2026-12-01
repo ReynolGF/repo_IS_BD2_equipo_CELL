@@ -3,13 +3,13 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, authorizations, equipment, health, lines, tasks, users
+from app.api import auth, authorizations, equipment, health, lines, plans, tasks, users
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 
 settings = get_settings()
 
-app = FastAPI(title="Cell - Mantenimiento Industrial", version="0.3.0")
+app = FastAPI(title="Cell - Mantenimiento Industrial", version="0.4.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -28,3 +28,4 @@ app.include_router(authorizations.router)
 app.include_router(lines.router)
 app.include_router(equipment.router)
 app.include_router(tasks.router)
+app.include_router(plans.router)

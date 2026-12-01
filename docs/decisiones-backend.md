@@ -2,7 +2,7 @@
 
 Este documento registra las decisiones técnicas y las reglas de negocio que el informe de diseño
 deja pendientes. Las filas marcadas **Propuesta** deben discutirse y confirmarse en equipo antes de
-las fases posteriores.
+la Fase 4 (generador de planes) y la Fase 7 (reportes).
 
 ## Decisiones técnicas
 
@@ -35,8 +35,10 @@ pruebas más complejas). Cambiarlo más adelante es costoso.
 | Duplicados semánticos de tareas | Comparar el texto normalizado (minúsculas, sin tildes, espacios colapsados) por equipo y tipo | **Acordada (Fase 3)** |
 | Cumplimiento | Intervenciones «cumplida» / intervenciones registradas | Propuesta |
 | Plan rechazado | Se conserva como registro con estado `rejected`; se desasigna a todos sus operarios y no admite más cambios (estado final) | **Acordada (Fase 4)** |
+| Generación, validación y revisión de planes (Fase 4) | Ver `planes.md`: criticidad como preferencia, una validación y una revisión por plan, jefe revisa solo planes validados, el creador puede validar | Propuesta |
 | Eliminación de usuarios | No se eliminan: se desactivan con `users.is_active`. Las FK `id_user` de los perfiles son `NOT NULL` y `RESTRICT`; no hay endpoint de borrado | **Acordada** |
 | Gestión de líneas, equipos y asignaciones de operarios | Solo el administrador | **Acordada (Fase 3)** |
+| Resto de permisos y borrado en la Fase 3 | Ver `lineas-equipos-y-tareas.md` | Propuesta |
 | Hash de contraseñas (Fase 2) | `bcrypt` directo con SHA-256 previo (sin `passlib`) | **Acordada (Fase 2)** |
 
 ## Contrato con el frontend

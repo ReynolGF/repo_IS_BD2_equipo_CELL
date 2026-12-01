@@ -9,13 +9,25 @@ from app.api.deps import get_current_operator, require_admin, require_role
 from app.core.database import get_db
 from app.db.enums import Occupation
 from app.models.users import Operator, User
-from app.schemas.execution import AssignmentCreate, AssignmentRead, OperatorLinePlans
+from app.schemas.execution import (
+    AssignmentCreate,
+    AssignmentRead,
+    InterventionCreate,
+    InterventionRead,
+    OperatorLinePlans,
+)
 from app.schemas.infrastructure import LineRead
-from app.services import plan_assignments
+from app.services import plan_assignments, plan_execution
 
 router = APIRouter(tags=["execution"])
 
 _can_see_assignments = require_role(Occupation.administrator, Occupation.plant_manager)
+_can_see_interventions = require_role(
+    Occupation.operator,
+    Occupation.technician,
+    Occupation.plant_manager,
+    Occupation.administrator,
+)
 
 
 # --- Asignación (RF17) ------------------------------------------------------------------------
@@ -77,4 +89,41 @@ def my_plans(
     return [
         OperatorLinePlans(line=LineRead.model_validate(line), plans=items)
         for line, items in plan_assignments.plans_by_line(db, operator, from_date=from_date)
+    ]
+
+
+# --- Intervenciones (RF19, RF20) --------------------------------------------------------------
+
+
+@router.post(
+    "/plans/{id_plan}/interventions",
+    response_model=InterventionRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def register_intervention(
+    id_plan: int,
+    body: InterventionCreate,
+    operator: Operator = Depends(get_current_operator),
+    db: Session = Depends(get_db),
+) -> InterventionRead:
+    """Registra una intervención sobre una tarea del plan (operario asignado).
+
+    La primera intervención pasa el plan de ``approved`` a ``in_execution``.
+    """
+    return InterventionRead.from_intervention(
+        plan_execution.register_intervention(db, operator, id_plan, body)
+    )
+
+
+@router.get("/plans/{id_plan}/interventions", response_model=list[InterventionRead])
+def list_interventions(
+    id_plan: int,
+    id_task: int | None = Query(default=None),
+    user: User = Depends(_can_see_interventions),
+    db: Session = Depends(get_db),
+) -> list[InterventionRead]:
+    """Lista las intervenciones del plan. Un operario ve solo las suyas."""
+    return [
+        InterventionRead.from_intervention(i)
+        for i in plan_execution.list_interventions(db, user, id_plan, id_task=id_task)
     ]

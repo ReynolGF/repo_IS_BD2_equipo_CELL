@@ -12,6 +12,7 @@ Reglas:
   (RF24).
 """
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
@@ -22,10 +23,10 @@ from app.core.exceptions import (
     NotFoundError,
     PermissionDeniedError,
 )
-from app.db.enums import ReinspectionStatus
+from app.db.enums import Occupation, ReinspectionStatus
 from app.models.execution import Reinspection
 from app.models.plans import Plan
-from app.models.users import Operator, Technician
+from app.models.users import Operator, Technician, User
 from app.repositories import authorizations as auth_repo
 from app.repositories import execution as repo
 from app.schemas.execution import ReinspectionCreate, ReinspectionResolve
@@ -84,6 +85,65 @@ def _require(db: Session, id_reinspection: int) -> Reinspection:
     if reinspection is None:
         raise NotFoundError("Reinspección no encontrada")
     return reinspection
+
+
+def get_reinspection(db: Session, user: User, id_reinspection: int) -> Reinspection:
+    """Devuelve una reinspección si el usuario puede verla.
+
+    Raises:
+        NotFoundError: No existe.
+        PermissionDeniedError: Un operario pide la de otro, o un técnico la de una línea donde no
+            está autorizado.
+    """
+    reinspection = _require(db, id_reinspection)
+    if user.occupation is Occupation.operator:
+        if (
+            user.operator is None
+            or reinspection.intervention.id_operator != user.operator.id_operator
+        ):
+            raise PermissionDeniedError("Esta solicitud no es tuya")
+    elif user.occupation is Occupation.technician:
+        id_line = _line_of(db, reinspection.intervention.id_plan)
+        if user.technician is None or (
+            auth_repo.find_active(db, user.technician.id_technician, id_line) is None
+        ):
+            raise PermissionDeniedError("No estás autorizado en la línea de esta solicitud")
+    return reinspection
+
+
+def list_reinspections(
+    db: Session,
+    user: User,
+    *,
+    status: ReinspectionStatus | None,
+    id_plan: int | None,
+    limit: int,
+    offset: int,
+) -> tuple[Sequence[Reinspection], int]:
+    """Lista las reinspecciones que el usuario puede ver, con filtros y paginación.
+
+    Raises:
+        PermissionDeniedError: El usuario no tiene el perfil que su rol exige.
+    """
+    id_operator = None
+    authorized = None
+    if user.occupation is Occupation.operator:
+        if user.operator is None:
+            raise PermissionDeniedError("El usuario no tiene perfil de operario")
+        id_operator = user.operator.id_operator
+    elif user.occupation is Occupation.technician:
+        if user.technician is None:
+            raise PermissionDeniedError("El usuario no tiene perfil de técnico")
+        authorized = user.technician.id_technician
+    return repo.list_reinspections(
+        db,
+        id_operator=id_operator,
+        authorized_technician=authorized,
+        status=status,
+        id_plan=id_plan,
+        limit=limit,
+        offset=offset,
+    )
 
 
 def resolve_reinspection(

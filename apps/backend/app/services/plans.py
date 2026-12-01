@@ -22,6 +22,7 @@ from app.db.enums import DecisionRevision, Occupation, PlanStatus
 from app.models.plans import Plan, PlanOperatorAssignment, Revision, Validation
 from app.models.users import PlantManager, Technician, User
 from app.repositories import authorizations as auth_repo
+from app.repositories import execution as exec_repo
 from app.repositories import plans as repo
 from app.schemas.plans import RevisionCreate, ValidationCreate
 from app.services.authorization_policy import AuthorizationPolicy
@@ -41,10 +42,17 @@ def get_plan(db: Session, user: User, id_plan: int) -> Plan:
 
     Raises:
         NotFoundError: El plan no existe.
-        PermissionDeniedError: Un técnico sin autorización en la línea del plan.
+        PermissionDeniedError: Un técnico sin autorización en la línea del plan, o un operario
+            que no tiene asignado el plan.
     """
     plan = _require_plan(db, id_plan)
-    if user.occupation is Occupation.technician:
+    if user.occupation is Occupation.operator:
+        operator = user.operator
+        if operator is None or not exec_repo.operator_is_assigned(
+            db, operator.id_operator, id_plan
+        ):
+            raise PermissionDeniedError("No tienes asignado este plan")
+    elif user.occupation is Occupation.technician:
         technician = user.technician
         if technician is None or (
             auth_repo.find_active(db, technician.id_technician, plan.id_line) is None

@@ -126,6 +126,12 @@ class ReinspectionCreate(BaseModel):
     _clean = field_validator("reason")(_clean_required)
 
 
+class ReinspectionResolve(BaseModel):
+    """Resolución de una reinspección por un técnico (RF23)."""
+
+    manual_result: ManualResult
+
+
 class ReinspectionRead(BaseModel):
     """Solicitud de reinspección con su estado y su resultado (RF24)."""
 

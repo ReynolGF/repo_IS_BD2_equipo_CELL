@@ -24,6 +24,7 @@ from app.models.plans import Plan, PlanOperatorAssignment
 from app.models.users import Operator
 from app.repositories import execution as repo
 from app.schemas.execution import AssignmentCreate, OperatorPlanItem
+from app.schemas.plans import PlanRead
 from app.services.plan_states import FINAL_STATES
 
 ASSIGNABLE_STATES = frozenset({PlanStatus.approved, PlanStatus.in_execution})
@@ -116,3 +117,24 @@ def unassign(db: Session, id_plan: int, id_operator: int, assignment_date: date)
         )
     )
     db.commit()
+
+
+def plans_by_line(
+    db: Session, operator: Operator, *, from_date: date | None = None
+) -> list[tuple[ProductionLine, list[OperatorPlanItem]]]:
+    """Agrupa por línea (orden alfabético) los planes asignados al operario (RF18).
+
+    Dentro de cada línea, los planes van por fecha de asignación.
+    """
+    groups: dict[int, tuple[ProductionLine, list[OperatorPlanItem]]] = {}
+    for assignment in repo.list_assignments_of_operator(
+        db, operator.id_operator, from_date=from_date
+    ):
+        plan = assignment.plan
+        _, items = groups.setdefault(plan.id_line, (plan.line, []))
+        items.append(
+            OperatorPlanItem(
+                assignment_date=assignment.assignment_date, plan=PlanRead.from_plan(plan)
+            )
+        )
+    return sorted(groups.values(), key=lambda group: (group[0].name, group[0].id_line))

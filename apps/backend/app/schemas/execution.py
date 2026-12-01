@@ -121,6 +121,7 @@ class ReinspectionCreate(BaseModel):
     """Solicitud de reinspección de una intervención propia (RF21, RF22)."""
 
     reason: Annotated[str, StringConstraints(max_length=1000)]
+    id_additional_technician: int | None = None
 
     _clean = field_validator("reason")(_clean_required)
 

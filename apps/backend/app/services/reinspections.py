@@ -14,10 +14,16 @@ Reglas:
 
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ConflictError, NotFoundError, PermissionDeniedError
+from app.core.exceptions import (
+    BusinessRuleError,
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+)
 from app.models.execution import Reinspection
 from app.models.plans import Plan
-from app.models.users import Operator
+from app.models.users import Operator, Technician
+from app.repositories import authorizations as auth_repo
 from app.repositories import execution as repo
 from app.schemas.execution import ReinspectionCreate
 
@@ -35,9 +41,10 @@ def request_reinspection(
     """Solicita la reinspección de una intervención propia.
 
     Raises:
-        NotFoundError: La intervención no existe.
+        NotFoundError: La intervención o el técnico de apoyo no existen.
         PermissionDeniedError: La intervención la registró otro operario.
         ConflictError: La intervención ya tiene una reinspección pendiente.
+        BusinessRuleError: El técnico de apoyo está inactivo o no está autorizado en la línea.
     """
     intervention = repo.get_intervention(db, id_intervention)
     if intervention is None:
@@ -49,9 +56,19 @@ def request_reinspection(
     if repo.has_pending_reinspection(db, id_intervention):
         raise ConflictError("Esta intervención ya tiene una reinspección pendiente")
 
+    if data.id_additional_technician is not None:
+        if db.get(Technician, data.id_additional_technician) is None:
+            raise NotFoundError("Técnico de apoyo no encontrado")
+        id_line = _line_of(db, intervention.id_plan)
+        if auth_repo.find_active(db, data.id_additional_technician, id_line) is None:
+            raise BusinessRuleError(
+                "El técnico de apoyo debe estar activo y autorizado en la línea del plan"
+            )
+
     reinspection = Reinspection(
         id_intervention=id_intervention,
         reason=data.reason,
+        id_additional_technician=data.id_additional_technician,
     )
     db.add(reinspection)
     db.commit()

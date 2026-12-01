@@ -6,7 +6,8 @@ from datetime import date
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models.execution import Intervention
+from app.db.enums import ReinspectionStatus
+from app.models.execution import Intervention, Reinspection
 from app.models.plans import Plan, PlanOperatorAssignment
 from app.models.users import Operator, Technician
 # --- Asignaciones -----------------------------------------------------------------------------
@@ -104,3 +105,38 @@ def list_interventions(
             Intervention.occurred_at, Intervention.id_intervention
         )
     ).all()
+
+
+# --- Reinspecciones ---------------------------------------------------------------------------
+
+_REINSPECTION_EAGER = (
+    joinedload(Reinspection.intervention).options(
+        joinedload(Intervention.task),
+        joinedload(Intervention.operator).joinedload(Operator.user),
+    ),
+    joinedload(Reinspection.additional_technician).joinedload(Technician.user),
+    joinedload(Reinspection.resolver_technician).joinedload(Technician.user),
+)
+
+
+def get_reinspection(db: Session, id_reinspection: int) -> Reinspection | None:
+    """Devuelve la reinspección con todo lo necesario para mostrarla, o ``None`` si no existe."""
+    return db.scalar(
+        select(Reinspection)
+        .where(Reinspection.id_reinspection == id_reinspection)
+        .options(*_REINSPECTION_EAGER)
+        .execution_options(populate_existing=True)
+    )
+
+
+def has_pending_reinspection(db: Session, id_intervention: int) -> bool:
+    """Indica si la intervención ya tiene una reinspección pendiente."""
+    return (
+        db.scalar(
+            select(Reinspection.id_reinspection).where(
+                Reinspection.id_intervention == id_intervention,
+                Reinspection.status == ReinspectionStatus.pending,
+            )
+        )
+        is not None
+    )

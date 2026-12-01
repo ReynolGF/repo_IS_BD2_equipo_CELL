@@ -12,6 +12,8 @@ Reglas:
   (RF24).
 """
 
+from datetime import UTC, datetime
+
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import (
@@ -20,12 +22,13 @@ from app.core.exceptions import (
     NotFoundError,
     PermissionDeniedError,
 )
+from app.db.enums import ReinspectionStatus
 from app.models.execution import Reinspection
 from app.models.plans import Plan
 from app.models.users import Operator, Technician
 from app.repositories import authorizations as auth_repo
 from app.repositories import execution as repo
-from app.schemas.execution import ReinspectionCreate
+from app.schemas.execution import ReinspectionCreate, ReinspectionResolve
 
 
 def _line_of(db: Session, id_plan: int) -> int:
@@ -81,3 +84,27 @@ def _require(db: Session, id_reinspection: int) -> Reinspection:
     if reinspection is None:
         raise NotFoundError("Reinspección no encontrada")
     return reinspection
+
+
+def resolve_reinspection(
+    db: Session, technician: Technician, id_reinspection: int, data: ReinspectionResolve
+) -> Reinspection:
+    """Resuelve una reinspección pendiente, registrando quién, cuándo y el resultado.
+
+    Raises:
+        NotFoundError: La reinspección no existe.
+        PermissionDeniedError: El técnico no está autorizado en la línea del plan.
+        ConflictError: La reinspección ya fue atendida.
+    """
+    reinspection = _require(db, id_reinspection)
+    id_line = _line_of(db, reinspection.intervention.id_plan)
+    if auth_repo.find_active(db, technician.id_technician, id_line) is None:
+        raise PermissionDeniedError("No estás autorizado en la línea de esta solicitud")
+    if reinspection.status is not ReinspectionStatus.pending:
+        raise ConflictError("Esta reinspección ya fue atendida")
+    reinspection.status = ReinspectionStatus.attended
+    reinspection.id_resolver_technician = technician.id_technician
+    reinspection.resolution_date = datetime.now(UTC)
+    reinspection.manual_result = data.manual_result
+    db.commit()
+    return _require(db, id_reinspection)

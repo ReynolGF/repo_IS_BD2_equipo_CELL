@@ -3,10 +3,10 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_operator
+from app.api.deps import get_current_operator, get_current_technician
 from app.core.database import get_db
-from app.models.users import Operator
-from app.schemas.execution import ReinspectionCreate, ReinspectionRead
+from app.models.users import Operator, Technician
+from app.schemas.execution import ReinspectionCreate, ReinspectionRead, ReinspectionResolve
 from app.services import reinspections as service
 
 router = APIRouter(tags=["reinspections"])
@@ -29,4 +29,17 @@ def request_reinspection(
     """
     return ReinspectionRead.from_reinspection(
         service.request_reinspection(db, operator, id_intervention, body)
+    )
+
+
+@router.post("/reinspections/{id_reinspection}/resolve", response_model=ReinspectionRead)
+def resolve_reinspection(
+    id_reinspection: int,
+    body: ReinspectionResolve,
+    technician: Technician = Depends(get_current_technician),
+    db: Session = Depends(get_db),
+) -> ReinspectionRead:
+    """Resuelve una reinspección pendiente (técnico autorizado en la línea del plan)."""
+    return ReinspectionRead.from_reinspection(
+        service.resolve_reinspection(db, technician, id_reinspection, body)
     )

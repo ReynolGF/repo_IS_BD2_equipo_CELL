@@ -6,6 +6,8 @@ from typing import Annotated, Self
 from pydantic import BaseModel, StringConstraints, field_validator
 
 from app.core.text import clean_text
+from app.db.enums import InterventionResult
+from app.models.execution import Intervention
 from app.models.plans import PlanOperatorAssignment
 from app.schemas.infrastructure import LineRead
 from app.schemas.plans import PlanRead
@@ -23,7 +25,11 @@ def _clean_required(value: str) -> str:
         raise ValueError("No puede estar vacío")
     return cleaned
 
-    # --- Asignación de planes a operarios (RF17, RF18) --------------------------------------------
+
+Observations = Annotated[str, StringConstraints(max_length=1000)]
+
+
+# --- Asignación de planes a operarios (RF17, RF18) --------------------------------------------
 
 
 class AssignmentCreate(BaseModel):
@@ -64,3 +70,45 @@ class OperatorLinePlans(BaseModel):
 
     line: LineRead
     plans: list[OperatorPlanItem]
+
+
+# --- Intervenciones (RF19, RF20) --------------------------------------------------------------
+
+
+class InterventionCreate(BaseModel):
+    """Registro de una intervención. La fecha y hora las pone el servidor (RF19)."""
+
+    id_task: int
+    result: InterventionResult
+    observations: Observations | None = None
+
+    _clean = field_validator("observations")(_clean_optional)
+
+
+class InterventionRead(BaseModel):
+    """Intervención registrada por un operario."""
+
+    id_intervention: int
+    occurred_at: datetime
+    result: InterventionResult
+    observations: str | None
+    id_plan: int
+    id_task: int
+    task_description: str
+    id_operator: int
+    operator_name: str
+
+    @classmethod
+    def from_intervention(cls, intervention: Intervention) -> Self:
+        """Construye la respuesta a partir del modelo (con tarea y operario cargados)."""
+        return cls(
+            id_intervention=intervention.id_intervention,
+            occurred_at=intervention.occurred_at,
+            result=intervention.result,
+            observations=intervention.observations,
+            id_plan=intervention.id_plan,
+            id_task=intervention.id_task,
+            task_description=intervention.task.description,
+            id_operator=intervention.id_operator,
+            operator_name=intervention.operator.user.name,
+        )

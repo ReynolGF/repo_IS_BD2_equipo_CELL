@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.db.enums import ReinspectionStatus
 from app.models.execution import Intervention, Reinspection
+from app.models.infrastructure import LineAuthorization
 from app.models.plans import Plan, PlanOperatorAssignment
 from app.models.users import Operator, Technician
 # --- Asignaciones -----------------------------------------------------------------------------
@@ -140,3 +141,60 @@ def has_pending_reinspection(db: Session, id_intervention: int) -> bool:
         )
         is not None
     )
+
+
+def list_reinspections(
+    db: Session,
+    *,
+    id_operator: int | None = None,
+    authorized_technician: int | None = None,
+    status: ReinspectionStatus | None = None,
+    id_plan: int | None = None,
+    limit: int,
+    offset: int,
+) -> tuple[Sequence[Reinspection], int]:
+    """Lista reinspecciones con filtros y paginación, de la más reciente a la más antigua.
+
+    Args:
+        db: Sesión de base de datos.
+        id_operator: Solo las de intervenciones de ese operario.
+        authorized_technician: Solo las de planes de líneas donde ese técnico tiene alguna
+            autorización.
+        status: Solo las que están en ese estado.
+        id_plan: Solo las de intervenciones de ese plan.
+        limit: Máximo de resultados.
+        offset: Resultados a saltar.
+    """
+    conditions: list[ColumnElement[bool]] = []
+    if id_operator is not None:
+        conditions.append(Intervention.id_operator == id_operator)
+    if authorized_technician is not None:
+        conditions.append(
+            Intervention.id_plan.in_(
+                select(Plan.id_plan)
+                .join(LineAuthorization, LineAuthorization.id_line == Plan.id_line)
+                .where(LineAuthorization.id_technician == authorized_technician)
+            )
+        )
+    if status is not None:
+        conditions.append(Reinspection.status == status)
+    if id_plan is not None:
+        conditions.append(Intervention.id_plan == id_plan)
+
+    base = (
+        select(Reinspection)
+        .join(Intervention, Intervention.id_intervention == Reinspection.id_intervention)
+        .where(*conditions)
+    )
+    total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
+    reinspections = (
+        db.scalars(
+            base.options(*_REINSPECTION_EAGER)
+            .order_by(Reinspection.request_date.desc(), Reinspection.id_reinspection.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        .unique()
+        .all()
+    )
+    return reinspections, total

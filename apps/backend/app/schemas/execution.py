@@ -6,8 +6,8 @@ from typing import Annotated, Self
 from pydantic import BaseModel, StringConstraints, field_validator
 
 from app.core.text import clean_text
-from app.db.enums import InterventionResult
-from app.models.execution import Intervention
+from app.db.enums import InterventionResult, ManualResult, ReinspectionStatus
+from app.models.execution import Intervention, Reinspection
 from app.models.plans import PlanOperatorAssignment
 from app.schemas.infrastructure import LineRead
 from app.schemas.plans import PlanRead
@@ -111,4 +111,61 @@ class InterventionRead(BaseModel):
             task_description=intervention.task.description,
             id_operator=intervention.id_operator,
             operator_name=intervention.operator.user.name,
+        )
+
+
+# --- Reinspecciones (RF21 a RF24) -------------------------------------------------------------
+
+
+class ReinspectionCreate(BaseModel):
+    """Solicitud de reinspección de una intervención propia (RF21, RF22)."""
+
+    reason: Annotated[str, StringConstraints(max_length=1000)]
+
+    _clean = field_validator("reason")(_clean_required)
+
+
+class ReinspectionRead(BaseModel):
+    """Solicitud de reinspección con su estado y su resultado (RF24)."""
+
+    id_reinspection: int
+    request_date: datetime
+    reason: str
+    status: ReinspectionStatus
+    manual_result: ManualResult | None
+    resolution_date: datetime | None
+    id_intervention: int
+    id_plan: int
+    id_task: int
+    task_description: str
+    id_operator: int
+    operator_name: str
+    id_additional_technician: int | None
+    additional_technician_name: str | None
+    id_resolver_technician: int | None
+    resolver_technician_name: str | None
+
+    @classmethod
+    def from_reinspection(cls, reinspection: Reinspection) -> Self:
+        """Construye la respuesta a partir del modelo (con todas sus relaciones cargadas)."""
+        intervention = reinspection.intervention
+        additional = reinspection.additional_technician
+        resolver = reinspection.resolver_technician
+        return cls(
+            id_reinspection=reinspection.id_reinspection,
+            request_date=reinspection.request_date,
+            reason=reinspection.reason,
+            status=reinspection.status,
+            manual_result=reinspection.manual_result,
+            resolution_date=reinspection.resolution_date,
+            id_intervention=intervention.id_intervention,
+            id_plan=intervention.id_plan,
+            id_task=intervention.id_task,
+            task_description=intervention.task.description,
+            id_operator=intervention.id_operator,
+            operator_name=intervention.operator.user.name,
+            id_additional_technician=reinspection.id_additional_technician,
+            additional_technician_name=additional.user.name if additional else None,
+            id_resolver_technician=reinspection.id_resolver_technician,
+            resolver_technician_name=resolver.user.name if resolver else None,
         )

@@ -9,6 +9,8 @@ Reglas:
 * La fecha y hora las pone el servidor (RF19).
 * La ausencia de intervenciones nunca se interpreta como incumplimiento (RF20): no existe ninguna
   fila «implícita» ni se completa un plan automáticamente.
+* Un plan ``in_execution`` se cierra explícitamente: lo puede hacer un operario que lo tenga
+  asignado, el jefe de planta o el administrador.
 """
 
 from collections.abc import Sequence
@@ -26,6 +28,7 @@ from app.models.execution import Intervention
 from app.models.plans import Plan, TaskPlanMembership
 from app.models.users import Operator, User
 from app.repositories import execution as repo
+from app.repositories import plans as plans_repo
 from app.schemas.execution import InterventionCreate
 from app.services import plans as plans_service
 from app.services.plan_states import transition
@@ -91,3 +94,25 @@ def list_interventions(
         else None
     )
     return repo.list_interventions(db, id_plan, id_operator=own, id_task=id_task)
+
+
+def complete_plan(db: Session, user: User, id_plan: int) -> Plan:
+    """Cierra un plan en ejecución.
+
+    Raises:
+        NotFoundError: El plan no existe.
+        PermissionDeniedError: Un operario sin el plan asignado.
+        ConflictError: El plan no está en ejecución.
+    """
+    plan = db.get(Plan, id_plan)
+    if plan is None:
+        raise NotFoundError("Plan no encontrado")
+    if user.occupation is Occupation.operator and not (
+        user.operator and repo.operator_is_assigned(db, user.operator.id_operator, id_plan)
+    ):
+        raise PermissionDeniedError("No tienes asignado este plan")
+    transition(plan, PlanStatus.completed)
+    db.commit()
+    completed = plans_repo.get(db, id_plan)
+    assert completed is not None
+    return completed

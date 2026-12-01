@@ -17,6 +17,7 @@ from app.schemas.execution import (
     OperatorLinePlans,
 )
 from app.schemas.infrastructure import LineRead
+from app.schemas.plans import PlanDetail
 from app.services import plan_assignments, plan_execution
 
 router = APIRouter(tags=["execution"])
@@ -27,6 +28,9 @@ _can_see_interventions = require_role(
     Occupation.technician,
     Occupation.plant_manager,
     Occupation.administrator,
+)
+_can_complete = require_role(
+    Occupation.operator, Occupation.plant_manager, Occupation.administrator
 )
 
 
@@ -92,7 +96,7 @@ def my_plans(
     ]
 
 
-# --- Intervenciones (RF19, RF20) --------------------------------------------------------------
+# --- Intervenciones (RF19, RF20) y cierre del plan --------------------------------------------
 
 
 @router.post(
@@ -127,3 +131,13 @@ def list_interventions(
         InterventionRead.from_intervention(i)
         for i in plan_execution.list_interventions(db, user, id_plan, id_task=id_task)
     ]
+
+
+@router.post("/plans/{id_plan}/complete", response_model=PlanDetail)
+def complete_plan(
+    id_plan: int,
+    user: User = Depends(_can_complete),
+    db: Session = Depends(get_db),
+) -> PlanDetail:
+    """Cierra un plan en ejecución (operario asignado, jefe de planta o administrador)."""
+    return PlanDetail.from_plan_detail(plan_execution.complete_plan(db, user, id_plan))

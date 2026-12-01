@@ -6,6 +6,7 @@ from datetime import date
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session, joinedload
 
+from app.models.execution import Intervention
 from app.models.plans import Plan, PlanOperatorAssignment
 from app.models.users import Operator, Technician
 # --- Asignaciones -----------------------------------------------------------------------------
@@ -69,3 +70,37 @@ def operator_is_assigned(db: Session, id_operator: int, id_plan: int) -> bool:
         )
         is not None
     )
+
+
+# --- Intervenciones ---------------------------------------------------------------------------
+
+_INTERVENTION_EAGER = (
+    joinedload(Intervention.task),
+    joinedload(Intervention.operator).joinedload(Operator.user),
+)
+
+
+def get_intervention(db: Session, id_intervention: int) -> Intervention | None:
+    """Devuelve la intervención con su tarea y su operario, o ``None`` si no existe."""
+    return db.scalar(
+        select(Intervention)
+        .where(Intervention.id_intervention == id_intervention)
+        .options(*_INTERVENTION_EAGER)
+        .execution_options(populate_existing=True)
+    )
+
+
+def list_interventions(
+    db: Session, id_plan: int, *, id_operator: int | None = None, id_task: int | None = None
+) -> Sequence[Intervention]:
+    """Lista las intervenciones de un plan, de la más antigua a la más reciente."""
+    statement = select(Intervention).where(Intervention.id_plan == id_plan)
+    if id_operator is not None:
+        statement = statement.where(Intervention.id_operator == id_operator)
+    if id_task is not None:
+        statement = statement.where(Intervention.id_task == id_task)
+    return db.scalars(
+        statement.options(*_INTERVENTION_EAGER).order_by(
+            Intervention.occurred_at, Intervention.id_intervention
+        )
+    ).all()

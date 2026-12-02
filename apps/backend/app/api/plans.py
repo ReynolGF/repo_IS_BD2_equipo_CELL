@@ -25,6 +25,15 @@ _can_read_plans = require_role(
 )
 
 
+# El operario también ve el detalle, pero solo de los planes que tiene asignados.
+_can_read_plan_detail = require_role(
+    Occupation.technician,
+    Occupation.plant_manager,
+    Occupation.administrator,
+    Occupation.operator,
+)
+
+
 @router.post("/generate", response_model=PlanDetail, status_code=status.HTTP_201_CREATED)
 def generate_plan(
     body: PlanGenerate,
@@ -70,10 +79,13 @@ def list_plans(
 @router.get("/{id_plan}", response_model=PlanDetail)
 def get_plan(
     id_plan: int,
-    user: User = Depends(_can_read_plans),
+    user: User = Depends(_can_read_plan_detail),
     db: Session = Depends(get_db),
 ) -> PlanDetail:
-    """Devuelve un plan con sus tareas, validaciones y revisión."""
+    """Devuelve un plan con sus tareas, validaciones y revisión.
+
+    Un operario solo accede a los planes que tiene asignados.
+    """
     return PlanDetail.from_plan_detail(service.get_plan(db, user, id_plan))
 
 

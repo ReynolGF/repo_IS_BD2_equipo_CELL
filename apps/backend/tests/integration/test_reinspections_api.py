@@ -83,7 +83,7 @@ def test_no_se_duplica_una_solicitud_pendiente(
     ]
     api_client.post(
         f"/reinspections/{rid}/resolve",
-        json={"manual_result": "fulfilled"},
+        json={"manual_result": "confirmed"},
         headers=auth_headers(world.tech_a),
     )
     assert _request(api_client, auth_headers, world.op1, iid).status_code == 201
@@ -157,7 +157,7 @@ def test_filtros_de_la_lista(
     assert api_client.get("/reinspections?limit=0", headers=admin).status_code == 422
     api_client.post(
         f"/reinspections/{rid}/resolve",
-        json={"manual_result": "unfulfilled"},
+        json={"manual_result": "corrected"},
         headers=auth_headers(world.tech_a),
     )
     assert api_client.get("/reinspections?status=attended", headers=admin).json()["total"] == 1
@@ -171,7 +171,7 @@ def test_tecnico_autorizado_resuelve_y_queda_registro(
     iid = _setup(api_client, auth_headers, world)
     rid = _request(api_client, auth_headers, world.op1, iid).json()["id_reinspection"]
     url = f"/reinspections/{rid}/resolve"
-    body = {"manual_result": "fulfilled"}
+    body = {"manual_result": "confirmed"}
 
     # Operario, jefe, administrador y técnico ajeno a la línea no pueden
     for user in (world.op1, world.manager, world.admin, world.outsider):
@@ -187,13 +187,13 @@ def test_tecnico_autorizado_resuelve_y_queda_registro(
     assert done.status_code == 200
     data = done.json()
     assert data["status"] == "attended"
-    assert data["manual_result"] == "fulfilled"
+    assert data["manual_result"] == "confirmed"
     assert data["id_resolver_technician"] == _tech_id(world.tech_b)
     assert data["resolution_date"]
     # El operario consulta el estado y resultado de su solicitud (RF24)
     mine = api_client.get(f"/reinspections/{rid}", headers=auth_headers(world.op1)).json()
     assert mine["status"] == "attended"
-    assert mine["manual_result"] == "fulfilled"
+    assert mine["manual_result"] == "confirmed"
     # La intervención original no cambia
     original = api_client.get(
         f"/plans/{world.plan.id_plan}/interventions", headers=auth_headers(world.op1)

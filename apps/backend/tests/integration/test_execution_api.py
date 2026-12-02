@@ -119,7 +119,8 @@ def world(session: Session, make_user: MakeUser) -> SimpleNamespace:
     tech_a = make_user(Occupation.technician)
     tech_b = make_user(Occupation.technician)
     _authorize(session, tech_a, data.line)
-    _authorize(session, tech_b, data.line, generate=False, validate=False)
+    # tech_b solo valida: la restricción exige al menos un permiso (generar o validar).
+    _authorize(session, tech_b, data.line, generate=False)
     op1 = make_user(Occupation.operator)
     op2 = make_user(Occupation.operator)
     op_off_line = make_user(Occupation.operator)
@@ -328,8 +329,8 @@ def test_el_operario_ve_sus_planes_organizados_por_linea(
 ) -> None:
     other = _make_line(session, world.author, "Línea A (otra)")
     _works_in(session, world.op1, other.line)
+    _authorize(session, world.tech_a, other.line)  # el creador del plan debe estar autorizado
     other_plan = _plan(session, other.line, world.tech_a, other.tasks)
-    _authorize(session, world.tech_a, other.line)
     _assign(api_client, auth_headers, world, world.op1, DAY_2)
     _assign(api_client, auth_headers, world, world.op1, DAY_1, plan=other_plan)
 

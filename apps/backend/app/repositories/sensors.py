@@ -143,3 +143,54 @@ def insert_rejected(
             for item in rejected
         ]
     )
+
+
+def list_readings(
+    mongo: "Database[dict[str, Any]]",
+    id_equipment: int,
+    *,
+    sensor_type: SensorType | None,
+    date_from: datetime | None,
+    date_to: datetime | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[dict[str, Any]], int]:
+    """Lista lecturas de un equipo, de la más reciente a la más antigua, con su total."""
+    match = _match([id_equipment], sensor_type, date_from, date_to)
+    collection = mongo[READINGS]
+    total = collection.count_documents(match)
+    cursor = (
+        collection.find(match, {"_id": 0})
+        .sort([("measured_at", -1), ("meta.sensor_type", 1)])
+        .skip(offset)
+        .limit(limit)
+    )
+    items = [
+        {
+            "id_equipment": document["meta"]["id_equipment"],
+            "sensor_type": document["meta"]["sensor_type"],
+            "measured_at": _aware(document["measured_at"]),
+            "value": document["value"],
+        }
+        for document in cursor
+    ]
+    return items, total
+
+
+def list_rejected(
+    mongo: "Database[dict[str, Any]]", id_equipment: int, *, limit: int, offset: int
+) -> tuple[list[dict[str, Any]], int]:
+    """Lista las lecturas rechazadas de un equipo, las más recientes primero."""
+    collection = mongo[REJECTED]
+    total = collection.count_documents({"id_equipment": id_equipment})
+    cursor = (
+        collection.find({"id_equipment": id_equipment}, {"_id": 0})
+        .sort([("received_at", -1)])
+        .skip(offset)
+        .limit(limit)
+    )
+    items = []
+    for document in cursor:
+        document["received_at"] = _aware(document["received_at"])
+        items.append(document)
+    return items, total

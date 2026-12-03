@@ -29,6 +29,15 @@ def _require_equipment(db: Session, id_equipment: int) -> None:
         raise NotFoundError("Equipo no encontrado")
 
 
+def _check_period(date_from: datetime | None, date_to: datetime | None) -> None:
+    """Valida que el período tenga zona horaria y que el inicio no sea posterior al fin."""
+    for moment in (date_from, date_to):
+        if moment is not None and moment.tzinfo is None:
+            raise BusinessRuleError("Las fechas del período deben incluir zona horaria")
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise BusinessRuleError("La fecha inicial no puede ser posterior a la final")
+
+
 def ingest(
     db: Session,
     mongo: Mongo,
@@ -59,3 +68,47 @@ def ingest(
     inserted, duplicates = repo.insert_readings(mongo, id_equipment, valid)
     repo.insert_rejected(mongo, id_equipment, rejected, now)
     return IngestResult(accepted=inserted, duplicates=duplicates, rejected=len(rejected))
+
+
+def list_readings(
+    db: Session,
+    mongo: Mongo,
+    id_equipment: int,
+    *,
+    sensor_type: SensorType | None,
+    date_from: datetime | None,
+    date_to: datetime | None,
+    limit: int,
+    offset: int,
+) -> tuple[list[ReadingRead], int]:
+    """Lista las lecturas de un equipo en un período.
+
+    Raises:
+        NotFoundError: El equipo no existe.
+        BusinessRuleError: Período inválido.
+    """
+    _require_equipment(db, id_equipment)
+    _check_period(date_from, date_to)
+    items, total = repo.list_readings(
+        mongo,
+        id_equipment,
+        sensor_type=sensor_type,
+        date_from=date_from,
+        date_to=date_to,
+        limit=limit,
+        offset=offset,
+    )
+    return [ReadingRead(**item) for item in items], total
+
+
+def list_rejected(
+    db: Session, mongo: Mongo, id_equipment: int, *, limit: int, offset: int
+) -> tuple[list[RejectedReadingRead], int]:
+    """Lista las lecturas rechazadas de un equipo pendientes de revisión.
+
+    Raises:
+        NotFoundError: El equipo no existe.
+    """
+    _require_equipment(db, id_equipment)
+    items, total = repo.list_rejected(mongo, id_equipment, limit=limit, offset=offset)
+    return [RejectedReadingRead(**item) for item in items], total

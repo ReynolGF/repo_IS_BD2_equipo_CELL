@@ -47,3 +47,43 @@ def ingest_readings(
     (mismo equipo, sensor e instante) se ignoran y se cuentan en ``duplicates``.
     """
     return service.ingest(db, mongo, id_equipment, body)
+
+
+@router.get("/equipment/{id_equipment}/readings", response_model=Page[ReadingRead])
+def list_readings(
+    id_equipment: int,
+    sensor_type: SensorType | None = _SensorType,
+    date_from: datetime | None = _DateFrom,
+    date_to: datetime | None = _DateTo,
+    limit: int = Query(default=100, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
+    _user: User = Depends(_can_analyze),
+    db: Session = Depends(get_db),
+    mongo: Database[dict[str, Any]] = Depends(get_mongo_db),
+) -> Page[ReadingRead]:
+    """Lista las lecturas del equipo, de la más reciente a la más antigua."""
+    items, total = service.list_readings(
+        db,
+        mongo,
+        id_equipment,
+        sensor_type=sensor_type,
+        date_from=date_from,
+        date_to=date_to,
+        limit=limit,
+        offset=offset,
+    )
+    return Page[ReadingRead](items=items, total=total, limit=limit, offset=offset)
+
+
+@router.get("/equipment/{id_equipment}/readings/rejected", response_model=Page[RejectedReadingRead])
+def list_rejected(
+    id_equipment: int,
+    limit: int = Query(default=100, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
+    _user: User = Depends(_can_ingest),
+    db: Session = Depends(get_db),
+    mongo: Database[dict[str, Any]] = Depends(get_mongo_db),
+) -> Page[RejectedReadingRead]:
+    """Lecturas rechazadas del equipo, pendientes de revisión (técnico o administrador)."""
+    items, total = service.list_rejected(db, mongo, id_equipment, limit=limit, offset=offset)
+    return Page[RejectedReadingRead](items=items, total=total, limit=limit, offset=offset)

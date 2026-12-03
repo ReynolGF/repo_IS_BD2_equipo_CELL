@@ -104,10 +104,14 @@ def update_status(
     body: EquipmentStatusUpdate,
     _user: User = Depends(_can_change_status),
     db: Session = Depends(get_db),
+    cache: EquipmentStatusCache = Depends(get_status_cache),
 ) -> EquipmentRead:
-    """Actualiza el estado operativo vigente del equipo (técnico o administrador)."""
+    """Actualiza el estado operativo vigente del equipo (técnico o administrador).
+
+    Se guarda en PostgreSQL y después se actualiza la caché.
+    """
     return EquipmentRead.from_equipment(
-        service.update_status(db, id_equipment, body.operational_status)
+        service.update_status(db, id_equipment, body.operational_status, cache)
     )
 
 
@@ -116,6 +120,7 @@ def delete_equipment(
     id_equipment: int,
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
+    cache: EquipmentStatusCache = Depends(get_status_cache),
 ) -> None:
     """Elimina un equipo sin líneas ni tareas (409 si las tiene)."""
-    service.delete_equipment(db, id_equipment)
+    service.delete_equipment(db, id_equipment, cache)

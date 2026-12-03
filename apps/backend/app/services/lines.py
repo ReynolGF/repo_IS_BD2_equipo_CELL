@@ -18,6 +18,7 @@ from app.schemas.infrastructure import (
     LineCreate,
     LineUpdate,
 )
+from app.services.status_cache import EquipmentStatusCache
 
 _DUPLICATE_LINE = "Ya existe una línea con ese nombre"
 
@@ -176,10 +177,16 @@ def update_equipment(db: Session, id_equipment: int, data: EquipmentUpdate) -> E
     return get_equipment(db, id_equipment)
 
 
-def update_status(db: Session, id_equipment: int, status: OperationalStatus) -> EquipmentSystem:
+def update_status(
+    db: Session,
+    id_equipment: int,
+    status: OperationalStatus,
+    cache: EquipmentStatusCache | None = None,
+) -> EquipmentSystem:
     """Cambia el estado operativo vigente de un equipo (RF41).
 
-    La fecha del estado solo se actualiza si el estado cambia de verdad.
+    La fecha del estado solo se actualiza si el estado cambia de verdad. El cambio se confirma
+    en PostgreSQL y después se actualiza la caché de Redis (RF42), que tolera sus propios fallos.
 
     Raises:
         NotFoundError: El equipo no existe.
@@ -189,11 +196,15 @@ def update_status(db: Session, id_equipment: int, status: OperationalStatus) -> 
         equipment.operational_status = status
         equipment.status_date = datetime.now(UTC)
         db.commit()
-        # Fase 6: aquí se invalida o actualiza la caché de Redis del estado operativo (RF42).
-    return get_equipment(db, id_equipment)
+    updated = get_equipment(db, id_equipment)
+    if cache is not None:
+        cache.store(updated)
+    return updated
 
 
-def delete_equipment(db: Session, id_equipment: int) -> None:
+def delete_equipment(
+    db: Session, id_equipment: int, cache: EquipmentStatusCache | None = None
+) -> None:
     """Elimina un equipo que no esté asociado a líneas ni tenga tareas.
 
     Raises:
@@ -206,6 +217,8 @@ def delete_equipment(db: Session, id_equipment: int) -> None:
         delete(EquipmentSystem).where(EquipmentSystem.id_equipment == id_equipment),
         "No se puede eliminar el equipo: está asociado a líneas o tiene tareas",
     )
+    if cache is not None:
+        cache.invalidate(id_equipment)
 
 
 # --- Asociación línea-equipo ----------------------------------------------------------------

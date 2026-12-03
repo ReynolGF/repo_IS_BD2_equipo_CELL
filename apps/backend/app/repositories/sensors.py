@@ -21,7 +21,11 @@ Colección ``sensor_readings_rejected`` (normal): ``{id_equipment, received_at, 
 tener el driver instalado.
 """
 
+from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
+
+from app.services.sensor_validation import RejectedReading, ValidReading
 
 if TYPE_CHECKING:
     from pymongo.database import Database
@@ -64,4 +68,78 @@ def ensure_collections(mongo: "Database[dict[str, Any]]") -> None:
     )
     mongo[REJECTED].create_index(
         [("id_equipment", 1), ("received_at", -1)], name="ix_rejected_equipment_received"
+    )
+
+
+def _aware(moment: datetime) -> datetime:
+    """MongoDB devuelve fechas sin zona; siempre son UTC."""
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+def _existing_keys(
+    mongo: "Database[dict[str, Any]]", id_equipment: int, readings: Sequence[ValidReading]
+) -> set[tuple[str, datetime]]:
+    """Claves ``(sensor, instante)`` de las lecturas del lote que ya están guardadas."""
+    cursor = mongo[READINGS].find(
+        {
+            "meta.id_equipment": id_equipment,
+            "meta.sensor_type": {"$in": sorted({r.sensor_type.value for r in readings})},
+            "measured_at": {"$in": sorted({r.measured_at for r in readings})},
+        },
+        {"_id": 0, "meta.sensor_type": 1, "measured_at": 1},
+    )
+    return {(doc["meta"]["sensor_type"], _aware(doc["measured_at"])) for doc in cursor}
+
+
+def insert_readings(
+    mongo: "Database[dict[str, Any]]", id_equipment: int, readings: Sequence[ValidReading]
+) -> tuple[int, int]:
+    """Inserta las lecturas nuevas en lote; las repetidas se descartan (solo adición).
+
+    Una lectura es repetida si ya está en la colección o aparece antes en el mismo lote con el
+    mismo sensor e instante.
+
+    Returns:
+        Tupla ``(insertadas, duplicadas)``.
+    """
+    if not readings:
+        return 0, 0
+    taken = _existing_keys(mongo, id_equipment, readings)
+    documents = []
+    for reading in readings:
+        key = (reading.sensor_type.value, reading.measured_at)
+        if key in taken:
+            continue
+        taken.add(key)
+        documents.append(
+            {
+                "measured_at": reading.measured_at,
+                "meta": {"id_equipment": id_equipment, "sensor_type": reading.sensor_type.value},
+                "value": reading.value,
+            }
+        )
+    if documents:
+        mongo[READINGS].insert_many(documents, ordered=False)
+    return len(documents), len(readings) - len(documents)
+
+
+def insert_rejected(
+    mongo: "Database[dict[str, Any]]",
+    id_equipment: int,
+    rejected: Sequence[RejectedReading],
+    received_at: datetime,
+) -> None:
+    """Guarda las lecturas incorrectas para su revisión."""
+    if not rejected:
+        return
+    mongo[REJECTED].insert_many(
+        [
+            {
+                "id_equipment": id_equipment,
+                "received_at": received_at,
+                "reason": item.reason,
+                "raw": item.raw,
+            }
+            for item in rejected
+        ]
     )

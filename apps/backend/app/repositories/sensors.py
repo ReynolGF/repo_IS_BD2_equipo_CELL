@@ -25,6 +25,8 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
+from app.db.enums import SensorType
+from app.schemas.sensors import Granularity
 from app.services.sensor_validation import RejectedReading, ValidReading
 
 if TYPE_CHECKING:
@@ -32,6 +34,7 @@ if TYPE_CHECKING:
 
 READINGS = "sensor_readings"
 REJECTED = "sensor_readings_rejected"
+MAX_STATS_ROWS = 5000
 
 # Opciones de la colección de series temporales. «minutes» encaja con sensores que miden
 # cada pocos segundos o minutos; si midieran mucho más seguido convendría «seconds».
@@ -143,6 +146,101 @@ def insert_rejected(
             for item in rejected
         ]
     )
+
+
+def _match(
+    id_equipments: Sequence[int],
+    sensor_type: SensorType | None,
+    date_from: datetime | None,
+    date_to: datetime | None,
+) -> dict[str, Any]:
+    """Construye el filtro por equipo(s), sensor y período (ambos extremos incluidos)."""
+    match: dict[str, Any] = {"meta.id_equipment": {"$in": list(id_equipments)}}
+    if sensor_type is not None:
+        match["meta.sensor_type"] = sensor_type.value
+    moment: dict[str, datetime] = {}
+    if date_from is not None:
+        moment["$gte"] = date_from
+    if date_to is not None:
+        moment["$lte"] = date_to
+    if moment:
+        match["measured_at"] = moment
+    return match
+
+
+def build_stats_pipeline(
+    id_equipments: Sequence[int],
+    *,
+    sensor_type: SensorType | None,
+    date_from: datetime | None,
+    date_to: datetime | None,
+    granularity: Granularity,
+) -> list[dict[str, Any]]:
+    """Construye el pipeline de agregación: cantidad, mínimo, máximo y promedio.
+
+    Agrupa por equipo y sensor y, si se pide, por hora o por día.
+    """
+    group_key: dict[str, Any] = {
+        "id_equipment": "$meta.id_equipment",
+        "sensor_type": "$meta.sensor_type",
+    }
+    sort: dict[str, int] = {"_id.id_equipment": 1, "_id.sensor_type": 1}
+    if granularity is not Granularity.none:
+        group_key["period"] = {
+            "$dateTrunc": {"date": "$measured_at", "unit": granularity.value, "timezone": "UTC"}
+        }
+        sort["_id.period"] = 1
+    return [
+        {"$match": _match(id_equipments, sensor_type, date_from, date_to)},
+        {
+            "$group": {
+                "_id": group_key,
+                "count": {"$sum": 1},
+                "min": {"$min": "$value"},
+                "max": {"$max": "$value"},
+                "avg": {"$avg": "$value"},
+            }
+        },
+        {"$sort": sort},
+        {"$limit": MAX_STATS_ROWS},
+    ]
+
+
+def aggregate_stats(
+    mongo: "Database[dict[str, Any]]",
+    id_equipments: Sequence[int],
+    *,
+    sensor_type: SensorType | None,
+    date_from: datetime | None,
+    date_to: datetime | None,
+    granularity: Granularity,
+) -> list[dict[str, Any]]:
+    """Ejecuta las estadísticas y devuelve filas planas listas para el esquema."""
+    if not id_equipments:
+        return []
+    pipeline = build_stats_pipeline(
+        id_equipments,
+        sensor_type=sensor_type,
+        date_from=date_from,
+        date_to=date_to,
+        granularity=granularity,
+    )
+    rows = []
+    for document in mongo[READINGS].aggregate(pipeline):
+        key = document["_id"]
+        period = key.get("period")
+        rows.append(
+            {
+                "id_equipment": key["id_equipment"],
+                "sensor_type": key["sensor_type"],
+                "period_start": _aware(period) if period is not None else None,
+                "count": document["count"],
+                "min": document["min"],
+                "max": document["max"],
+                "avg": document["avg"],
+            }
+        )
+    return rows
 
 
 def list_readings(

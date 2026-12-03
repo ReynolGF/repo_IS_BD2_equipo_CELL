@@ -70,3 +70,18 @@ class RejectedReadingRead(BaseModel):
     received_at: datetime
     reason: str
     raw: str
+
+
+class SensorStats(BaseModel):
+    """Máximo, mínimo, promedio y cantidad de lecturas de un equipo y sensor.
+
+    ``period_start`` solo viene cuando se agrupa por hora o por día.
+    """
+
+    id_equipment: int
+    sensor_type: SensorType
+    period_start: datetime | None = None
+    count: int
+    min: float
+    max: float
+    avg: float

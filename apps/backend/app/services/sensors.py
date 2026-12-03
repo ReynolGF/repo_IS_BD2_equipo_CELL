@@ -11,12 +11,17 @@ from typing import Any
 from pymongo.database import Database
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import BusinessRuleError, NotFoundError
+from app.db.enums import SensorType
 from app.repositories import infrastructure as infra_repo
 from app.repositories import sensors as repo
 from app.schemas.sensors import (
+    Granularity,
     IngestResult,
     ReadingBatch,
+    ReadingRead,
+    RejectedReadingRead,
+    SensorStats,
 )
 from app.services.sensor_validation import RejectedReading, ValidReading, validate_reading
 
@@ -112,3 +117,32 @@ def list_rejected(
     _require_equipment(db, id_equipment)
     items, total = repo.list_rejected(mongo, id_equipment, limit=limit, offset=offset)
     return [RejectedReadingRead(**item) for item in items], total
+
+
+def equipment_stats(
+    db: Session,
+    mongo: Mongo,
+    id_equipment: int,
+    *,
+    sensor_type: SensorType | None,
+    date_from: datetime | None,
+    date_to: datetime | None,
+    granularity: Granularity,
+) -> list[SensorStats]:
+    """Estadísticas de un equipo por sensor (y por hora o día si se pide).
+
+    Raises:
+        NotFoundError: El equipo no existe.
+        BusinessRuleError: Período inválido.
+    """
+    _require_equipment(db, id_equipment)
+    _check_period(date_from, date_to)
+    rows = repo.aggregate_stats(
+        mongo,
+        [id_equipment],
+        sensor_type=sensor_type,
+        date_from=date_from,
+        date_to=date_to,
+        granularity=granularity,
+    )
+    return [SensorStats(**row) for row in rows]

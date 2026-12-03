@@ -12,6 +12,7 @@ from app.api import (
     lines,
     plans,
     reinspections,
+    sensors,
     tasks,
     users,
 )
@@ -42,3 +43,4 @@ app.include_router(tasks.router)
 app.include_router(plans.router)
 app.include_router(execution.router)
 app.include_router(reinspections.router)
+app.include_router(sensors.router)

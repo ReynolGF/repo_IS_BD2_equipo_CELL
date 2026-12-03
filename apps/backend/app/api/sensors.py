@@ -116,3 +116,26 @@ def equipment_stats(
         date_to=date_to,
         granularity=granularity,
     )
+
+
+@router.get("/lines/{id_line}/readings/stats", response_model=list[SensorStats])
+def line_stats(
+    id_line: int,
+    sensor_type: SensorType | None = _SensorType,
+    date_from: datetime | None = _DateFrom,
+    date_to: datetime | None = _DateTo,
+    granularity: Granularity = Query(default=Granularity.none),
+    _user: User = Depends(_can_analyze),
+    db: Session = Depends(get_db),
+    mongo: Database[dict[str, Any]] = Depends(get_mongo_db),
+) -> list[SensorStats]:
+    """Estadísticas de todos los equipos de la línea, por equipo y sensor (RF40)."""
+    return service.line_stats(
+        db,
+        mongo,
+        id_line,
+        sensor_type=sensor_type,
+        date_from=date_from,
+        date_to=date_to,
+        granularity=granularity,
+    )

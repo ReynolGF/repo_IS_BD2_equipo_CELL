@@ -146,3 +146,37 @@ def equipment_stats(
         granularity=granularity,
     )
     return [SensorStats(**row) for row in rows]
+
+
+def line_stats(
+    db: Session,
+    mongo: Mongo,
+    id_line: int,
+    *,
+    sensor_type: SensorType | None,
+    date_from: datetime | None,
+    date_to: datetime | None,
+    granularity: Granularity,
+) -> list[SensorStats]:
+    """Estadísticas de todos los equipos de una línea, por equipo y sensor.
+
+    Los equipos se obtienen de la base relacional; después se agregan sus lecturas.
+
+    Raises:
+        NotFoundError: La línea no existe.
+        BusinessRuleError: Período inválido.
+    """
+    line = infra_repo.get_line(db, id_line)
+    if line is None:
+        raise NotFoundError("Línea no encontrada")
+    _check_period(date_from, date_to)
+    id_equipments = sorted(membership.id_equipment for membership in line.equipment)
+    rows = repo.aggregate_stats(
+        mongo,
+        id_equipments,
+        sensor_type=sensor_type,
+        date_from=date_from,
+        date_to=date_to,
+        granularity=granularity,
+    )
+    return [SensorStats(**row) for row in rows]

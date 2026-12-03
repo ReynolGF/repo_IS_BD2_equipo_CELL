@@ -21,7 +21,7 @@ from app.core.exceptions import register_exception_handlers
 
 settings = get_settings()
 
-app = FastAPI(title=settings.app_name, version="0.5.0")
+app = FastAPI(title=settings.app_name, version="0.6.0")
 
 app.add_middleware(
     CORSMiddleware,

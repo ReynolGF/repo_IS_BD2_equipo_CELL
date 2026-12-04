@@ -84,8 +84,9 @@ def mongo_database(mongo_client: MongoClient[dict[str, Any]]) -> Iterator[Databa
     """Base MongoDB limpia para cada prueba (se borra todo al terminar)."""
     database = mongo_client["test_mantenimiento"]
     yield database
-    for name in database.list_collection_names():
-        database.drop_collection(name)
+    # Se borra la base entera: las colecciones de series temporales llevan colecciones internas
+    # (``system.views``, ``system.buckets.*``) que no se pueden borrar una a una.
+    mongo_client.drop_database(database.name)
 
 
 @pytest.fixture(scope="session")

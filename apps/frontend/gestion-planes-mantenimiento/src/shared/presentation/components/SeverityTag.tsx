@@ -1,4 +1,4 @@
-import type { Severity } from "../../../maintenance-task/domain/models/Severity.ts";
+import type { Severity } from "../../../tasks/domain/models/Severity.ts";
 
 export function SeverityTag({ value }: { value: Severity }) {
   return (

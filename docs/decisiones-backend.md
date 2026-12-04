@@ -47,3 +47,22 @@ pruebas más complejas). Cambiarlo más adelante es costoso.
 - Autenticación: cabecera `Authorization: Bearer <token>`.
 - Errores: cuerpo `{"detail": "..."}` (formato por defecto de FastAPI).
 - CORS: orígenes configurables con la variable `CORS_ORIGINS`.
+
+
+## Fase 5 (propuestas)
+
+Ver `docs/ejecucion-y-reinspecciones.md`: asignación solo por administrador, cierre explícito del plan, primera intervención → `in_execution`, resolución por cualquier técnico autorizado en la línea, técnico de apoyo autorizado en la línea.
+
+
+## Fase 5 (confirmadas)
+
+Las cinco decisiones propuestas quedaron confirmadas por el equipo.
+
+## Fase 6 (propuestas)
+
+Ver `docs/sensores-y-cache.md`: quién carga y quién analiza lecturas, rangos plausibles y unidades, lecturas repetidas ignoradas, caducidad de 300 s.
+
+
+## Fase 6 – ajuste: series temporales
+
+Las lecturas de sensores pasaron a una colección de series temporales de MongoDB (objetivo: soportar muchas consultas simultáneas). Consecuencia: sin índice único; la unicidad `(equipo, sensor, instante)` la comprueba la aplicación y dos lotes idénticos enviados a la vez podrían duplicarse. Ver `docs/sensores-y-cache.md`.

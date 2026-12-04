@@ -12,6 +12,7 @@ from app.api import (
     lines,
     plans,
     reinspections,
+    sensors,
     tasks,
     users,
 )
@@ -20,7 +21,7 @@ from app.core.exceptions import register_exception_handlers
 
 settings = get_settings()
 
-app = FastAPI(title=settings.app_name, version="0.5.0")
+app = FastAPI(title=settings.app_name, version="0.6.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -42,3 +43,4 @@ app.include_router(tasks.router)
 app.include_router(plans.router)
 app.include_router(execution.router)
 app.include_router(reinspections.router)
+app.include_router(sensors.router)

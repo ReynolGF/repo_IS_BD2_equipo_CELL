@@ -2,21 +2,28 @@
 
 import itertools
 from collections.abc import Callable, Iterator
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pymongo import MongoClient
+from pymongo.database import Database
+from redis import Redis
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
+from testcontainers.mongodb import MongoDbContainer
 from testcontainers.postgres import PostgresContainer
+from testcontainers.redis import RedisContainer
 
 import app.models  # noqa: F401  (registra todas las tablas en Base.metadata)
-from app.core.database import get_db
+from app.core.database import get_db, get_mongo_db, get_redis
 from app.core.security import create_access_token, hash_password
 from app.db.base import Base
 from app.db.enums import Occupation, Shift
 from app.main import app
 from app.models.infrastructure import ProductionLine
 from app.models.users import Administrator, Operator, PlantManager, Technician, User
+from tests.fakes import FakeRedis
 
 PASSWORD = "clave-segura-1"
 
@@ -56,12 +63,61 @@ def password_hash() -> str:
 
 
 @pytest.fixture
-def api_client(session: Session) -> Iterator[TestClient]:
-    """Cliente HTTP cuya aplicación usa la sesión de la prueba en lugar de una conexión propia."""
+def fake_redis() -> FakeRedis:
+    """Redis en memoria: las pruebas de la API no necesitan un Redis real."""
+    return FakeRedis()
+
+
+@pytest.fixture(scope="session")
+def mongo_client() -> Iterator[MongoClient[dict[str, Any]]]:
+    """Levanta un MongoDB temporal (requiere Docker)."""
+    with MongoDbContainer("mongo:7") as container:
+        client: MongoClient[dict[str, Any]] = MongoClient(
+            container.get_connection_url(), tz_aware=True
+        )
+        yield client
+        client.close()
+
+
+@pytest.fixture
+def mongo_database(mongo_client: MongoClient[dict[str, Any]]) -> Iterator[Database[dict[str, Any]]]:
+    """Base MongoDB limpia para cada prueba (se borra todo al terminar)."""
+    database = mongo_client["test_mantenimiento"]
+    yield database
+    # Se borra la base entera: las colecciones de series temporales llevan colecciones internas
+    # (``system.views``, ``system.buckets.*``) que no se pueden borrar una a una.
+    mongo_client.drop_database(database.name)
+
+
+@pytest.fixture(scope="session")
+def real_redis() -> Iterator[Redis]:
+    """Levanta un Redis temporal (requiere Docker)."""
+    with RedisContainer("redis:7") as container:
+        client = Redis(
+            host=container.get_container_host_ip(), port=int(container.get_exposed_port(6379))
+        )
+        yield client
+        client.close()
+
+
+@pytest.fixture
+def api_client(session: Session, fake_redis: FakeRedis) -> Iterator[TestClient]:
+    """Cliente HTTP cuya aplicación usa la sesión de la prueba en lugar de una conexión propia.
+
+    También sustituye Redis por uno falso en memoria.
+    """
     app.dependency_overrides[get_db] = lambda: session
+    app.dependency_overrides[get_redis] = lambda: fake_redis
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def mongo_api(api_client: TestClient, mongo_database: Database[dict[str, Any]]) -> TestClient:
+    """``api_client`` con MongoDB real y limpio para los endpoints de sensores."""
+    app.dependency_overrides[get_mongo_db] = lambda: mongo_database
+    return api_client
 
 
 @pytest.fixture

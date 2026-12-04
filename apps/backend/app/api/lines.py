@@ -3,7 +3,13 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_operator, get_current_user, require_admin, require_role
+from app.api.deps import (
+    get_current_operator,
+    get_current_user,
+    get_status_cache,
+    require_admin,
+    require_role,
+)
 from app.core.database import get_db
 from app.db.enums import Occupation
 from app.models.users import Operator, User
@@ -17,8 +23,11 @@ from app.schemas.infrastructure import (
     LineRead,
     LineUpdate,
 )
+from app.schemas.status import EquipmentStatusRead
+from app.services import equipment_status as status_service
 from app.services import line_assignments as assignments
 from app.services import lines as service
+from app.services.status_cache import EquipmentStatusCache
 
 router = APIRouter(tags=["lines"])
 
@@ -120,6 +129,17 @@ def add_equipment(
 ) -> EquipmentSummary:
     """Asocia un equipo a la línea (idempotente)."""
     return EquipmentSummary.model_validate(service.add_equipment_to_line(db, id_line, id_equipment))
+
+
+@router.get("/lines/{id_line}/equipment-status", response_model=list[EquipmentStatusRead])
+def line_equipment_status(
+    id_line: int,
+    _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    cache: EquipmentStatusCache = Depends(get_status_cache),
+) -> list[EquipmentStatusRead]:
+    """Estado operativo vigente de todos los equipos de la línea, desde la caché si está (RF42)."""
+    return status_service.get_line_statuses(db, cache, id_line)
 
 
 @router.delete("/lines/{id_line}/equipment/{id_equipment}", status_code=status.HTTP_204_NO_CONTENT)

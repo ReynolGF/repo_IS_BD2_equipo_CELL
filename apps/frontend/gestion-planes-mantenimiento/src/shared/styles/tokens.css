@@ -1,0 +1,145 @@
+/*
+ * Design tokens — fuente única de verdad visual.
+ * Los componentes consumen variables semánticas, nunca colores primitivos.
+ */
+:root {
+  color-scheme: light;
+
+  /* Superficies */
+  --bg: #eef2f9;
+  --bg-subtle: #e7ecf6;
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-solid: #ffffff;
+  --surface-strong: #f8faff;
+  --surface-soft: rgba(255, 255, 255, 0.55);
+  --surface-inverse: #101a30;
+  --overlay: rgba(10, 18, 35, 0.48);
+
+  /* Texto */
+  --text: #111b2e;
+  --text-secondary: #45536b;
+  --text-muted: #616e84;
+  --text-inverse: #f4f7ff;
+  --text-on-primary: #ffffff;
+
+  /* Bordes */
+  --border: rgba(30, 58, 112, 0.1);
+  --border-strong: rgba(30, 58, 112, 0.18);
+  --divider: rgba(30, 58, 112, 0.08);
+
+  /* Marca */
+  --primary: #4263eb;
+  --primary-hover: #3552d6;
+  --primary-soft: rgba(66, 99, 235, 0.1);
+  --primary-softer: rgba(66, 99, 235, 0.055);
+  --primary-contrast: #ffffff;
+  --accent: #12b5c9;
+  --accent-soft: rgba(18, 181, 201, 0.12);
+
+  /* Semánticos */
+  --success: #066e53;
+  --success-soft: rgba(6, 110, 83, 0.11);
+  --warning: #8a5500;
+  --warning-soft: rgba(138, 85, 0, 0.12);
+  --danger: #b73535;
+  --danger-soft: rgba(183, 53, 53, 0.11);
+  --info: #1f6fbf;
+  --info-soft: rgba(31, 111, 191, 0.11);
+
+  /* Criticidad */
+  --criticality-alta: #b73535;
+  --criticality-alta-soft: rgba(183, 53, 53, 0.11);
+  --criticality-media: #8a5500;
+  --criticality-media-soft: rgba(138, 85, 0, 0.13);
+  --criticality-baja: #066e53;
+  --criticality-baja-soft: rgba(6, 110, 83, 0.11);
+
+  /* Tipos de tarea */
+  --type-preventivo: #4263eb;
+  --type-preventivo-soft: rgba(66, 99, 235, 0.1);
+  --type-correctivo: #b73535;
+  --type-correctivo-soft: rgba(183, 53, 53, 0.1);
+  --type-predictivo: #7c5cf0;
+  --type-predictivo-soft: rgba(124, 92, 240, 0.11);
+
+  /* Gradientes */
+  --gradient-brand: linear-gradient(
+    135deg,
+    #3552d6 0%,
+    #4263eb 45%,
+    #12b5c9 100%
+  );
+  --gradient-hero: linear-gradient(
+    135deg,
+    #182a4d 0%,
+    #16223e 52%,
+    #1c3554 100%
+  );
+  --gradient-glass: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.9),
+    rgba(255, 255, 255, 0.62)
+  );
+  --gradient-chart: linear-gradient(
+    180deg,
+    rgba(66, 99, 235, 0.3),
+    rgba(66, 99, 235, 0)
+  );
+
+  /* Sombras */
+  --shadow-xs: 0 1px 2px rgba(16, 26, 48, 0.05);
+  --shadow-sm: 0 4px 14px rgba(25, 45, 90, 0.06);
+  --shadow-md: 0 14px 34px rgba(25, 45, 90, 0.08);
+  --shadow-lg: 0 26px 60px rgba(19, 35, 70, 0.14);
+  --shadow-primary: 0 12px 26px rgba(66, 99, 235, 0.28);
+
+  /* Radios */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  /* Espaciado */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 56px;
+
+  /* Tipografía */
+  --font-sans:
+    'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system,
+    sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+  --text-xs: 0.72rem;
+  --text-sm: 0.8rem;
+  --text-base: 0.9rem;
+  --text-md: 1rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.4rem;
+  --text-2xl: 1.8rem;
+  --text-3xl: 2.35rem;
+  --leading-tight: 1.15;
+  --leading-normal: 1.55;
+
+  /* Layout */
+  --sidebar-width: 268px;
+  --sidebar-collapsed: 84px;
+  --topbar-height: 72px;
+  --content-max: 1560px;
+
+  /* Movimiento */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+  --duration-slow: 420ms;
+
+  /* Foco */
+  --focus-ring: 0 0 0 3px rgba(66, 99, 235, 0.32);
+}

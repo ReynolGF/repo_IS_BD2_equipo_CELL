@@ -32,7 +32,7 @@ import { TaskFormModal } from "../components/TaskFormModal";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../../styles/tareas.module.css";
 
-export function TareasPage() {
+export function TasksPage() {
   const { data, isPending, isError, isSuccess, isFetching, refetch } =
     useTasks();
   const [modalOpen, setModalOpen] = useState(false);

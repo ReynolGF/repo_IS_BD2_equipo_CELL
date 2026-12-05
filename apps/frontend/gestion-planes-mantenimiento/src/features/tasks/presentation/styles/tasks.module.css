@@ -68,6 +68,7 @@
 .titleCell small {
   display: -webkit-box;
   -webkit-line-clamp: 1;
+  line-clamp:calc();
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: var(--text-xs);

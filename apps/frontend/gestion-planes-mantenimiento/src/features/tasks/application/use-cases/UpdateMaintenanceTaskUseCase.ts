@@ -1,5 +1,5 @@
 import type { Task } from "../../domain/models/entities/Task";
-import type { UpdateTaskDto } from "../dto/UpdateTaskDTO";
+import type { UpdateTaskDto } from "../dto/UpdateTaskDto";
 import type { TaskRepository } from "../../domain/repositories/TaskRepository";
 
 export class UpdateTaskUseCase {

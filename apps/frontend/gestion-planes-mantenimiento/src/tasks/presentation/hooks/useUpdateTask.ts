@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { UpdateTaskDTO } from "../../application/DTOs/UpdateTaskDTO";
-import { createTask } from "../..";
+import type { UpdateTaskDto } from "#/tasks/application/dto/UpdateTaskDto";
+import { updateTask } from "../..";
 
 export const useUpdateTask = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (dto: UpdateTaskDTO) => createTask.execute(dto),
+    mutationFn: (dto: UpdateTaskDto) => updateTask.execute(dto),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
   });
 };

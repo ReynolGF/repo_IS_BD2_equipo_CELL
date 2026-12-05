@@ -1,15 +1,19 @@
+import type { Criticality } from "../../domain/models/Criticality";
 import type { MaintenanceType } from "../../domain/models/MaintenanceType";
-import type { Severity } from "../../domain/models/Severity";
 
 export interface TaskAPI {
   id: string;
-  name: string;
-  system: string;
-  line: string;
+  title: string;
+  description: string;
+  systemId: string;
+  systemName: string;
+  lineId: string;
+  lineName: string;
   type: MaintenanceType;
-  severity: Severity;
-  author: string;
-  duration: number;
+  criticality: Criticality;
+  createdById: string;
+  createdByName: string;
   timesExecuted: number;
-  createdAt?: string;
+  duration: number;
+  createdAt: Date;
 }

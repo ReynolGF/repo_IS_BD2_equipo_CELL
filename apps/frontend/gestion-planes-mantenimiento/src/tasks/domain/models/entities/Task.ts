@@ -1,15 +1,20 @@
 import type { MaintenanceType } from "../MaintenanceType";
-import type { Severity } from "../Severity";
+import type { Criticality } from "../Criticality";
 
 export interface Task {
   id: string;
-  name: string;
-  system: string;
-  line: string;
+  title: string;
+  description: string;
+  systemId: string;
+  systemName: string;
+  lineId: string;
+  lineName: string;
   type: MaintenanceType;
-  severity: Severity;
-  author: string;
+  criticality: Criticality;
+  createdById: string;
+  createdByName: string;
   duration: number;
   timesExecuted: number;
-  createdAt?: string;
+  createdAt: Date;
+  usageCount?: number;
 }

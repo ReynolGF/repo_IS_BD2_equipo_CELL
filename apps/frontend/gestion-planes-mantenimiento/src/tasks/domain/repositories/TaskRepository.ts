@@ -1,6 +1,6 @@
 import type { Task } from "../models/entities/Task";
-import type { CreateTaskPayload } from "./CreateTaskPayload";
-import type { UpdateTaskPayload } from "./UpdateTaskPayload";
+import type { CreateTaskPayload } from "./CreateTaskCommand";
+import type { UpdateTaskPayload } from "./UpdateTaskCommand";
 
 export interface TaskRepository {
   createTask(task: CreateTaskPayload): Promise<Task | null>;

@@ -1,6 +1,5 @@
 import type { Task } from "../../domain/models/entities/Task";
-import type { CreateTaskDTO } from "../DTOs/CreateTaskDTO";
-
+import type { CreateTaskDto } from "../dto/CreateTaskDto";
 import type { TaskRepository } from "../../domain/repositories/TaskRepository";
 
 export class CreateTaskUseCase {
@@ -9,7 +8,7 @@ export class CreateTaskUseCase {
     this.taskService = taskService;
   }
 
-  execute(task: CreateTaskDTO): Promise<Task | null> {
+  execute(task: CreateTaskDto): Promise<Task | null> {
     return this.taskService.createTask(task);
   }
 }

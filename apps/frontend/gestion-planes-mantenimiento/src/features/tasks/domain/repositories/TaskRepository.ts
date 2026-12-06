@@ -1,11 +1,11 @@
-import type { Task } from "../models/entities/Task";
-import type { CreateTaskPayload } from "./CreateTaskCommand";
-import type { UpdateTaskPayload } from "./UpdateTaskCommand";
+import type { TaskAPI } from "../../infrastructure/mappers/TaskAPI";
+import type { CreateTaskCommand } from "./CreateTaskCommand";
+import type { UpdateTaskCommand } from "./UpdateTaskCommand";
 
 export interface TaskRepository {
-  createTask(task: CreateTaskPayload): Promise<Task | null>;
-  updateTask(task: UpdateTaskPayload): Promise<Task | null>;
-  deleteTask(taskId: string): Promise<Task | null>;
-  getTaskById(taskId: string): Promise<Task | null>;
-  getAllTasks(): Promise<Task[]>;
+  createTask(task: CreateTaskCommand): Promise<TaskAPI>;
+  updateTask(task: UpdateTaskCommand): Promise<TaskAPI>;
+  deleteTask(taskId: string): Promise<void>;
+  getTaskById(taskId: string): Promise<TaskAPI>;
+  getAllTasks(): Promise<TaskAPI[]>;
 }

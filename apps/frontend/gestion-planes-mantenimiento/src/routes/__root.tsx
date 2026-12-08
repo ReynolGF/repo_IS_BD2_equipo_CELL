@@ -1,5 +1,5 @@
 import { Outlet, createRootRoute } from "@tanstack/react-router";
-import { NotFoundPage } from "#/shared/Errors/NotFoundPage";
+import { NotFoundPage } from "#/shared/errors/NotFoundPage";
 import "../styles.css";
 
 export const Route = createRootRoute({

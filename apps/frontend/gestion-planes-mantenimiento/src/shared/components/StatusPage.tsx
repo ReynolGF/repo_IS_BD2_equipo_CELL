@@ -11,6 +11,7 @@ export interface StatusPageProps {
   badge: string;
   title: string;
   description: string;
+  documentTitle: string;
   path?: string;
   supportRef?: string;
   diagnosticTitle: string;
@@ -22,16 +23,13 @@ export interface StatusPageProps {
   compactCode?: boolean;
 }
 
-/**
- * Layout de estado para páginas completas (404 y errores de interfaz).
- * No expone mensajes técnicos ni trazas al usuario.
- */
 export function StatusPage({
   code,
   codeCaption,
   badge,
   title,
   description,
+  documentTitle,
   path,
   supportRef,
   diagnosticTitle,
@@ -45,7 +43,10 @@ export function StatusPage({
   return (
     <>
       <title>
-        {variant === "error" ? "Error inesperado · MantenIA" : "404 · MantenIA"}
+        {documentTitle ??
+          (variant === "error"
+            ? "Error inesperado · MantenIA"
+            : "404 · MantenIA")}
       </title>
       <main className={styles.page}>
         <div className={styles.blueprint} aria-hidden="true" />

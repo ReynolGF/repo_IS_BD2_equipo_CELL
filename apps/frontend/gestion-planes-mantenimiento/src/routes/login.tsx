@@ -1,5 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { getActiveSession } from "#/features/auth";
+import { LoginPage } from "#/features/auth/presentation/pages/LoginPage";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/login")({
-  component: () => <h1>Hello "/login"!</h1>,
+  beforeLoad: () => {
+    if (getActiveSession()) throw redirect({ to: "/" });
+  },
+  component: LoginPage,
 });

@@ -12,7 +12,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useState } from "react";
-import { useUIStore } from "#/app/ui-store";
+import { useUIStore } from "#/app/UiStore";
 import { Modal } from "#/shared/components/Modal";
 import { SearchInput } from "#/shared/components/SearchInput";
 import { CommandPaletteItem } from "../components/CommandPaletteItem";

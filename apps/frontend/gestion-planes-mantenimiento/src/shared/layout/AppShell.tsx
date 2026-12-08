@@ -1,38 +1,40 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
-  BarChart3,
-  Boxes,
   ChevronRight,
-  ClipboardList,
-  Clock,
-  Factory,
-  HardHat,
-  LayoutDashboard,
-  ListChecks,
+  LogOut,
   Menu,
   PanelLeftClose,
   Search,
-  UserRound,
-  Wrench,
 } from "lucide-react";
 import { useEffect } from "react";
 import type { PropsWithChildren } from "react";
 import { BrandMark } from "#/shared/components/BrandMark";
-import { useUIStore } from "#/app/ui-store";
 import { NotificationsMenu } from "./NotificationsMenu";
-import styles from "../styles/AppShell.module.css";
-import { NavListItem } from "../components/NavListItem";
+
 import { CommandPalette } from "./CommandPalette";
 import type { RoutePath } from "../types/RoutePath";
+import { Avatar } from "../components/Avatar";
+import { useAuthorization, useLogout, useSessionStore } from "#/features/auth";
+import { SessionUnavailableState } from "#/features/auth/presentation/components/SessionUnavailableState";
+import { clearPrivateState } from "#/features/auth/presentation/utils/clearPrivateState";
+import { ROLES } from "#/features/auth/domain/models/Role";
+import { useToastStore } from "#/app/ToastStore";
+import { useUIStore } from "#/app/UiStore";
+import styles from "../styles/AppShell.module.css";
+import { SideNavBar } from "./SideNavBar";
 
 export const AppShell = ({ children }: PropsWithChildren) => {
+  const { user, hasPermission } = useAuthorization();
+  const navigate = useNavigate();
+  const pushToast = useToastStore((state) => state.push);
   const sidebarOpen = useUIStore((state) => state.sidebarOpen);
   const setSidebarOpen = useUIStore((state) => state.setSidebarOpen);
   const setCommandOpen = useUIStore((state) => state.setCommandOpen);
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
+
   const getPathTitle = (pathname: RoutePath): string => {
     const pathTitles: Record<RoutePath, string> = {
       "/": "Panel de operación",
@@ -51,6 +53,10 @@ export const AppShell = ({ children }: PropsWithChildren) => {
     if (pathname.startsWith("/plans/")) return "Detalle del plan";
     if (pathname.startsWith("/reports/")) return "Reporte";
     return pathTitles[pathname] ?? "MantenIA";
+  };
+  const { logout, isPending: isLoggingOut } = useLogout();
+  const handleLogout = () => {
+    void logout();
   };
 
   useEffect(() => {
@@ -74,6 +80,31 @@ export const AppShell = ({ children }: PropsWithChildren) => {
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [setCommandOpen]);
+
+  useEffect(() => {
+    if (!user) return;
+    const checkExpiry = () => {
+      const session = useSessionStore.getState().session;
+
+      if (!session) return;
+
+      if (new Date(session.expiresAt).getTime() <= Date.now()) {
+        clearPrivateState();
+
+        pushToast({
+          tone: "info",
+          title: "Sesión finalizada",
+          description: "La sesión de demostración expiró. Vuelve a ingresar.",
+        });
+        void navigate({ to: "/login" });
+      }
+    };
+    const interval = window.setInterval(checkExpiry, 60_000);
+    checkExpiry();
+    return () => window.clearInterval(interval);
+  }, [user, navigate, pushToast]);
+
+  if (!user) return <SessionUnavailableState />;
 
   return (
     <div className={styles.shell} data-app-shell>
@@ -121,42 +152,7 @@ export const AppShell = ({ children }: PropsWithChildren) => {
           </div>
           <span className={styles.plantBadge}>Demo</span>
         </div>
-        <nav className={styles.nav}>
-          <div className={styles.navSection}>
-            <p className={styles.navSectionLabel}>Operacion</p>
-            <ul className={styles.navList}>
-              <NavListItem to="/" label="Panel" Icon={LayoutDashboard} />
-              <NavListItem to="/plans" label="Planes" Icon={ClipboardList} />
-              <NavListItem
-                to="/execution"
-                label="Ejecución"
-                Icon={ListChecks}
-              />
-            </ul>
-          </div>
-          <div className={styles.navSection}>
-            <p className={styles.navSectionLabel}>Gestion</p>
-            <ul className={styles.navList}>
-              <NavListItem to="/tasks" label="Tareas" Icon={Wrench} />
-              <NavListItem to="/lines" label="Líneas" Icon={Factory} />
-              <NavListItem to="/systems" label="Sistemas" Icon={Boxes} />
-              <NavListItem
-                to="/technicians"
-                label="Técnicos"
-                Icon={UserRound}
-              />
-              <NavListItem to="/operators" label="Operadores" Icon={HardHat} />
-              <NavListItem to="/shifts" label="Turnos" Icon={Clock} />
-            </ul>
-          </div>
-          <div className={styles.navSection}>
-            <p className={styles.navSectionLabel}>Inteligencia</p>
-            <ul className={styles.navList}>
-              <NavListItem to="/sensors" label="Sensores" Icon={Activity} />
-              <NavListItem to="/reports" label="Reportes" Icon={BarChart3} />
-            </ul>
-          </div>
-        </nav>
+        <SideNavBar />
         <div className={styles.sidebarFooter}>
           <div className={styles.shiftCard}>
             <span className={styles.shiftIcon}>
@@ -166,6 +162,23 @@ export const AppShell = ({ children }: PropsWithChildren) => {
               <strong>Centro de mantenimiento</strong>
               <span>Estado actualizado cada 30 s</span>
             </div>
+          </div>
+          <div className={styles.userCard}>
+            <Avatar name={user.name} />
+            <div className={styles.userMeta}>
+              <strong>{user.name}</strong>
+              <span>{ROLES[user.role]}</span>
+            </div>
+            <button
+              type="button"
+              className={styles.logoutButton}
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+            >
+              <LogOut size={16} aria-hidden="true" />
+            </button>
           </div>
         </div>
       </aside>
@@ -208,6 +221,13 @@ export const AppShell = ({ children }: PropsWithChildren) => {
               }).format(new Date())}
             </span>
             <NotificationsMenu />
+            <div className={styles.topbarUser}>
+              <Avatar name={user.name} soft />
+              <div>
+                <strong>{user.name.split(" ")[0]}</strong>
+                <span>{ROLES[user.role]}</span>
+              </div>
+            </div>
           </div>
         </header>
 

@@ -1,0 +1,18 @@
+export type Permission =
+  | "dashboard.view"
+  | "plans.view"
+  | "plans.generate"
+  | "plans.review"
+  | "plans.assign"
+  | "tasks.view"
+  | "tasks.create"
+  | "lines.view"
+  | "systems.view"
+  | "technicians.view"
+  | "operators.view"
+  | "shifts.view"
+  | "execution.view"
+  | "execution.execute"
+  | "execution.resolveReinspection"
+  | "sensors.view"
+  | "reports.view";

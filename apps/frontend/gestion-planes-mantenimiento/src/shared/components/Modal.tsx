@@ -2,9 +2,8 @@ import { X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
-
-import styles from "#/shared/styles/components.module.css";
 import { Button } from "./Button";
+import styles from "#/shared/styles/components.module.css";
 
 interface ModalProps {
   open: boolean;

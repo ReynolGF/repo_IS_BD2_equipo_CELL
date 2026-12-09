@@ -1,1 +1,1 @@
-export type MaintenanceType = "preventivo" | "correctivo" | "predictivo";
+export type MaintenanceType = "preventive" | "corrective" | "predictive";

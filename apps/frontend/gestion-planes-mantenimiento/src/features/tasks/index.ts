@@ -2,7 +2,7 @@ import { CreateTaskUseCase } from "./application/use-cases/CreateTaskUseCase";
 import { DeleteTaskUseCase } from "./application/use-cases/DeleteTaskUseCase";
 import { GetTasksUseCase } from "./application/use-cases/GetTasksUseCase";
 import { GetTaskUseCase } from "./application/use-cases/GetTaskUseCase";
-import { UpdateTaskUseCase } from "./application/use-cases/UpdateMaintenanceTaskUseCase";
+import { UpdateTaskUseCase } from "./application/use-cases/UpdateTaskUseCase";
 import { TaskService } from "./infrastructure/services/TaskService";
 
 const taskRepository = new TaskService();

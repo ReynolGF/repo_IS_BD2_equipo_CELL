@@ -1,4 +1,3 @@
-import type { Task } from "../../domain/models/entities/Task";
 import type { TaskRepository } from "../../domain/repositories/TaskRepository";
 
 export class DeleteTaskUseCase {
@@ -7,7 +6,7 @@ export class DeleteTaskUseCase {
     this.taskService = taskService;
   }
 
-  execute(taskId: string): Promise<Task | null> {
+  execute(taskId: string): Promise<void> {
     return this.taskService.deleteTask(taskId);
   }
 }

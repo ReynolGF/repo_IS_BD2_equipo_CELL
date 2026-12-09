@@ -21,21 +21,21 @@ import type {
 } from "#/shared/types/domain";
 
 const typeTone: Record<TaskType, BadgeTone> = {
-  preventivo: "primary",
-  correctivo: "danger",
-  predictivo: "accent",
+  preventive: "primary",
+  corrective: "danger",
+  predictive: "accent",
 };
 
 const criticalityTone: Record<Criticality, BadgeTone> = {
-  alta: "danger",
-  media: "warning",
-  baja: "success",
+  high: "danger",
+  medium: "warning",
+  low: "success",
 };
 
 const equipmentTone: Record<EquipmentStatus, BadgeTone> = {
-  operativo: "success",
-  "en-riesgo": "warning",
-  detenido: "danger",
+  operative: "success",
+  "in-risk": "warning",
+  stoped: "danger",
 };
 
 const resultTone: Record<InterventionResult, BadgeTone> = {
@@ -65,9 +65,9 @@ export function CriticalityBadge({
 }) {
   return (
     <Badge tone={criticalityTone[criticality]}>
-      {criticality === "alta" ? (
+      {criticality === "high" ? (
         <ShieldAlert size={12} aria-hidden="true" />
-      ) : criticality === "media" ? (
+      ) : criticality === "medium" ? (
         <AlertTriangle size={12} aria-hidden="true" />
       ) : (
         <Activity size={12} aria-hidden="true" />

@@ -1,5 +1,5 @@
 import { CopyCheck, Loader2, Plus } from "lucide-react";
-import { useDeferredValue, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useSystem } from "#/sytems/presentation/hooks/useSystems";
 import { useCreateTask } from "../hooks/useCreateTask";
@@ -7,6 +7,8 @@ import { Button } from "#/shared/components/Button";
 import { Note } from "#/shared/components/Note";
 import { Modal } from "#/shared/components/Modal";
 import styles from "../styles/tasks.module.css";
+import type { MaintenanceType } from "../../domain/models/MaintenanceType";
+import type { Criticality } from "#/shared/types/domain";
 
 interface TaskFormModalProps {
   open: boolean;
@@ -20,12 +22,10 @@ export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [systemId, setSystemId] = useState("");
-  const [type, setType] = useState<"preventivo" | "correctivo" | "predictivo">(
-    "preventivo",
-  );
-  const [criticality, setCriticality] = useState<"baja" | "media" | "alta">(
-    "media",
-  );
+  const [type, setType] = useState<MaintenanceType>("preventive");
+  const [criticality, setCriticality] = useState<Criticality>("medium");
+  const [lineId, setLineId] = useState<string>("");
+  const [duration, setDuration] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
 
   const systems = getSystem.data;
@@ -35,10 +35,12 @@ export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
     if (!open) return;
     setTitle("");
     setDescription("");
-    setType("preventivo");
-    setCriticality("media");
+    setType("preventive");
+    setCriticality("medium");
     setError(null);
     setSystemId(systems[0]?.id ?? "");
+    setLineId("");
+    setDuration(0);
     createTask.reset();
   }, [open, getSystem.isSuccess]);
 
@@ -56,6 +58,8 @@ export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
       systemId,
       type,
       criticality,
+      lineId,
+      duration,
     });
     onClose();
   };
@@ -161,10 +165,7 @@ export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
               className="select"
               value={type}
               onChange={(event) =>
-                setType(
-                  event.target.value as
-                    "preventivo" | "correctivo" | "predictivo",
-                )
+                setType(event.target.value as MaintenanceType)
               }
             >
               <option value="preventivo">Preventivo</option>
@@ -182,7 +183,7 @@ export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
               className="select"
               value={criticality}
               onChange={(event) =>
-                setCriticality(event.target.value as "baja" | "media" | "alta")
+                setCriticality(event.target.value as Criticality)
               }
             >
               <option value="baja">Baja</option>

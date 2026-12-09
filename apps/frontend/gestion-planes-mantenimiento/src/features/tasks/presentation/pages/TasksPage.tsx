@@ -30,7 +30,7 @@ import type { Task } from "../../domain/models/entities/Task";
 import { useTasks } from "../hooks/useTasks";
 import { TaskFormModal } from "../components/TaskFormModal";
 import sharedStyles from "#/shared/styles/components.module.css";
-import styles from "../../styles/tareas.module.css";
+import styles from "../styles/tasks.module.css";
 
 export function TasksPage() {
   const { data, isPending, isError, isSuccess, isFetching, refetch } =
@@ -73,9 +73,9 @@ export function TasksPage() {
   }, [tasks, query, type, criticality, line]);
 
   const highCriticality = tasks.filter(
-    (task) => task.criticality === "alta",
+    (task) => task.criticality === "high",
   ).length;
-  const predictive = tasks.filter((task) => task.type === "predictivo").length;
+  const predictive = tasks.filter((task) => task.type === "predictive").length;
   const coveredEquipment = new Set(tasks.map((task) => task.systemId)).size;
   const hasFilters = Boolean(query || type || criticality || line);
 
@@ -327,7 +327,7 @@ export function TasksPage() {
                   reportes.
                 </p>
               </div>
-              <Link to="/lineas" className={styles.helperLink} data-print-hide>
+              <Link to="/lines" className={styles.helperLink} data-print-hide>
                 Ver líneas
               </Link>
             </div>

@@ -6,7 +6,7 @@ export class GetTaskUseCase {
   constructor(taskService: TaskRepository) {
     this.taskService = taskService;
   }
-  execute(id: string): Promise<Task | null> {
+  execute(id: string): Promise<Task> {
     return this.taskService.getTaskById(id);
   }
 }

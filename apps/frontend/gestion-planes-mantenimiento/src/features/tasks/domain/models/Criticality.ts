@@ -1,1 +1,1 @@
-export type Criticality = "alta" | "media" | "baja";
+export type Criticality = "high" | "medium" | "low";

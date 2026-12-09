@@ -8,7 +8,7 @@ export class UpdateTaskUseCase {
     this.taskService = taskService;
   }
 
-  execute(task: UpdateTaskDto): Promise<Task | null> {
+  execute(task: UpdateTaskDto): Promise<Task> {
     return this.taskService.updateTask(task);
   }
 }

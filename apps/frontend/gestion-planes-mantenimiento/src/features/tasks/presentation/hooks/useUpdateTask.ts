@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { UpdateTaskDto } from "#/tasks/application/dto/UpdateTaskDto";
+import type { UpdateTaskDto } from "../../application/dto/UpdateTaskDto";
 import { updateTask } from "../..";
 
 export const useUpdateTask = () => {

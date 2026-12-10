@@ -3,9 +3,9 @@ import type { CreateLineCommand } from "./CreateLineCommand";
 import type { UpdateLineCommand } from "./UpdateLineCommand";
 
 export interface LineRepository {
-  createLine(system: CreateLineCommand): Promise<Line>;
-  updateLine(system: UpdateLineCommand): Promise<Line>;
-  deleteLine(systemId: string): Promise<void>;
-  getLineById(systemId: string): Promise<Line>;
+  createLine(line: CreateLineCommand): Promise<Line>;
+  updateLine(line: UpdateLineCommand): Promise<Line>;
+  deleteLine(lineId: string): Promise<void>;
+  getLineById(lineId: string): Promise<Line>;
   getAllLines(): Promise<Line[]>;
 }

@@ -1,22 +1,26 @@
+import { HttpClient } from "#/shared/http/httpClient";
 import type { Line } from "../../domain/models/Line";
 import type { CreateLineCommand } from "../../domain/repositories/CreateLineCommand";
 import type { LineRepository } from "../../domain/repositories/LineRepository";
 import type { UpdateLineCommand } from "../../domain/repositories/UpdateLineCommand";
+import type { LineAPI } from "../mappers/LineAPI";
+
+const httpClient = new HttpClient();
 
 export class LineService implements LineRepository {
-  createLine(system: CreateLineCommand): Promise<Line> {
-    throw new Error("Method not implemented.");
+  async createLine(line: CreateLineCommand): Promise<Line> {
+    return await httpClient.post<LineAPI>("/lines", line);
   }
-  updateLine(system: UpdateLineCommand): Promise<Line> {
-    throw new Error("Method not implemented.");
+  async updateLine(line: UpdateLineCommand): Promise<Line> {
+    return await httpClient.put<LineAPI>("/lines", line);
   }
-  deleteLine(systemId: string): Promise<void> {
-    throw new Error("Method not implemented.");
+  async deleteLine(lineId: string): Promise<void> {
+    await httpClient.delete(`/lines/${lineId}`);
   }
-  getLineById(systemId: string): Promise<Line> {
-    throw new Error("Method not implemented.");
+  async getLineById(lineId: string): Promise<Line> {
+    return await httpClient.get<LineAPI>(`/lines/${lineId}`);
   }
-  getAllLines(): Promise<Line[]> {
-    throw new Error("Method not implemented.");
+  async getAllLines(): Promise<Line[]> {
+    return await httpClient.get<LineAPI[]>("/lines");
   }
 }

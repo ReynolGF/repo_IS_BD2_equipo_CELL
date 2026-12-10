@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { ValidationError } from "../errors/validation.error";
+import { ValidationError } from "../errors/ValidationError";
 
 /** Valida un dato desconocido y lo convierte en ValidationError. */
 export function validateSchema<T extends z.ZodType>(

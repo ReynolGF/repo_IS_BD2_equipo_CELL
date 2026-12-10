@@ -1,4 +1,4 @@
-import type { Criticality } from "../../domain/models/Criticality";
+import type { Criticality } from "#/shared/types/domain";
 import type { MaintenanceType } from "../../domain/models/MaintenanceType";
 
 export interface TaskAPI {

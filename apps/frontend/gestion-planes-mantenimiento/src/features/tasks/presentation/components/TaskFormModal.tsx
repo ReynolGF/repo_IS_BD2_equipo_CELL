@@ -1,7 +1,7 @@
 import { CopyCheck, Loader2, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { useSystem } from "#/sytems/presentation/hooks/useSystems";
+import { useSystems } from "#/features/systems/presentation/hooks/useSystems";
 import { useCreateTask } from "../hooks/useCreateTask";
 import { Button } from "#/shared/components/Button";
 import { Note } from "#/shared/components/Note";
@@ -16,7 +16,7 @@ interface TaskFormModalProps {
 }
 
 export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
-  const getSystem = useSystem();
+  const systems = useSystems();
   const createTask = useCreateTask();
 
   const [title, setTitle] = useState("");
@@ -28,8 +28,9 @@ export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
   const [duration, setDuration] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
 
-  const systems = getSystem.data;
-  const selectedSystem = systems.find((item) => item.id === systemId);
+  const systemsList = systems.data ?? [];
+
+  const selectedSystem = systemsList.find((item) => item.id === systemId);
 
   useEffect(() => {
     if (!open) return;
@@ -38,11 +39,11 @@ export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
     setType("preventive");
     setCriticality("medium");
     setError(null);
-    setSystemId(systems[0]?.id ?? "");
+    setSystemId(systemsList[0]?.id ?? "");
     setLineId("");
     setDuration(0);
     createTask.reset();
-  }, [open, getSystem.isSuccess]);
+  }, [open, systems.isSuccess]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -145,7 +146,7 @@ export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
               required
             >
               <option value="">Selecciona un elemento</option>
-              {systems.map((item) => (
+              {systemsList.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name} · {item.lineName}
                 </option>

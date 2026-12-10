@@ -5,8 +5,10 @@ import {
 } from "../LocalStorageTokenStorage";
 import type { Session } from "../../domain/models/Session";
 import type { AuthRepository } from "../../domain/repositories/AuthRepository";
-import httpClient from "#/shared/http/httpClient";
 import { loginMapper } from "../mappers/loginMapper";
+import { HttpClient } from "#/shared/http/httpClient.ts";
+
+const httpClient = new HttpClient();
 
 interface LoginResponse {
   accessToken: string;
@@ -26,10 +28,14 @@ interface LoginResponse {
 }
 export class AuthService implements AuthRepository {
   async login(email: string, password: string): Promise<Session> {
-    const { data } = await httpClient.post<LoginResponse>("/auth/login", {
-      email,
-      password,
-    });
+    const data = await httpClient.post<LoginResponse>(
+      "/auth/login",
+      {
+        email,
+        password,
+      },
+      false,
+    );
 
     storeTokens({
       accessToken: data.accessToken,

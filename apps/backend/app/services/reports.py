@@ -353,3 +353,357 @@ def operator_performance_report(db: Session, user: User, id_plan: int) -> Report
         ],
         chart,
     )
+
+# --- RF30 ---------------------------------------------------------------------------------------
+
+
+def lines_comparison_report(
+    db: Session, user: User, id_line: int | None, *, only_final: bool
+) -> Report:
+    """RF30: compara los planes de varias líneas y comprueba los criterios de equilibrio."""
+    line_ids = _resolve_lines(db, user, id_line)
+    plans = repo.plans_in_lines(db, line_ids, only_final=only_final) if line_ids else []
+
+    by_type: dict[int, dict[TaskType, int]] = defaultdict(lambda: defaultdict(int))
+    by_crit: dict[int, dict[Criticality, int]] = defaultdict(lambda: defaultdict(int))
+    by_equipment: dict[int, dict[int, int]] = defaultdict(lambda: defaultdict(int))
+    equipment_names: dict[int, str] = {}
+    system_rows: list[dict[str, Any]] = []
+    plan_names = {p.id_plan: p.line for p in plans}
+    for c in repo.plan_composition(db, line_ids) if line_ids else []:
+        if c.id_plan not in plan_names:
+            continue
+        by_type[c.id_plan][c.type] += c.tasks
+        by_crit[c.id_plan][c.criticality_level] += c.tasks
+        by_equipment[c.id_plan][c.id_equipment] += c.tasks
+        equipment_names[c.id_equipment] = c.system
+
+    rows: list[dict[str, Any]] = []
+    for p in plans:
+        requested = {
+            TaskType.preventive: p.preventive_percentage,
+            TaskType.corrective: p.corrective_percentage,
+            TaskType.predictive: p.predictive_percentage,
+        }
+        verdict = evaluate_balance(
+            requested_percentages=requested,
+            counts_by_type=by_type[p.id_plan],
+            counts_by_equipment=by_equipment[p.id_plan],
+            requested_coverage=p.system_coverage,
+        )
+        real = real_percentages(by_type[p.id_plan])
+        rows.append(
+            {
+                "line": p.line,
+                "id_plan": p.id_plan,
+                "status": p.status.value,
+                "total_task_count": p.total_task_count,
+                "low": by_crit[p.id_plan][Criticality.low],
+                "medium": by_crit[p.id_plan][Criticality.medium],
+                "high": by_crit[p.id_plan][Criticality.high],
+                "systems_covered": len(by_equipment[p.id_plan]),
+                "system_coverage": p.system_coverage,
+                "preventive_real": round(real[TaskType.preventive], 1),
+                "corrective_real": round(real[TaskType.corrective], 1),
+                "predictive_real": round(real[TaskType.predictive], 1),
+                "balanced": verdict.balanced,
+                "reasons": "; ".join(verdict.reasons) or None,
+            }
+        )
+        for id_equipment, count in sorted(by_equipment[p.id_plan].items()):
+            system_rows.append(
+                {
+                    "line": p.line,
+                    "id_plan": p.id_plan,
+                    "system": equipment_names[id_equipment],
+                    "tasks": count,
+                }
+            )
+
+    plan_columns = [
+        _col("line", "Línea"),
+        _col("id_plan", "Plan", "number"),
+        _col("status", "Estado"),
+        _col("total_task_count", "Tareas", "number"),
+        _col("low", "Baja", "number"),
+        _col("medium", "Media", "number"),
+        _col("high", "Alta", "number"),
+        _col("systems_covered", "Sistemas cubiertos", "number"),
+        _col("system_coverage", "Sistemas solicitados", "number"),
+        _col("preventive_real", "% preventivo real", "percent"),
+        _col("corrective_real", "% correctivo real", "percent"),
+        _col("predictive_real", "% predictivo real", "percent"),
+        _col("balanced", "Equilibrado", "boolean"),
+        _col("reasons", "Motivos"),
+    ]
+    chart = ReportChart(
+        title="Tareas por criticidad en cada plan",
+        labels=[f"{r['line']} · plan {r['id_plan']}" for r in rows],
+        series=[
+            ChartSeries(name="Baja", values=[r["low"] for r in rows]),
+            ChartSeries(name="Media", values=[r["medium"] for r in rows]),
+            ChartSeries(name="Alta", values=[r["high"] for r in rows]),
+        ],
+    )
+    return _report(
+        "Comparación de planes entre líneas",
+        {"id_line": id_line, "only_final": only_final},
+        [
+            _table("plans", "Planes y criterios de equilibrio", plan_columns, rows),
+            _table(
+                "systems",
+                "Distribución de tareas por sistema",
+                [
+                    _col("line", "Línea"),
+                    _col("id_plan", "Plan", "number"),
+                    _col("system", "Sistema"),
+                    _col("tasks", "Tareas", "number"),
+                ],
+                system_rows,
+            ),
+        ],
+        chart,
+    )
+
+# --- RF31 ---------------------------------------------------------------------------------------
+
+
+def _describe_correlation(coefficient: float | None) -> str:
+    """Interpretación en palabras del coeficiente de Pearson."""
+    if coefficient is None:
+        return "datos insuficientes"
+    magnitude = abs(coefficient)
+    if magnitude < 0.1:
+        return "sin correlación apreciable"
+    strength = "débil" if magnitude < 0.3 else "moderada" if magnitude < 0.6 else "fuerte"
+    direction = "positiva" if coefficient > 0 else "negativa"
+    return f"{strength} {direction}"
+
+
+def criticality_performance_report(db: Session, user: User, id_line: int | None) -> Report:
+    """RF31 (parte 1): cumplimiento por criticidad y su correlación con ella, por línea."""
+    line_ids = _resolve_lines(db, user, id_line)
+    data = repo.performance_by_criticality(db, line_ids) if line_ids else []
+    rows = [
+        {
+            "line": r.line,
+            "criticality_level": r.criticality_level.value,
+            "interventions": r.interventions,
+            "fulfilled": r.fulfilled,
+            "compliance_rate": _rate(r.fulfilled, r.interventions),
+        }
+        for r in data
+    ]
+    rows.sort(
+        key=lambda x: (x["line"], _CRITICALITY_ORDER.index(Criticality(x["criticality_level"])))
+    )
+    names = {r.id_line: r.line for r in data}
+    correlation_rows = []
+    for c in repo.criticality_correlation(db, line_ids) if line_ids else []:
+        coefficient = round(float(c.coefficient), 3) if c.coefficient is not None else None
+        correlation_rows.append(
+            {
+                "line": names.get(c.id_line, str(c.id_line)),
+                "interventions": c.interventions,
+                "coefficient": coefficient,
+                "interpretation": _describe_correlation(coefficient),
+            }
+        )
+    correlation_rows.sort(key=lambda x: x["line"])
+
+    lines = sorted({r["line"] for r in rows})
+    chart = ReportChart(
+        title="% de cumplimiento por línea y criticidad",
+        labels=lines,
+        series=[
+            ChartSeries(
+                name=c.value,
+                values=[
+                    next(
+                        (
+                            r["compliance_rate"]
+                            for r in rows
+                            if r["line"] == ln and r["criticality_level"] == c.value
+                        ),
+                        None,
+                    )
+                    for ln in lines
+                ],
+            )
+            for c in _CRITICALITY_ORDER
+        ],
+    )
+    return _report(
+        "Cumplimiento de los operarios según la criticidad",
+        {"id_line": id_line},
+        [
+            _table(
+                "by_criticality",
+                "Cumplimiento por línea y criticidad",
+                [
+                    _col("line", "Línea"),
+                    _col("criticality_level", "Criticidad"),
+                    _col("interventions", "Intervenciones", "number"),
+                    _col("fulfilled", "Cumplidas", "number"),
+                    _col("compliance_rate", "% cumplimiento", "percent"),
+                ],
+                rows,
+            ),
+            _table(
+                "correlation",
+                "Correlación criticidad-cumplimiento (Pearson)",
+                [
+                    _col("line", "Línea"),
+                    _col("interventions", "Intervenciones", "number"),
+                    _col("coefficient", "Coeficiente", "number"),
+                    _col("interpretation", "Interpretación"),
+                ],
+                correlation_rows,
+            ),
+        ],
+        chart,
+    )
+
+
+def top_non_compliance_report(db: Session, user: User, id_line: int | None) -> Report:
+    """RF31 (parte 2): las 10 tareas con más incumplimiento de cada línea y quién las creó."""
+    line_ids = _resolve_lines(db, user, id_line)
+    data = repo.task_compliance(db, line_ids) if line_ids else []
+    per_line: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for r in data:
+        per_line[r.id_line].append(
+            {
+                "line": r.line,
+                "id_task": r.id_task,
+                "description": r.description,
+                "type": r.type.value,
+                "criticality_level": r.criticality_level.value,
+                "system": r.system,
+                "creator": r.creator,
+                "interventions": r.interventions,
+                "non_fulfilled": r.interventions - r.fulfilled,
+                "non_compliance_rate": round(100 - r.fulfilled * 100 / r.interventions, 1),
+            }
+        )
+    rows: list[dict[str, Any]] = []
+    for entries in sorted(per_line.values(), key=lambda e: e[0]["line"]):
+        entries.sort(key=lambda e: (-e["non_compliance_rate"], -e["interventions"], e["id_task"]))
+        for position, entry in enumerate(entries[:TOP_NON_COMPLIANCE], start=1):
+            rows.append({"rank": position, **entry})
+    chart = ReportChart(
+        title="% de incumplimiento de las tareas del ranking",
+        labels=[f"{r['line']} · T{r['id_task']}" for r in rows],
+        series=[
+            ChartSeries(name="% incumplimiento", values=[r["non_compliance_rate"] for r in rows])
+        ],
+    )
+    return _report(
+        "Tareas con mayor tasa de incumplimiento",
+        {"id_line": id_line, "top": TOP_NON_COMPLIANCE},
+        [
+            _table(
+                "tasks",
+                "Top 10 de incumplimiento por línea",
+                [
+                    _col("line", "Línea"),
+                    _col("rank", "Puesto", "number"),
+                    _col("id_task", "Tarea", "number"),
+                    _col("description", "Descripción"),
+                    _col("type", "Tipo"),
+                    _col("criticality_level", "Criticidad"),
+                    _col("system", "Sistema"),
+                    _col("creator", "Técnico creador"),
+                    _col("interventions", "Intervenciones", "number"),
+                    _col("non_fulfilled", "No cumplidas", "number"),
+                    _col("non_compliance_rate", "% incumplimiento", "percent"),
+                ],
+                rows,
+            )
+        ],
+        chart,
+    )
+
+
+# --- RF32 ---------------------------------------------------------------------------------------
+
+
+def reinspection_vs_shift_report(db: Session, user: User, id_line: int | None) -> Report:
+    """RF32: operarios que pidieron reinspección frente al promedio de su turno en la línea."""
+    line_ids = _resolve_lines(db, user, id_line)
+    stats = repo.operator_compliance_by_line(db, line_ids) if line_ids else []
+    requested = {
+        (r.id_line, r.id_operator): r.reinspections
+        for r in (repo.reinspections_by_operator(db, line_ids) if line_ids else [])
+    }
+    shift_totals: dict[tuple[int, Any], list[int]] = defaultdict(lambda: [0, 0])
+    for s in stats:
+        shift_totals[(s.id_line, s.shift)][0] += s.interventions
+        shift_totals[(s.id_line, s.shift)][1] += s.fulfilled
+
+    rows: list[dict[str, Any]] = []
+    for s in stats:
+        count = requested.get((s.id_line, s.id_operator))
+        if not count:
+            continue
+        total, fulfilled = shift_totals[(s.id_line, s.shift)]
+        own = _rate(s.fulfilled, s.interventions)
+        shift_rate = _rate(fulfilled, total)
+        difference = (
+            round(own - shift_rate, 1) if own is not None and shift_rate is not None else None
+        )
+        verdict = (
+            "sin datos"
+            if difference is None
+            else "por debajo del turno"
+            if difference < 0
+            else "por encima del turno"
+            if difference > 0
+            else "igual al turno"
+        )
+        rows.append(
+            {
+                "line": s.line,
+                "operator": s.operator,
+                "shift": s.shift.value,
+                "reinspections": count,
+                "interventions": s.interventions,
+                "compliance_rate": own,
+                "shift_compliance_rate": shift_rate,
+                "difference": difference,
+                "verdict": verdict,
+            }
+        )
+    rows.sort(key=lambda x: (x["line"], x["operator"]))
+    chart = ReportChart(
+        title="Cumplimiento del operario frente a su turno",
+        labels=[f"{r['line']} · {r['operator']}" for r in rows],
+        series=[
+            ChartSeries(name="Operario", values=[r["compliance_rate"] for r in rows]),
+            ChartSeries(
+                name="Promedio del turno", values=[r["shift_compliance_rate"] for r in rows]
+            ),
+        ],
+    )
+    return _report(
+        "Operarios con reinspección frente al promedio de su turno",
+        {"id_line": id_line},
+        [
+            _table(
+                "operators",
+                "Operarios que solicitaron reinspección",
+                [
+                    _col("line", "Línea"),
+                    _col("operator", "Operario"),
+                    _col("shift", "Turno"),
+                    _col("reinspections", "Reinspecciones", "number"),
+                    _col("interventions", "Intervenciones", "number"),
+                    _col("compliance_rate", "% cumplimiento", "percent"),
+                    _col("shift_compliance_rate", "% promedio del turno", "percent"),
+                    _col("difference", "Diferencia (puntos)", "number"),
+                    _col("verdict", "Resultado"),
+                ],
+                rows,
+            )
+        ],
+        chart,
+    )

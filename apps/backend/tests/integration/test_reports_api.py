@@ -279,13 +279,16 @@ def test_tareas_con_mayor_incumplimiento_y_su_creador(
 ) -> None:
     body = _get(api_client, auth_headers, data.tech_a, "top-non-compliance").json()
     rows = _table(body, "tasks")
-    assert [r["rank"] for r in rows] == [1, 2]
+    # Las tres tareas con intervenciones entran en el ranking; la cumplida por todos queda última.
+    assert [r["rank"] for r in rows] == [1, 2, 3]
     assert rows[0]["id_task"] == data.tasks[2].id_task
     assert rows[0]["non_compliance_rate"] == 100.0
     assert rows[0]["creator"] == data.author.name
     assert rows[0]["line"] == data.line.name
     assert rows[1]["id_task"] == data.tasks[1].id_task
     assert rows[1]["non_compliance_rate"] == 50.0
+    assert rows[2]["id_task"] == data.tasks[0].id_task
+    assert rows[2]["non_compliance_rate"] == 0.0
 
 
 def test_el_ranking_se_limita_a_diez_por_linea(

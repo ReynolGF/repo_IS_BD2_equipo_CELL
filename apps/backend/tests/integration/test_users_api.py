@@ -52,6 +52,9 @@ def test_solo_el_administrador_gestiona_usuarios(
     assert api_client.post("/users", headers=headers, json=_new_user()).status_code == 403
     assert api_client.get(f"/users/{user.id_user}", headers=headers).status_code == 403
     assert api_client.patch(f"/users/{user.id_user}", headers=headers, json={}).status_code == 403
+    # Los usuarios no se eliminan (se desactivan), así que DELETE ni siquiera existe: da 405
+    # antes de comprobar permisos.
+    assert api_client.delete(f"/users/{user.id_user}", headers=headers).status_code == 405
 
 
 def test_sin_token_no_se_puede_listar(api_client: TestClient) -> None:
@@ -443,7 +446,7 @@ def test_baja_de_operario_lo_desasigna_de_los_planes_no_finalizados(
     from datetime import date
 
     from app.db.enums import Criticality, PlanStatus
-    from app.models.infrastructure import LineAuthorization, ProductionLine
+    from app.models.infrastructure import LineAssignment, LineAuthorization, ProductionLine
     from app.models.plans import Plan, PlanOperatorAssignment
 
     admin = make_user(Occupation.administrator)
@@ -498,6 +501,12 @@ def test_baja_de_operario_lo_desasigna_de_los_planes_no_finalizados(
             id_operator=id_other, assignment_date=date(2026, 12, 30), id_plan=open_plans[0].id_plan
         )
     )
+    session.add_all(
+        [
+            LineAssignment(id_operator=id_operator, id_line=line.id_line),
+            LineAssignment(id_operator=id_other, id_line=line.id_line),
+        ]
+    )
     session.flush()
 
     response = api_client.patch(
@@ -513,6 +522,9 @@ def test_baja_de_operario_lo_desasigna_de_los_planes_no_finalizados(
     ).all()
     assert remaining == [finished.id_plan]  # solo conserva el plan finalizado
     assert _count(session, PlanOperatorAssignment, id_operator=id_other) == 1  # otros, intactos
+    # Sus asignaciones a líneas se eliminan; las de otros operarios siguen.
+    assert _count(session, LineAssignment, id_operator=id_operator) == 0
+    assert _count(session, LineAssignment, id_operator=id_other) == 1
 
     # Reactivar no restituye las asignaciones.
     api_client.patch(
@@ -520,6 +532,7 @@ def test_baja_de_operario_lo_desasigna_de_los_planes_no_finalizados(
     )
     session.expire_all()
     assert _count(session, PlanOperatorAssignment, id_operator=id_operator) == 1
+    assert _count(session, LineAssignment, id_operator=id_operator) == 0
 
 
 def test_baja_de_tecnico_no_toca_planes(

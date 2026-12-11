@@ -28,17 +28,18 @@ pruebas más complejas). Cambiarlo más adelante es costoso.
 |---|---|---|
 | Significado de `cobertura_sistemas` | Número de sistemas (equipos) distintos que cubre el plan, no un porcentaje. En la base de datos: `1 ≤ system_coverage ≤ total_task_count` | **Acordada** |
 | Porcentajes por tipo | Se redondean al entero más cercano (los empates suben) y la suma de los tres enteros debe estar entre 99 y 101. En la base de datos: `BETWEEN 99 AND 101`. Si un tipo no tiene tareas suficientes, el hueco se completa con el tipo más rezagado | **Acordada (Fase 4)** |
-| Criterios de equilibrio (consulta 5) | Plan equilibrado si la desviación entre el % real y el solicitado por tipo es ≤ 10 puntos y ningún equipo concentra más de un X % de las tareas (X por definir) | Propuesta |
+| Criterios de equilibrio (consulta 5) | Plan equilibrado si la desviación entre el % real y el solicitado por tipo es ≤ 10 puntos y la cobertura es exacta y ningún equipo concentra más del doble de su parte equitativa de tareas | **Acordada (Fase 7)** |
 | Doble asignación | La evita el administrador al asignar; la base de datos solo impide dos planes para un operario en la misma fecha (PK `(id_operator, assignment_date)`) | **Acordada** |
 | Baja de un operario | Se le desasigna automáticamente de todos los planes no finalizados (todos menos `completed`); no se restituyen al reactivarlo | **Acordada** |
 | Política de autorización por línea | Se guarda en la tabla `line_authorization` y se consulta con `AuthorizationPolicy` (ver `seguridad-y-usuarios.md`) | **Acordada (Fase 2)** |
 | Duplicados semánticos de tareas | Comparar el texto normalizado (minúsculas, sin tildes, espacios colapsados) por equipo y tipo | **Acordada (Fase 3)** |
-| Cumplimiento | Intervenciones «cumplida» / intervenciones registradas | Propuesta |
+| Cumplimiento | Intervenciones «cumplida» / intervenciones registradas; no registrar nada no cuenta como incumplimiento | **Acordada (Fase 7)** |
 | Plan rechazado | Se conserva como registro con estado `rejected`; se desasigna a todos sus operarios y no admite más cambios (estado final) | **Acordada (Fase 4)** |
 | Generación, validación y revisión de planes (Fase 4) | Ver `planes.md`: criticidad como preferencia, una validación y una revisión por plan, jefe revisa solo planes validados, el creador puede validar | Propuesta |
 | Eliminación de usuarios | No se eliminan: se desactivan con `users.is_active`. Las FK `id_user` de los perfiles son `NOT NULL` y `RESTRICT`; no hay endpoint de borrado | **Acordada** |
 | Gestión de líneas, equipos y asignaciones de operarios | Solo el administrador | **Acordada (Fase 3)** |
-| Resto de permisos y borrado en la Fase 3 | Ver `lineas-equipos-y-tareas.md` | Propuesta |
+| Permisos y borrado en la Fase 3 | Ver `lineas-equipos-y-tareas.md`: cualquier técnico crea tareas, estado operativo por técnicos y administradores, borrado solo si nada depende (409), quitar un equipo de una línea siempre permitido | **Acordada (Fase 3)** |
+| Operarios dados de baja y líneas | No se asignan a líneas; al darlos de baja se eliminan sus asignaciones a líneas (además de sus planes no finalizados). Reactivarlos no las restituye | **Acordada (Fase 3)** |
 | Hash de contraseñas (Fase 2) | `bcrypt` directo con SHA-256 previo (sin `passlib`) | **Acordada (Fase 2)** |
 
 ## Contrato con el frontend
@@ -66,3 +67,12 @@ Ver `docs/sensores-y-cache.md`: quién carga y quién analiza lecturas, rangos p
 ## Fase 6 – ajuste: series temporales
 
 Las lecturas de sensores pasaron a una colección de series temporales de MongoDB (objetivo: soportar muchas consultas simultáneas). Consecuencia: sin índice único; la unicidad `(equipo, sensor, instante)` la comprueba la aplicación y dos lotes idénticos enviados a la vez podrían duplicarse. Ver `docs/sensores-y-cache.md`.
+
+
+## Fase 7 (reportes)
+
+Ver `docs/reportes.md`. Decisiones tomadas al implementarla (propuestas, pendientes de confirmar):
+visibilidad por rol (técnico: líneas autorizadas; operario: líneas asignadas; jefe y administrador:
+todas), correlación de Pearson entre criticidad y cumplimiento por intervención, ranking de 10 tareas
+por línea, promedio del turno agrupado e incluyendo al propio operario, ejecución = intervención
+registrada en planes finales, PDF con `reportlab`.

@@ -49,16 +49,16 @@ defensa si dos peticiones idénticas llegan a la vez.
 
 ## Decisiones tomadas en esta fase
 
-Las filas marcadas **Propuesta** deben confirmarse en equipo.
+Todas las decisiones de esta fase fueron confirmadas por el equipo.
 
 | Tema | Decisión | Estado |
 |---|---|---|
 | Quién administra líneas, equipos y asignaciones de operarios | Solo el administrador | **Acordada** |
-| Quién crea tareas | Cualquier técnico activo, sobre cualquier equipo (no hace falta autorización en una línea) | Propuesta |
-| Estado operativo | Lo cambian técnicos y administradores; la fecha solo se actualiza si el estado cambia | Propuesta |
-| Borrado de líneas, equipos y tareas | Permitido solo si nada depende de ellos (RESTRICT → 409). Las líneas y equipos con historial no se pueden borrar | Propuesta |
-| Operarios dados de baja | No se pueden asignar a líneas; sus asignaciones a líneas se conservan. Se les desasigna de todos los planes no finalizados (ver `seguridad-y-usuarios.md`) | **Acordada** (planes) / Propuesta (líneas) |
-| Quitar un equipo de una línea | Permitido siempre; no borra tareas ni planes existentes | Propuesta |
+| Quién crea tareas | Cualquier técnico activo, sobre cualquier equipo (no hace falta autorización en una línea) | **Acordada** |
+| Estado operativo | Lo cambian técnicos y administradores; la fecha solo se actualiza si el estado cambia | **Acordada** |
+| Borrado de líneas, equipos y tareas | Permitido solo si nada depende de ellos (RESTRICT → 409). Las líneas y equipos con historial no se pueden borrar | **Acordada** |
+| Operarios dados de baja | No se pueden asignar a líneas; al darlos de baja se eliminan sus asignaciones a líneas y se les desasigna de todos los planes no finalizados (ver `seguridad-y-usuarios.md`). Reactivarlos no restituye ninguna | **Acordada** |
+| Quitar un equipo de una línea | Permitido siempre; no borra tareas ni planes existentes | **Acordada** |
 
 ## Pendiente para fases posteriores
 

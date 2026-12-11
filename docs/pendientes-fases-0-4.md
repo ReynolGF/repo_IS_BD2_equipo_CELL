@@ -37,18 +37,18 @@ Marcadas como **Propuesta** en `decisiones-backend.md` y `lineas-equipos-y-tarea
 |---|---|---|
 | Significado de `cobertura_sistemas` | **Acordada:** número de sistemas distintos que cubre el plan | – |
 | Porcentajes por tipo | **Acordada:** redondeo al entero más cercano; suma entre 99 y 101 | – |
-| Criterios de equilibrio (consulta 5) | Desviación ≤ 10 puntos y ningún equipo concentra más de X % de tareas (X sin definir) | F7 |
+| Criterios de equilibrio (consulta 5) | Desviación ≤ 10 puntos, cobertura exacta y ningún equipo con más del doble de su parte equitativa. **Acordada** | F7 |
 | Doble asignación | **Acordada:** la evita el administrador; la base de datos impide dos planes el mismo día | – |
 | Duplicados semánticos de tareas | **Acordada** (texto normalizado) | – |
 | Plan rechazado | **Acordada:** se conserva, se desasignan sus operarios y no admite cambios | – |
-| Cumplimiento | Intervenciones «cumplida» / intervenciones registradas | F7 |
+| Cumplimiento | **Acordada:** intervenciones «cumplida» / intervenciones registradas | F7 |
 | Planes de un operario dado de baja | **Acordada:** se le desasigna de los planes no finalizados | – |
 | Quién administra líneas, equipos y asignaciones | **Acordada:** solo el administrador | – |
-| Quién crea tareas | Cualquier técnico activo sobre cualquier equipo | F3 |
-| Quién cambia el estado operativo | Técnicos y administradores | F3 |
-| Borrado de líneas, equipos y tareas | Solo si nada depende de ellos (409) | F3 |
-| Operario dado de baja y líneas | No se puede asignar; las asignaciones a líneas existentes se conservan | F3 |
-| Quitar un equipo de una línea | Siempre permitido; no toca tareas ni planes | F3 |
+| Quién crea tareas | **Acordada:** cualquier técnico activo sobre cualquier equipo | – |
+| Quién cambia el estado operativo | **Acordada:** técnicos y administradores | – |
+| Borrado de líneas, equipos y tareas | **Acordada:** solo si nada depende de ellos (409) | – |
+| Operario dado de baja y líneas | **Acordada:** no se puede asignar y, al darlo de baja, se eliminan sus asignaciones a líneas | – |
+| Quitar un equipo de una línea | **Acordada:** siempre permitido; no toca tareas ni planes | – |
 
 ## 4. Limitaciones conocidas
 
@@ -78,3 +78,22 @@ Marcadas como **Propuesta** en `decisiones-backend.md` y `lineas-equipos-y-tarea
 ## Actualización Fase 5
 
 RF17–RF24 implementados (ver `docs/ejecucion-y-reinspecciones.md`). La desasignación al dar de baja un operario ya la cubría la Fase 2. Pendientes de confirmar: las 5 decisiones propuestas de ese documento. Las pruebas de integración de la Fase 5 aún no se han ejecutado contra PostgreSQL.
+
+
+## Actualización Fase 6
+
+RF38–RF42 implementados (ver `docs/sensores-y-cache.md`). Decisiones 1–5 de la Fase 5 confirmadas por el equipo. Nuevos pendientes: autenticación por clave de API para los sensores (hoy ingiere un técnico o administrador); agregados precalculados por hora/día si crece el volumen; las pruebas de integración de las Fases 5 y 6 aún no se han ejecutado contra bases reales.
+
+
+## Actualización: decisiones confirmadas
+
+El equipo confirmó los criterios de equilibrio, la métrica de cumplimiento, quién crea tareas, el estado operativo, el borrado, quitar equipos de una línea y la criticidad como preferencia. Cambio de código: al dar de baja a un operario ahora también se eliminan sus asignaciones a líneas (`services/users.py::_release_operator_lines`). Siguen como propuesta: las decisiones de validación y revisión de la Fase 4 y las de la Fase 6.
+
+
+## Actualización Fase 7
+
+RF25–RF34 implementados (ver `docs/reportes.md`). Las decisiones del 10 de diciembre quedaron
+aplicadas (criterios de equilibrio y métrica de cumplimiento en los reportes; baja de operarios
+elimina sus asignaciones a líneas). Nuevos pendientes: confirmar las decisiones propias de los
+reportes (ver `decisiones-backend.md`), agregados precalculados si crece el volumen, y ejecutar las
+pruebas de integración de las Fases 5, 6 y 7 contra servicios reales. Queda la Fase 8 (cierre).

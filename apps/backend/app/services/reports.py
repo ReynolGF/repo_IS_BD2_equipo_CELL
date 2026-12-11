@@ -707,3 +707,32 @@ def reinspection_vs_shift_report(db: Session, user: User, id_line: int | None) -
         ],
         chart,
     )
+
+# --- Ordenación (RF34) -------------------------------------------------------------------------
+
+
+def sort_report(report: Report, sort_by: str | None, descending: bool) -> Report:
+    """Ordena por la columna indicada las tablas que la tengan; los vacíos van al final.
+
+    Raises:
+        BusinessRuleError: Ninguna tabla del reporte tiene esa columna.
+    """
+    if sort_by is None:
+        return report
+    sortable = [t for t in report.tables if any(c.key == sort_by for c in t.columns)]
+    if not sortable:
+        valid = sorted({c.key for t in report.tables for c in t.columns})
+        raise BusinessRuleError(f"Columna no válida para ordenar. Opciones: {', '.join(valid)}")
+
+    def key_for(row: dict[str, Any]) -> tuple[bool, Any]:
+        value = row.get(sort_by)
+        if isinstance(value, str):
+            value = value.casefold()
+        return (value is None, value)
+
+    for table in sortable:
+        present = [r for r in table.rows if r.get(sort_by) is not None]
+        missing = [r for r in table.rows if r.get(sort_by) is None]
+        present.sort(key=lambda r: key_for(r)[1], reverse=descending)
+        table.rows = present + missing
+    return report

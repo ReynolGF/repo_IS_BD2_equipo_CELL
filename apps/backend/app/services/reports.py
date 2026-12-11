@@ -354,6 +354,7 @@ def operator_performance_report(db: Session, user: User, id_plan: int) -> Report
         chart,
     )
 
+
 # --- RF30 ---------------------------------------------------------------------------------------
 
 
@@ -464,6 +465,7 @@ def lines_comparison_report(
         ],
         chart,
     )
+
 
 # --- RF31 ---------------------------------------------------------------------------------------
 
@@ -707,6 +709,7 @@ def reinspection_vs_shift_report(db: Session, user: User, id_line: int | None) -
         ],
         chart,
     )
+
 
 # --- Ordenación (RF34) -------------------------------------------------------------------------
 

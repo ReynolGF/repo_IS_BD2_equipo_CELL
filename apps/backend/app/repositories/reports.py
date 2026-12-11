@@ -8,7 +8,7 @@ ejecuta cuando está aprobado, así que no hace falta filtrar por estado salvo d
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import Row, case, func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
 from app.db.enums import Criticality, InterventionResult, PlanStatus
@@ -29,7 +29,8 @@ _CRITICALITY_SCORE = case(
 )
 _FULFILLED_SCORE = case((_FULFILLED, 1), else_=0)
 
-Rows = Sequence[Row[Any]]
+# Filas con columnas heterogéneas: los servicios acceden a ellas por nombre de columna.
+Rows = Sequence[Any]
 
 
 def plans_of_line(db: Session, id_line: int) -> Rows:

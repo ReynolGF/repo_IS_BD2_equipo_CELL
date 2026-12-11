@@ -7,7 +7,7 @@ líneas (ver ``app.services.reports``). Parámetros comunes:
 * ``format=pdf``: devuelve el mismo reporte como fichero PDF (RF33).
 """
 
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
@@ -20,7 +20,9 @@ from app.services import report_pdf, reports
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
-_PDF_RESPONSE = {200: {"content": {"application/pdf": {}}, "description": "JSON o PDF"}}
+_PDF_RESPONSE: dict[int | str, dict[str, Any]] = {
+    200: {"content": {"application/pdf": {}}, "description": "JSON o PDF"}
+}
 
 
 class ReportOptions:

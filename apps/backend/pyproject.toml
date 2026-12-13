@@ -20,6 +20,7 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Security"
 "tests/*" = ["D"]
 # La fixture compartida "world" se importa y se usa como argumento (F811 es falso positivo).
 "tests/integration/test_reinspections_api.py" = ["D", "F811"]
+"tests/integration/test_reports_api.py" = ["D", "F811"]
 "alembic/*" = ["D"]
 # SQLAlchemy resuelve las anotaciones de relationship() por nombre: se conserva
 # Optional["Clase"] y List["Clase"], que son la forma documentada para referencias circulares.

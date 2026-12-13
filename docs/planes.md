@@ -85,7 +85,7 @@ consulta 5 de los reportes.
 |---|---|---|
 | Redondeo y tolerancia de porcentajes | Entero más cercano; suma entre 99 y 101 | **Acordada** |
 | Plan rechazado | Se conserva, se desasignan sus operarios y no admite cambios | **Acordada** |
-| Criticidad del plan | Preferencia, no filtro | Propuesta |
+| Criticidad del plan | Preferencia, no filtro | **Acordada** |
 | Validaciones y revisiones por plan | Una validación (solo en `generated`) y una revisión (solo en `validated`) | Propuesta |
 | El jefe revisa | Solo planes ya validados por un técnico | Propuesta |
 | Validar el propio plan | Permitido si el técnico tiene `can_validate` | Propuesta |

@@ -76,6 +76,8 @@ Un usuario inactivo:
 - **Si es operario, se le desasigna de todos los planes no finalizados** (cualquier estado menos
   `completed`) en la misma transacción. Esos planes quedan sin operario hasta reasignarlos, y
   reactivar al operario no restituye las asignaciones. Sus intervenciones ya registradas no se tocan.
+- **Si es operario, también se eliminan sus asignaciones a líneas** (`line_assignment`), en la misma
+  transacción. Reactivarlo no las restituye: el administrador debe volver a asignarlo.
 - **Conserva** nombre, correo, perfil e historial. Sus reportes siguen mostrándolo.
 - **Sigue ocupando su correo**: no se puede crear otra cuenta con él.
 
@@ -89,9 +91,9 @@ Resuelve la decisión pendiente de `decisiones-backend.md`: **la política vive 
 
 ```python
 policy = AuthorizationPolicy(db)
-policy.can_generate(id_technician, id_line)  # bool
-policy.require_validate(id_technician, id_line)  # lanza PermissionDeniedError
-policy.technicians_who_can_generate(id_line)  # lista de técnicos
+policy.can_generate(id_technician, id_line)       # bool
+policy.require_validate(id_technician, id_line)   # lanza PermissionDeniedError
+policy.technicians_who_can_generate(id_line)      # lista de técnicos
 ```
 
 - Un técnico **inactivo** nunca puede generar ni validar, aunque conserve su fila.

@@ -1,3 +1,4 @@
+import { ShiftsPage } from "#/features/shifts/presentation/page/ShiftsPage";
 import { PermissionGate } from "#/shared/layout/PermissionGate";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -8,7 +9,7 @@ export const Route = createFileRoute("/_authenticated/shifts")({
 function RouteComponent() {
   return (
     <PermissionGate permission="shifts.view">
-      <div>Hello "/_authenticated/shifts"!</div>;
+      <ShiftsPage />
     </PermissionGate>
   );
 }

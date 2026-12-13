@@ -13,7 +13,7 @@ import { ErrorState, LoadingState } from "#/shared/components/States";
 import type { Technician } from "../../domain/models/Technician";
 import { useTechnicians } from "../hooks/useTechnicians";
 import sharedStyles from "#/shared/styles/components.module.css";
-import styles from "../styles/tecnicos.module.css";
+import styles from "../styles/technicians.module.css";
 
 export function TechnicianPage() {
   const techniciansQuery = useTechnicians();

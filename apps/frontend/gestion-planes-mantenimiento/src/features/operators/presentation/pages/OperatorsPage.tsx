@@ -20,7 +20,7 @@ import { ErrorState, LoadingState } from "#/shared/components/States";
 import type { Operator } from "../../domain/models/Operator";
 import { useOperators } from "../hooks/useOperators";
 import sharedStyles from "#/shared/styles/components.module.css";
-import styles from "../styles/operarios.module.css";
+import styles from "../styles/operators.module.css";
 
 export function OperatorsPage() {
   const operatorsQuery = useOperators();

@@ -11,19 +11,22 @@ const httpClient = new HttpClient();
 
 export class TaskService implements TaskRepository {
   async createTask(task: CreateTaskCommand): Promise<Task> {
-    return await httpClient.post<TaskAPI>("/tasks", task);
+    const { data } = await httpClient.post<TaskAPI>("/tasks", task);
+    return data;
   }
   async updateTask(task: UpdateTaskCommand): Promise<Task> {
-    return await httpClient.put<TaskAPI>("/tasks", task);
+    const { data } = await httpClient.put<TaskAPI>("/tasks", task);
+    return data;
   }
   async deleteTask(taskId: string): Promise<void> {
     await httpClient.delete<{ id: string }>(`tasks/${taskId}`);
   }
   async getTaskById(taskId: string): Promise<Task> {
-    return await httpClient.get<TaskAPI>(`/tasks/${taskId}`);
+    const { data } = await httpClient.get<TaskAPI>(`/tasks/${taskId}`);
+    return data;
   }
   async getAllTasks(): Promise<Task[]> {
-    const data = await httpClient.get<TaskAPI[]>("/tasks");
+    const { data } = await httpClient.get<TaskAPI[]>("/tasks");
     return data.map((task: TaskAPI) => TaskMapper.toDomain(task));
   }
 }

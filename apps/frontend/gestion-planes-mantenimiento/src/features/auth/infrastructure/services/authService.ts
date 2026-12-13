@@ -28,7 +28,7 @@ interface LoginResponse {
 }
 export class AuthService implements AuthRepository {
   async login(email: string, password: string): Promise<Session> {
-    const data = await httpClient.post<LoginResponse>(
+    const { data } = await httpClient.post<LoginResponse>(
       "/auth/login",
       {
         email,

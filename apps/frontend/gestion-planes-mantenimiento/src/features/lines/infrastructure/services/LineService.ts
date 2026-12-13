@@ -9,18 +9,22 @@ const httpClient = new HttpClient();
 
 export class LineService implements LineRepository {
   async createLine(line: CreateLineCommand): Promise<Line> {
-    return await httpClient.post<LineAPI>("/lines", line);
+    const { data } = await httpClient.post<LineAPI>("/lines", line);
+    return data;
   }
   async updateLine(line: UpdateLineCommand): Promise<Line> {
-    return await httpClient.put<LineAPI>("/lines", line);
+    const { data } = await httpClient.put<LineAPI>("/lines", line);
+    return data;
   }
   async deleteLine(lineId: string): Promise<void> {
     await httpClient.delete(`/lines/${lineId}`);
   }
   async getLineById(lineId: string): Promise<Line> {
-    return await httpClient.get<LineAPI>(`/lines/${lineId}`);
+    const { data } = await httpClient.get<LineAPI>(`/lines/${lineId}`);
+    return data;
   }
   async getAllLines(): Promise<Line[]> {
-    return await httpClient.get<LineAPI[]>("/lines");
+    const { data } = await httpClient.get<LineAPI[]>("/lines");
+    return data;
   }
 }

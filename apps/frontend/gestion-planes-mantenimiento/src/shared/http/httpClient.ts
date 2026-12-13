@@ -20,9 +20,7 @@ export class HttpClient {
   public async get<T>(url: string, auth: boolean = true) {
     try {
       if (auth === false) {
-        const { data } = await client.get<T>(url);
-
-        return data;
+        return await client.get<T>(url);
       }
 
       const headers: Record<string, string> = {};
@@ -30,9 +28,7 @@ export class HttpClient {
 
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-      const { data } = await client.get<T>(url, { headers });
-
-      return data;
+      return await client.get<T>(url, { headers });
     } catch (err) {
       if (axios.isAxiosError(err)) err = toClientError(err);
 
@@ -58,9 +54,7 @@ export class HttpClient {
 
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-      const { data } = await client.get<T>(url, { headers });
-
-      return data;
+      return await client.get<T>(url, { headers });
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 401) {
         clearTokens();
@@ -74,9 +68,7 @@ export class HttpClient {
   public async post<T>(url: string, body: any, auth: boolean = true) {
     try {
       if (auth === false) {
-        const { data } = await client.post<T>(url, body);
-
-        return data;
+        return await client.post<T>(url, body);
       }
 
       const headers: Record<string, string> = {};
@@ -85,9 +77,7 @@ export class HttpClient {
 
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-      const { data } = await client.post<T>(url, body, { headers });
-
-      return data;
+      return await client.post<T>(url, body, { headers });
     } catch (err) {
       if (axios.isAxiosError(err)) err = toClientError(err);
 
@@ -113,9 +103,7 @@ export class HttpClient {
 
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-      const { data } = await client.post<T>(url, body, { headers });
-
-      return data;
+      return await client.post<T>(url, body, { headers });
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 401) {
         clearTokens();
@@ -128,9 +116,7 @@ export class HttpClient {
   public async put<T>(url: string, body: any, auth: boolean = true) {
     try {
       if (auth === false) {
-        const { data } = await client.put<T>(url, body);
-
-        return data;
+        return await client.put<T>(url, body);
       }
 
       const headers: Record<string, string> = {};
@@ -138,9 +124,7 @@ export class HttpClient {
 
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-      const { data } = await client.put<T>(url, body, { headers });
-
-      return data;
+      return await client.put<T>(url, body, { headers });
     } catch (err) {
       if (axios.isAxiosError(err)) err = toClientError(err);
 
@@ -166,9 +150,7 @@ export class HttpClient {
 
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-      const { data } = await client.put<T>(url, body, { headers });
-
-      return data;
+      return await client.put<T>(url, body, { headers });
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 401) {
         clearTokens();
@@ -181,9 +163,7 @@ export class HttpClient {
   public async delete<T>(url: string, auth: boolean = true) {
     try {
       if (auth === false) {
-        const { data } = await client.delete<T>(url);
-
-        return data;
+        return await client.delete<T>(url);
       }
 
       const headers: Record<string, string> = {};
@@ -191,9 +171,7 @@ export class HttpClient {
 
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-      const { data } = await client.delete<T>(url, { headers });
-
-      return data;
+      return await client.delete<T>(url, { headers });
     } catch (err) {
       if (axios.isAxiosError(err)) err = toClientError(err);
 
@@ -219,9 +197,7 @@ export class HttpClient {
 
       if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
-      const { data } = await client.delete<T>(url, { headers });
-
-      return data;
+      return await client.delete<T>(url, { headers });
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 401) {
         clearTokens();

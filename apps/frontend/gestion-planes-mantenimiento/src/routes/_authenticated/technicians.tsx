@@ -1,3 +1,4 @@
+import { TechnicianPage } from "#/features/technicians/presentation/pages/TechnicianPage";
 import { PermissionGate } from "#/shared/layout/PermissionGate";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -8,7 +9,7 @@ export const Route = createFileRoute("/_authenticated/technicians")({
 function RouteComponent() {
   return (
     <PermissionGate permission="technicians.view">
-      <div>Hello "/_authenticated/technicians"!</div>;
+      <TechnicianPage />
     </PermissionGate>
   );
 }

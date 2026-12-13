@@ -1,1 +1,1 @@
-export interface CreateLine {}
+export interface CreateLineDto {}

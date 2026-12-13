@@ -9,19 +9,23 @@ const httpClient = new HttpClient();
 
 export class SystemService implements SystemRepository {
   async createSystem(system: CreateSystemCommand): Promise<System> {
-    return await httpClient.post<SystemAPI>("/systems", system);
+    const { data } = await httpClient.post<SystemAPI>("/systems", system);
+    return data;
   }
   async updateSystem(system: UpdateSystemCommand): Promise<System> {
-    return await httpClient.post<SystemAPI>("/systems", system); //TODO
+    const { data } = await httpClient.post<SystemAPI>("/systems", system);
+    return data; //TODO
   }
 
   async deleteSystem(systemId: string): Promise<void> {
     await httpClient.delete(`/systems/${systemId}`);
   }
   async getSystemById(systemId: string): Promise<System> {
-    return await httpClient.get<SystemAPI>(`/systems/${systemId}`);
+    const { data } = await httpClient.get<SystemAPI>(`/systems/${systemId}`);
+    return data;
   }
   async getAllSystems(): Promise<System[]> {
-    return await httpClient.get<SystemAPI[]>("/systems");
+    const { data } = await httpClient.get<SystemAPI[]>("/systems");
+    return data;
   }
 }

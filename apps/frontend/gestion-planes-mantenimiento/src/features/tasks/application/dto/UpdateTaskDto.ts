@@ -7,6 +7,7 @@ const criticality = z.enum(["low", "medium", "high"]);
 
 export const updateTaskSchema = z
   .object({
+    id: z.string().min(1),
     title: title.optional(),
     description: description.optional(),
     systemId: z.string().min(1).optional(),

@@ -82,7 +82,7 @@ export function LoginPage() {
 
   const selectDemoAccount = (account: DemoAccount) => {
     setEmail(account.email);
-    setPassword("demo123");
+    setPassword("demo1234");
     login.reset();
   };
 
@@ -242,8 +242,8 @@ export function LoginPage() {
             </div>
 
             <div className={styles.formMeta}>
-              <span>Sesión JWT · acceso 15 min</span>
-              <span>Renovación automática</span>
+              <span>Sesión JWT · acceso 8 h</span>
+              <span>Token de acceso</span>
             </div>
 
             {login.error ? (
@@ -306,14 +306,14 @@ export function LoginPage() {
               })}
             </div>
             <p className={styles.demoHint}>
-              Contraseña común: <code>demo123</code>
+              Contraseña común: <code>demo1234</code>
             </p>
           </form>
 
           <p className={styles.legal}>
-            Autenticación JWT con refresh rotativo. Los tokens se guardan sólo
-            en esta pestaña y se eliminan al cerrar sesión; las credenciales
-            nunca se persisten en el cliente.
+            Autenticación JWT con token de acceso. El token se guarda sólo en
+            esta pestaña y se elimina al cerrar sesión; las credenciales nunca
+            se persisten en el cliente.
           </p>
         </div>
       </section>

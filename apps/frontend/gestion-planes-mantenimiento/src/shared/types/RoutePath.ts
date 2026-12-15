@@ -2,6 +2,7 @@ export type RoutePath =
   | "/"
   | "/login"
   | "/plans"
+  | "/$planId"
   | "/tasks"
   | "/lines"
   | "/systems"

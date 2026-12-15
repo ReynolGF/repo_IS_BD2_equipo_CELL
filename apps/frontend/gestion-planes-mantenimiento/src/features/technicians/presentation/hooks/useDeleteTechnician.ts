@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { deleteOperator } from "../..";
+import { deleteTechnician } from "../..";
 
-export const useDeleteOperator = () => {
+export const useDeleteTechnician = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => deleteOperator.execute(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["operator"] }),
+    mutationFn: (id: string) => deleteTechnician.execute(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["technicians"] }),
   });
 };

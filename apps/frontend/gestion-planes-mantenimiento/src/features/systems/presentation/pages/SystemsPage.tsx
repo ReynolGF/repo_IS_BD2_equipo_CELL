@@ -34,20 +34,19 @@ export function SystemsPage() {
 
   const systems = systemsQuery.data ?? [];
 
-  console.log(systems);
-
   const lineOptions = useMemo(
     () => [
       ...new Map(systems.map((item) => [item.lineId, item.lineName])).entries(),
     ],
     [systems],
   );
+  const hasCriticality = systems.some((item) => item.criticality !== null);
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
     return systems.filter((item) => {
       const matchesSearch =
         !search ||
-        [item.name, item.code, item.lineName]
+        [item.name, item.code ?? "", item.lineName]
           .join(" ")
           .toLowerCase()
           .includes(search);
@@ -129,8 +128,12 @@ export function SystemsPage() {
             <ShieldAlert size={18} aria-hidden="true" />
           </span>
           <div>
-            <strong>{highCriticality}</strong>
-            <span>Criticidad alta</span>
+            <strong>{hasCriticality ? highCriticality : "N/D"}</strong>
+            <span>
+              {hasCriticality
+                ? "Criticidad alta"
+                : "Criticidad no disponible"}
+            </span>
           </div>
         </div>
       </div>
@@ -165,9 +168,9 @@ export function SystemsPage() {
             onChange={(event) => setStatus(event.target.value)}
           >
             <option value="">Todos los estados</option>
-            <option value="operativo">Operativo</option>
-            <option value="en-riesgo">En riesgo</option>
-            <option value="detenido">Detenido</option>
+            <option value="operative">Operativo</option>
+            <option value="in-risk">En riesgo</option>
+            <option value="stoped">Detenido</option>
           </select>
           <select
             className="select"
@@ -175,11 +178,18 @@ export function SystemsPage() {
             aria-label="Filtrar por criticidad"
             value={criticality}
             onChange={(event) => setCriticality(event.target.value)}
+            disabled={!hasCriticality}
           >
-            <option value="">Toda criticidad</option>
-            <option value="alta">Alta</option>
-            <option value="media">Media</option>
-            <option value="baja">Baja</option>
+            {hasCriticality ? (
+              <>
+                <option value="">Toda criticidad</option>
+                <option value="high">Alta</option>
+                <option value="medium">Media</option>
+                <option value="low">Baja</option>
+              </>
+            ) : (
+              <option value="">Criticidad no brindada por el backend</option>
+            )}
           </select>
           {hasFilters ? (
             <Button
@@ -239,7 +249,9 @@ export function SystemsPage() {
               >
                 <header className={styles.cardHeader}>
                   <div>
-                    <span className={styles.code}>{item.code}</span>
+                    <span className={styles.code}>
+                      {item.code ?? "Código no brindado por el backend"}
+                    </span>
                     <h2>{item.name}</h2>
                     <p>{item.lineName}</p>
                   </div>
@@ -250,7 +262,14 @@ export function SystemsPage() {
                   <span>
                     <ShieldAlert size={13} aria-hidden="true" /> Criticidad
                   </span>
-                  <CriticalityBadge criticality={item.criticality} />
+                  {item.criticality !== null ? (
+                    <CriticalityBadge criticality={item.criticality} />
+                  ) : (
+                    <span className="hint">
+                      {item.criticalityNote ??
+                        "Criticidad no brindada por el backend"}
+                    </span>
+                  )}
                 </div>
 
                 <div className={styles.freshness}>

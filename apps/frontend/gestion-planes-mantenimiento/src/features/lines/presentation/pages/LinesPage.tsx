@@ -43,7 +43,11 @@ export function LinesPage() {
     0,
   );
   const atRisk = lines.reduce((sum, line) => sum + line.atRiskCount, 0);
-  const activePlans = lines.reduce((sum, line) => sum + line.activePlans, 0);
+  const activePlans = lines.reduce(
+    (sum, line) => sum + (line.activePlans ?? 0),
+    0,
+  );
+  const hasActivePlans = lines.some((line) => line.activePlans !== null);
 
   return (
     <div className={sharedStyles.page}>
@@ -100,8 +104,12 @@ export function LinesPage() {
             <Gauge size={18} aria-hidden="true" />
           </span>
           <div>
-            <strong>{activePlans}</strong>
-            <span>Planes activos</span>
+            <strong>{hasActivePlans ? activePlans : "N/D"}</strong>
+            <span>
+              {hasActivePlans
+                ? "Planes activos"
+                : "Planes activos no disponibles"}
+            </span>
           </div>
         </div>
       </div>
@@ -166,25 +174,34 @@ export function LinesPage() {
                     <span>Sistemas/equipos</span>
                   </div>
                   <div>
-                    <strong>{line.activePlans}</strong>
+                    <strong>{line.activePlans ?? "No disponible"}</strong>
                     <span>Planes activos</span>
                   </div>
                   <div>
-                    <strong>{line.compliance}%</strong>
-                    <span>Cumplimiento demo</span>
+                    <strong>{line.compliance ?? "No disponible"}</strong>
+                    <span>Cumplimiento</span>
                   </div>
                 </div>
 
                 <div className={styles.complianceRow}>
                   <span>Avance de tareas ejecutadas</span>
-                  <strong>{line.compliance}%</strong>
+                  <strong>
+                    {line.compliance !== null
+                      ? `${line.compliance}%`
+                      : "No disponible"}
+                  </strong>
                 </div>
-                <ProgressBar
-                  value={line.compliance}
-                  tone={line.compliance >= 80 ? "success" : "warning"}
-                  label={`Cumplimiento de ${line.name}`}
-                />
-
+                {line.compliance !== null ? (
+                  <ProgressBar
+                    value={line.compliance}
+                    tone={line.compliance >= 80 ? "success" : "warning"}
+                    label={`Cumplimiento de ${line.name}`}
+                  />
+                ) : (
+                  <p className="hint">
+                    Cumplimiento no brindado por el backend.
+                  </p>
+                )}
                 <div className={styles.equipmentBlock}>
                   <p className={styles.equipmentTitle}>Equipos cubiertos</p>
                   <ul className={styles.equipmentList}>

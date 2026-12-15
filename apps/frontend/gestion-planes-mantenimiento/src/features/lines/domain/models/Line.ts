@@ -5,8 +5,10 @@ export interface Line {
   equipment: LineSystemSummary[];
   equipmentCount: number;
   atRiskCount: number;
-  activePlans: number;
-  compliance: number;
+  /** El backend no expone planes por línea; se muestra como no disponible. */
+  activePlans: number | null;
+  /** El backend no expone cumplimiento por línea; se muestra como no disponible. */
+  compliance: number | null;
 }
 export interface LineSystemSummary {
   id: string;

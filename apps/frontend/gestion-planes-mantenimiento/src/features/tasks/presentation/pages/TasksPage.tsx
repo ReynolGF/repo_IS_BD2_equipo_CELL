@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
-  Copy,
   Download,
   FilterX,
   Loader2,
@@ -54,7 +53,7 @@ export function TasksPage() {
       const matchesSearch =
         !search ||
         [
-          task.title,
+          task.title ?? task.description,
           task.description,
           task.systemName,
           task.lineName,
@@ -83,12 +82,12 @@ export function TasksPage() {
     {
       key: "title",
       header: "Tarea",
-      accessor: (task) => task.title,
+      accessor: (task) => task.title ?? task.description,
       sortable: true,
       render: (task) => (
         <div className={styles.titleCell}>
-          <strong>{task.title}</strong>
-          <small>{task.description}</small>
+          <strong>{task.title ?? task.description}</strong>
+          {task.title ? <small>{task.description}</small> : null}
         </div>
       ),
     },
@@ -131,7 +130,9 @@ export function TasksPage() {
       sortable: true,
       align: "center",
       render: (task) => (
-        <span className={styles.usageCell}>{task.usageCount}</span>
+        <span className={styles.usageCell}>
+          {task.usageCount ?? "No disponible"}
+        </span>
       ),
     },
     {
@@ -139,16 +140,17 @@ export function TasksPage() {
       header: "Creada",
       accessor: (task) => task.createdAt,
       sortable: true,
-      render: (task) => formatDate(task.createdAt),
+      render: (task) =>
+        task.createdAt
+          ? formatDate(task.createdAt)
+          : "No brindada por el backend",
     },
     {
       key: "duplicate",
       header: "Duplicidad",
-      accessor: () => "sin duplicados",
+      accessor: () => null,
       render: () => (
-        <Badge tone="success">
-          <Copy size={12} aria-hidden="true" /> Única
-        </Badge>
+        <span className="hint">No brindada por el backend</span>
       ),
     },
   ];
@@ -258,9 +260,9 @@ export function TasksPage() {
                 onChange={(event) => setType(event.target.value)}
               >
                 <option value="">Todos los tipos</option>
-                <option value="preventivo">Preventivo</option>
-                <option value="correctivo">Correctivo</option>
-                <option value="predictivo">Predictivo</option>
+                <option value="preventive">Preventivo</option>
+                <option value="corrective">Correctivo</option>
+                <option value="predictive">Predictivo</option>
               </select>
               <select
                 className="select"
@@ -270,9 +272,9 @@ export function TasksPage() {
                 onChange={(event) => setCriticality(event.target.value)}
               >
                 <option value="">Toda criticidad</option>
-                <option value="alta">Alta</option>
-                <option value="media">Media</option>
-                <option value="baja">Baja</option>
+                <option value="high">Alta</option>
+                <option value="medium">Media</option>
+                <option value="low">Baja</option>
               </select>
               <select
                 className="select"

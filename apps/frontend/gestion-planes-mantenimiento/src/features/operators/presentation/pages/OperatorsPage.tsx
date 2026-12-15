@@ -58,16 +58,15 @@ export function OperatorsPage() {
   }, [operators, query, shift, line]);
 
   const averageCompliance =
-    operators.length > 0
+    operators.length > 0 && operators.every((item) => item.compliance !== null)
       ? Math.round(
-          operators.reduce((sum, item) => sum + item.compliance, 0) /
+          operators.reduce((sum, item) => sum + (item.compliance ?? 0), 0) /
             operators.length,
         )
-      : 0;
-  const reinspections = operators.reduce(
-    (sum, item) => sum + item.reinspections,
-    0,
-  );
+      : null;
+  const reinspections = operators.every((item) => item.reinspections !== null)
+    ? operators.reduce((sum, item) => sum + (item.reinspections ?? 0), 0)
+    : null;
 
   const columns: Column<Operator>[] = [
     {
@@ -111,16 +110,21 @@ export function OperatorsPage() {
       accessor: (operator) => operator.compliance,
       sortable: true,
       width: "170px",
-      render: (operator) => (
-        <div className={styles.complianceCell}>
-          <ProgressBar
-            value={operator.compliance}
-            tone={operator.compliance >= 85 ? "success" : "warning"}
-            label={`Cumplimiento de ${operator.name}`}
-          />
-          <span>{operator.compliance}%</span>
-        </div>
-      ),
+      render: (operator) =>
+        operator.compliance !== null ? (
+          <div className={styles.complianceCell}>
+            <ProgressBar
+              value={operator.compliance}
+              tone={operator.compliance >= 85 ? "success" : "warning"}
+              label={`Cumplimiento de ${operator.name}`}
+            />
+            <span>{operator.compliance}%</span>
+          </div>
+        ) : (
+          <span className="hint">
+            {operator.complianceNote ?? "No disponible"}
+          </span>
+        ),
     },
     {
       key: "plans",
@@ -129,7 +133,9 @@ export function OperatorsPage() {
       sortable: true,
       align: "center",
       render: (operator) => (
-        <span className={styles.numberCell}>{operator.assignedPlans}</span>
+        <span className={styles.numberCell}>
+          {operator.assignedPlans ?? "No disponible"}
+        </span>
       ),
     },
     {
@@ -138,6 +144,11 @@ export function OperatorsPage() {
       accessor: (operator) => operator.reinspections,
       sortable: true,
       align: "center",
+      render: (operator) => (
+        <span className={styles.numberCell}>
+          {operator.reinspections ?? "No disponible"}
+        </span>
+      ),
     },
   ];
 
@@ -151,7 +162,7 @@ export function OperatorsPage() {
       <PageHeader
         eyebrow="Operación de planta"
         title="Operarios, turnos y líneas asignadas"
-        description="La ejecución de planes se habilita según la asignación y la línea. El cumplimiento mostrado es demostrativo y su fórmula está pendiente."
+        description="La ejecución de planes se habilita según la asignación y la línea. El cumplimiento se calcula con las tareas intervenidas por el operario sobre las tareas de sus planes asignados."
         actions={
           <Button
             variant="secondary"
@@ -187,8 +198,14 @@ export function OperatorsPage() {
             <Sparkles size={18} aria-hidden="true" />
           </span>
           <div>
-            <strong>{averageCompliance}%</strong>
-            <span>Cumplimiento prom. demo</span>
+            <strong>
+              {averageCompliance !== null ? `${averageCompliance}%` : "N/D"}
+            </strong>
+            <span>
+              {averageCompliance !== null
+                ? "Cumplimiento promedio"
+                : "Cumplimiento no disponible"}
+            </span>
           </div>
         </div>
         <div className={styles.stat}>
@@ -196,8 +213,12 @@ export function OperatorsPage() {
             <RotateCcw size={18} aria-hidden="true" />
           </span>
           <div>
-            <strong>{reinspections}</strong>
-            <span>Reinspecciones</span>
+            <strong>{reinspections ?? "N/D"}</strong>
+            <span>
+              {reinspections !== null
+                ? "Reinspecciones"
+                : "Reinspecciones no disponibles"}
+            </span>
           </div>
         </div>
       </div>
@@ -278,9 +299,9 @@ export function OperatorsPage() {
       ) : null}
 
       <Note>
-        La edad del operario existe en la fuente, pero no se muestra porque su
-        necesidad y base de privacidad deben confirmarse. Los horarios de turno
-        no se presentan porque el PDF no los define.
+        El cumplimiento se calcula con las intervenciones reales del operario y
+        las tareas de los planes que tiene asignados. Los datos que el backend
+        no expone se muestran como “No disponible”; no se infieren valores.
       </Note>
 
       <div className="print-only">

@@ -45,6 +45,7 @@ import type {
   SensorSeries,
 } from "../../domain/entities/sensorSeries";
 import { useLiveSensors } from "../hooks/useLiveSensors";
+import { useSensorAutoSimulation } from "../hooks/useSensorAutoSimulation";
 import { useSensorSeries } from "../hooks/useSensorSeries";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/sensors.module.css";
@@ -123,6 +124,7 @@ const liveClockFormatter = new Intl.DateTimeFormat("es-CO", {
 export function SensorsPage({ search, onSearchChange }: SensorsPageProps) {
   const navigate = useNavigate();
   const { user } = useAuthorization();
+  useSensorAutoSimulation();
   const systemsQuery = useSystems();
   const { exportPdf, isExporting } = usePdfExport();
   const [liveSystemId, setLiveSystemId] = useState("");
@@ -784,11 +786,11 @@ export function SensorsPage({ search, onSearchChange }: SensorsPageProps) {
       ) : null}
 
       <Note>
-        Las lecturas en vivo se consultan cada segundo al servicio de sensores
-        para el sistema seleccionado. El histórico se calcula con las lecturas
-        registradas en la ventana elegida. Unidades, frecuencia de muestreo,
-        retención y umbrales oficiales deben confirmarse con el servicio de
-        sensores.
+        Las lecturas en vivo se actualizan cada segundo y se alimentan
+        automáticamente mientras la vista está abierta con un usuario técnico o
+        administrador. El histórico se calcula con las lecturas registradas en la
+        ventana elegida. Unidades, frecuencia de muestreo, retención y umbrales
+        oficiales deben confirmarse con el servicio de sensores.
       </Note>
 
       <div className="print-only">

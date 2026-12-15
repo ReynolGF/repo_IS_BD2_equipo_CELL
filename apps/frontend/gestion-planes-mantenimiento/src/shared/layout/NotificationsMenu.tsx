@@ -1,10 +1,21 @@
-import { Bell, ChevronRight, Link, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  Bell,
+  ChevronRight,
+  ClipboardCheck,
+  TriangleAlert,
+  Wrench,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useDashboardSummary } from "#/features/dashboard/presentation/hooks/useDashboardSummary";
+import { formatRelative } from "#/shared/utils/formatRelative";
 import styles from "../styles/AppShell.module.css";
 
 export const NotificationsMenu = () => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const summary = useDashboardSummary();
 
   useEffect(() => {
     if (!open) return;
@@ -22,16 +33,26 @@ export const NotificationsMenu = () => {
     };
   }, [open]);
 
+  const alerts = summary.data?.equipmentAlerts.slice(0, 3) ?? [];
+  const notificationCount =
+    (summary.data?.pendingReview ?? 0) +
+    alerts.length +
+    (summary.data?.openReinspections ?? 0);
+
   return (
     <div className={styles.notifications} ref={containerRef}>
       <button
         type="button"
         className={styles.iconButton}
+        aria-label={`Notificaciones${notificationCount ? `, ${notificationCount} nuevas` : ""}`}
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((value) => !value)}
       >
         <Bell size={18} aria-hidden="true" />
+        {notificationCount > 0 ? (
+          <span className={styles.notificationDot} aria-hidden="true" />
+        ) : null}
       </button>
 
       {open ? (
@@ -40,6 +61,79 @@ export const NotificationsMenu = () => {
           role="dialog"
           aria-label="Notificaciones"
         >
+          <div className={styles.notificationHeader}>
+            <strong>Requiere atención</strong>
+            <span>{notificationCount} novedades</span>
+          </div>
+          <ul className={styles.notificationList}>
+            {summary.data && summary.data.pendingReview > 0 ? (
+              <li>
+                <Link
+                  to="/plans"
+                  search={{ view: "board", q: "", status: "", line: "" }}
+                  onClick={() => setOpen(false)}
+                >
+                  <span
+                    className={`${styles.notificationIcon} ${styles.notificationWarning}`}
+                  >
+                    <ClipboardCheck size={15} aria-hidden="true" />
+                  </span>
+                  <span>
+                    <strong>
+                      {summary.data.pendingReview} planes por revisar
+                    </strong>
+                    <small>
+                      El jefe de planta debe aprobar o pedir ajustes.
+                    </small>
+                  </span>
+                </Link>
+              </li>
+            ) : null}
+            {alerts.map((alert) => (
+              <li key={alert.id}>
+                <Link to="/systems" onClick={() => setOpen(false)}>
+                  <span
+                    className={`${styles.notificationIcon} ${styles.notificationDanger}`}
+                  >
+                    <TriangleAlert size={15} aria-hidden="true" />
+                  </span>
+                  <span>
+                    <strong>{alert.name}</strong>
+                    <small>
+                      {alert.status === "stoped" ? "Detenido" : "En riesgo"} ·{" "}
+                      {formatRelative(alert.updatedAt)}
+                    </small>
+                  </span>
+                </Link>
+              </li>
+            ))}
+            {summary.data && summary.data.openReinspections > 0 ? (
+              <li>
+                <Link
+                  to="/execution"
+                  search={{ plan: "" }}
+                  onClick={() => setOpen(false)}
+                >
+                  <span
+                    className={`${styles.notificationIcon} ${styles.notificationInfo}`}
+                  >
+                    <Wrench size={15} aria-hidden="true" />
+                  </span>
+                  <span>
+                    <strong>
+                      {summary.data.openReinspections} reinspección abierta
+                    </strong>
+                    <small>Revisar solicitud y apoyo técnico asignado.</small>
+                  </span>
+                </Link>
+              </li>
+            ) : null}
+            {notificationCount === 0 ? (
+              <li className={styles.notificationEmpty}>
+                Sin novedades por ahora.
+              </li>
+            ) : null}
+          </ul>
           <div className={styles.notificationFooter}>
             <Link to="/reports" onClick={() => setOpen(false)}>
               Ver reportes <ChevronRight size={13} aria-hidden="true" />

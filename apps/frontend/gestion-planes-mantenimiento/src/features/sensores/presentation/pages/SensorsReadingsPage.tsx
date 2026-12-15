@@ -60,6 +60,7 @@ import {
 } from "../hooks/useSystemStatus";
 import { useIngestReadings } from "../hooks/useIngestReadings";
 import { useRejectedReadings } from "../hooks/useRejectedReadings";
+import { useSensorAutoSimulation } from "../hooks/useSensorAutoSimulation";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/sensor-readings.module.css";
 
@@ -95,6 +96,7 @@ function metricIcon(type: RawSensorType) {
 
 export function SensorsReadingsPage() {
   const { user } = useAuthorization();
+  useSensorAutoSimulation();
   const pushToast = useToastStore((state) => state.push);
   const linesQuery = useLines();
   const systemsQuery = useSystems();
@@ -818,7 +820,7 @@ export function SensorsReadingsPage() {
                 ) : (
                   <EmptyState
                     title="Sin lecturas crudas"
-                    description="Cuando el script o la ingesta envíen lecturas aparecerán aquí."
+                    description="Cuando el simulador automático o la ingesta envíen lecturas aparecerán aquí."
                   />
                 )}
               </div>

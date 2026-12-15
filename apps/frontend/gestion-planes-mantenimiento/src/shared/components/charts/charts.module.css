@@ -1,0 +1,34 @@
+.chart {
+  position: relative;
+  width: 100%;
+}
+
+.svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.axisLabel {
+  font-size: 10px;
+  fill: var(--text-muted);
+  font-family: var(--font-sans);
+}
+
+.gridLine {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.sparkline {
+  overflow: visible;
+}
+
+.emptyChart {
+  display: grid;
+  place-items: center;
+  min-height: 140px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

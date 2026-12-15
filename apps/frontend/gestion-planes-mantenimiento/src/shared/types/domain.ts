@@ -12,7 +12,7 @@ export type Criticality = (typeof CRITICALITIES)[number];
 export const EQUIPMENT_STATUSES = ["operative", "in-risk", "stoped"] as const;
 export type EquipmentStatus = (typeof EQUIPMENT_STATUSES)[number];
 
-export const SENSOR_METRICS = ["temperature", "vibration", "preasure"] as const;
+export const SENSOR_METRICS = ["temperature", "vibration", "pressure"] as const;
 export type SensorMetric = (typeof SENSOR_METRICS)[number];
 
 export const INTERVENTION_RESULTS = [
@@ -52,7 +52,7 @@ export const EQUIPMENT_STATUS_LABELS: Record<EquipmentStatus, string> = {
 export const SENSOR_METRIC_LABELS: Record<SensorMetric, string> = {
   temperature: "Temperatura",
   vibration: "Vibración",
-  preasure: "Presión",
+  pressure: "Presión",
 };
 
 export const INTERVENTION_RESULT_LABELS: Record<InterventionResult, string> = {

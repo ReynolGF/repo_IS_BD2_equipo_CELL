@@ -280,10 +280,10 @@ export function SystemsPage() {
                 <Link
                   to="/sensors"
                   search={{
-                    equipment: item.id,
+                    system: item.id,
                     line: "",
                     range: "24h",
-                    metric: "vibracion",
+                    metric: "vibration",
                   }}
                   className={styles.sensorLink}
                   data-print-hide

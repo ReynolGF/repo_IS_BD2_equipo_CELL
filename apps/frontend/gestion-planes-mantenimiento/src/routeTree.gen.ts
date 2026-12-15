@@ -16,13 +16,14 @@ import { Route as AuthenticatedExecutionRouteImport } from './routes/_authentica
 import { Route as AuthenticatedLinesRouteImport } from './routes/_authenticated/lines'
 import { Route as AuthenticatedOperatorsRouteImport } from './routes/_authenticated/operators'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
-import { Route as AuthenticatedSensorsRouteImport } from './routes/_authenticated/sensors'
 import { Route as AuthenticatedShiftsRouteImport } from './routes/_authenticated/shifts'
 import { Route as AuthenticatedSystemsRouteImport } from './routes/_authenticated/systems'
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
 import { Route as AuthenticatedTechniciansRouteImport } from './routes/_authenticated/technicians'
 import { Route as AuthenticatedPlansIndexRouteImport } from './routes/_authenticated/plans/index'
 import { Route as AuthenticatedPlansPlanIdRouteImport } from './routes/_authenticated/plans/$planId'
+import { Route as AuthenticatedSensorsIndexRouteImport } from './routes/_authenticated/sensors/index'
+import { Route as AuthenticatedSensorsReadingsRouteImport } from './routes/_authenticated/sensors/readings'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -58,11 +59,6 @@ const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedSensorsRoute = AuthenticatedSensorsRouteImport.update({
-  id: '/sensors',
-  path: '/sensors',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedShiftsRoute = AuthenticatedShiftsRouteImport.update({
   id: '/shifts',
   path: '/shifts',
@@ -95,6 +91,18 @@ const AuthenticatedPlansPlanIdRoute =
     path: '/plans/$planId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedSensorsIndexRoute =
+  AuthenticatedSensorsIndexRouteImport.update({
+    id: '/sensors/',
+    path: '/sensors/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSensorsReadingsRoute =
+  AuthenticatedSensorsReadingsRouteImport.update({
+    id: '/sensors/readings',
+    path: '/sensors/readings',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -103,13 +111,14 @@ export interface FileRoutesByFullPath {
   '/lines': typeof AuthenticatedLinesRoute
   '/operators': typeof AuthenticatedOperatorsRoute
   '/reports': typeof AuthenticatedReportsRoute
-  '/sensors': typeof AuthenticatedSensorsRoute
   '/shifts': typeof AuthenticatedShiftsRoute
   '/systems': typeof AuthenticatedSystemsRoute
   '/tasks': typeof AuthenticatedTasksRoute
   '/technicians': typeof AuthenticatedTechniciansRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
+  '/sensors/readings': typeof AuthenticatedSensorsReadingsRoute
   '/plans/': typeof AuthenticatedPlansIndexRoute
+  '/sensors/': typeof AuthenticatedSensorsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -117,14 +126,15 @@ export interface FileRoutesByTo {
   '/lines': typeof AuthenticatedLinesRoute
   '/operators': typeof AuthenticatedOperatorsRoute
   '/reports': typeof AuthenticatedReportsRoute
-  '/sensors': typeof AuthenticatedSensorsRoute
   '/shifts': typeof AuthenticatedShiftsRoute
   '/systems': typeof AuthenticatedSystemsRoute
   '/tasks': typeof AuthenticatedTasksRoute
   '/technicians': typeof AuthenticatedTechniciansRoute
   '/': typeof AuthenticatedIndexRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
+  '/sensors/readings': typeof AuthenticatedSensorsReadingsRoute
   '/plans': typeof AuthenticatedPlansIndexRoute
+  '/sensors': typeof AuthenticatedSensorsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,14 +144,15 @@ export interface FileRoutesById {
   '/_authenticated/lines': typeof AuthenticatedLinesRoute
   '/_authenticated/operators': typeof AuthenticatedOperatorsRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
-  '/_authenticated/sensors': typeof AuthenticatedSensorsRoute
   '/_authenticated/shifts': typeof AuthenticatedShiftsRoute
   '/_authenticated/systems': typeof AuthenticatedSystemsRoute
   '/_authenticated/tasks': typeof AuthenticatedTasksRoute
   '/_authenticated/technicians': typeof AuthenticatedTechniciansRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
+  '/_authenticated/sensors/readings': typeof AuthenticatedSensorsReadingsRoute
   '/_authenticated/plans/': typeof AuthenticatedPlansIndexRoute
+  '/_authenticated/sensors/': typeof AuthenticatedSensorsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -152,13 +163,14 @@ export interface FileRouteTypes {
     | '/lines'
     | '/operators'
     | '/reports'
-    | '/sensors'
     | '/shifts'
     | '/systems'
     | '/tasks'
     | '/technicians'
     | '/plans/$planId'
+    | '/sensors/readings'
     | '/plans/'
+    | '/sensors/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -166,14 +178,15 @@ export interface FileRouteTypes {
     | '/lines'
     | '/operators'
     | '/reports'
-    | '/sensors'
     | '/shifts'
     | '/systems'
     | '/tasks'
     | '/technicians'
     | '/'
     | '/plans/$planId'
+    | '/sensors/readings'
     | '/plans'
+    | '/sensors'
   id:
     | '__root__'
     | '/_authenticated'
@@ -182,14 +195,15 @@ export interface FileRouteTypes {
     | '/_authenticated/lines'
     | '/_authenticated/operators'
     | '/_authenticated/reports'
-    | '/_authenticated/sensors'
     | '/_authenticated/shifts'
     | '/_authenticated/systems'
     | '/_authenticated/tasks'
     | '/_authenticated/technicians'
     | '/_authenticated/'
     | '/_authenticated/plans/$planId'
+    | '/_authenticated/sensors/readings'
     | '/_authenticated/plans/'
+    | '/_authenticated/sensors/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -248,13 +262,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/sensors': {
-      id: '/_authenticated/sensors'
-      path: '/sensors'
-      fullPath: '/sensors'
-      preLoaderRoute: typeof AuthenticatedSensorsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/shifts': {
       id: '/_authenticated/shifts'
       path: '/shifts'
@@ -297,6 +304,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlansPlanIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/sensors/': {
+      id: '/_authenticated/sensors/'
+      path: '/sensors'
+      fullPath: '/sensors/'
+      preLoaderRoute: typeof AuthenticatedSensorsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/sensors/readings': {
+      id: '/_authenticated/sensors/readings'
+      path: '/sensors/readings'
+      fullPath: '/sensors/readings'
+      preLoaderRoute: typeof AuthenticatedSensorsReadingsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
@@ -305,14 +326,15 @@ interface AuthenticatedRouteChildren {
   AuthenticatedLinesRoute: typeof AuthenticatedLinesRoute
   AuthenticatedOperatorsRoute: typeof AuthenticatedOperatorsRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
-  AuthenticatedSensorsRoute: typeof AuthenticatedSensorsRoute
   AuthenticatedShiftsRoute: typeof AuthenticatedShiftsRoute
   AuthenticatedSystemsRoute: typeof AuthenticatedSystemsRoute
   AuthenticatedTasksRoute: typeof AuthenticatedTasksRoute
   AuthenticatedTechniciansRoute: typeof AuthenticatedTechniciansRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedPlansPlanIdRoute: typeof AuthenticatedPlansPlanIdRoute
+  AuthenticatedSensorsReadingsRoute: typeof AuthenticatedSensorsReadingsRoute
   AuthenticatedPlansIndexRoute: typeof AuthenticatedPlansIndexRoute
+  AuthenticatedSensorsIndexRoute: typeof AuthenticatedSensorsIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -320,14 +342,15 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedLinesRoute: AuthenticatedLinesRoute,
   AuthenticatedOperatorsRoute: AuthenticatedOperatorsRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
-  AuthenticatedSensorsRoute: AuthenticatedSensorsRoute,
   AuthenticatedShiftsRoute: AuthenticatedShiftsRoute,
   AuthenticatedSystemsRoute: AuthenticatedSystemsRoute,
   AuthenticatedTasksRoute: AuthenticatedTasksRoute,
   AuthenticatedTechniciansRoute: AuthenticatedTechniciansRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedPlansPlanIdRoute: AuthenticatedPlansPlanIdRoute,
+  AuthenticatedSensorsReadingsRoute: AuthenticatedSensorsReadingsRoute,
   AuthenticatedPlansIndexRoute: AuthenticatedPlansIndexRoute,
+  AuthenticatedSensorsIndexRoute: AuthenticatedSensorsIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

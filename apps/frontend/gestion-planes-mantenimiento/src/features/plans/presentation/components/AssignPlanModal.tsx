@@ -2,15 +2,15 @@ import { Loader2, UserCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAuthorization } from '#/features/auth'
-import { useOperators } from '#/features/operarios'
+import { useOperators } from '#/features/operators/presentation/hooks/useOperators'
 import { Avatar } from '#/shared/components/Avatar'
 import { Button } from '#/shared/components/Button'
 import { Modal } from '#/shared/components/Modal'
-import { useToastStore } from '#/shared/components/Toast'
-import { getErrorMessage } from '#/shared/errors/app-error'
+import { useToastStore } from '#/app/ToastStore'
+import { getErrorMessage } from '#/shared/utils/getErrorMessage'
 import type { Plan } from '../../domain/entities/plan'
-import { useAssignPlan } from '../hooks/use-assign-plan'
-import styles from '../../styles/planes.module.css'
+import { useAssignPlan } from '../hooks/useAssignPlan'
+import styles from '../styles/planes.module.css'
 
 interface AssignPlanModalProps {
   open: boolean
@@ -54,7 +54,14 @@ export function AssignPlanModal({ open, plan, onClose }: AssignPlanModalProps) {
     if (!plan) return
     setError(null)
     try {
-      await mutation.mutateAsync({ planId: plan.id, operatorIds: selected })
+      const assignmentDate = new Date().toISOString().slice(0, 10)
+      for (const operatorId of selected) {
+        await mutation.mutateAsync({
+          planId: plan.id,
+          operatorId,
+          assignmentDate,
+        })
+      }
       pushToast({
         tone: 'success',
         title: 'Plan asignado',

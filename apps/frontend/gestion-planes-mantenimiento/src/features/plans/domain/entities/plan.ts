@@ -14,6 +14,19 @@ export type PlanStatus =
   | "en-ejecucion"
   | "completado";
 
+export const PLAN_STATUS_TONES: Record<
+  PlanStatus,
+  "neutral" | "info" | "success" | "warning" | "danger" | "primary" | "accent"
+> = {
+  borrador: "neutral",
+  "pendiente-revision": "warning",
+  rechazado: "danger",
+  aprobado: "success",
+  asignado: "info",
+  "en-ejecucion": "primary",
+  completado: "success",
+};
+
 export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
   borrador: "Borrador",
   "pendiente-revision": "Pendiente de revisión",

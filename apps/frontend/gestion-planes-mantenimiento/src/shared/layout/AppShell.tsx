@@ -51,6 +51,7 @@ export const AppShell = ({ children }: PropsWithChildren) => {
       "/reports": "Reportes",
     };
     if (pathname.startsWith("/plans/")) return "Detalle del plan";
+    if (pathname.startsWith("/sensors/")) return "Lecturas de sensores";
     if (pathname.startsWith("/reports/")) return "Reporte";
     return pathTitles[pathname] ?? "MantenIA";
   };

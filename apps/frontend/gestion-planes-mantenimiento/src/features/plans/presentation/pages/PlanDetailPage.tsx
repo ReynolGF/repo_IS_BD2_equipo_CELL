@@ -37,7 +37,7 @@ import { AssignPlanModal } from "../components/AssignPlanModal";
 import { PlanStatusBadge } from "../components/PlanStatusBadge";
 import { ReviewPlanModal } from "../components/ReviewPlanModal";
 import sharedStyles from "#/shared/styles/components.module.css";
-import styles from "../../styles/planes.module.css";
+import styles from "../styles/planes.module.css";
 
 export function PlanDetailPage({ planId }: { planId: string }) {
   const planQuery = usePlan(planId);

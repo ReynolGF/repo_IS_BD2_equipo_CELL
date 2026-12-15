@@ -28,7 +28,7 @@ import { GeneratePlanModal } from "../components/GeneratePlanModal";
 import { PlanCard } from "../components/PlanCard";
 import { PlanStatusBadge } from "../components/PlanStatusBadge";
 import sharedStyles from "#/shared/styles/components.module.css";
-import styles from "../../styles/planes.module.css";
+import styles from "../styles/planes.module.css";
 
 export interface PlansSearch {
   view: "board" | "table";

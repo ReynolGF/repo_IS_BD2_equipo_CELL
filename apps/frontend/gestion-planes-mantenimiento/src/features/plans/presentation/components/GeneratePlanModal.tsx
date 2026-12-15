@@ -2,15 +2,15 @@ import { Loader2, Sparkles, WandSparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useAuthorization } from '#/features/auth'
-import { useLines } from '#/features/lineas'
+import { useLines } from '#/features/lines/presentation/hooks/useLines'
 import { Button } from '#/shared/components/Button'
 import { Modal } from '#/shared/components/Modal'
 import { Note } from '#/shared/components/Note'
-import { useToastStore } from '#/shared/components/Toast'
-import { getErrorMessage } from '#/shared/errors/app-error'
+import { useToastStore } from '#/app/ToastStore'
+import { getErrorMessage } from '#/shared/utils/getErrorMessage'
 import type { Plan } from '../../domain/entities/plan'
-import { useGeneratePlan } from '../hooks/use-generate-plan'
-import styles from '../../styles/planes.module.css'
+import { useGeneratePlan } from '../hooks/useGeneratePlan'
+import styles from '../styles/planes.module.css'
 
 interface GeneratePlanModalProps {
   open: boolean
@@ -75,11 +75,12 @@ export function GeneratePlanModal({
     try {
       const plan = await mutation.mutateAsync({
         lineId,
-        totalTasks,
-        preventiveShare: shares.preventive,
-        correctiveShare: shares.corrective,
-        predictiveShare: shares.predictive,
+        criticality: 'medium',
+        preventivePercentage: shares.preventive,
+        correctivePercentage: shares.corrective,
+        predictivePercentage: shares.predictive,
         systemCoverage: coverage,
+        totalTaskCount: totalTasks,
       })
       pushToast({
         tone: 'success',

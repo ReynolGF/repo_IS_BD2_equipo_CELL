@@ -85,6 +85,8 @@ export function EquipmentStatusBadge({ status }: { status: EquipmentStatus }) {
   );
 }
 
+export const SystemStatusBadge = EquipmentStatusBadge;
+
 export function InterventionResultBadge({
   result,
 }: {

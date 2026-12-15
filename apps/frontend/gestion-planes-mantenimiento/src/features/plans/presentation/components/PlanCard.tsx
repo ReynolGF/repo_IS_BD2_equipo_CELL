@@ -3,10 +3,10 @@ import { CalendarDays, ChevronRight, ListChecks, UserRound } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { Avatar } from '#/shared/components/Avatar'
 import { ProgressBar } from '#/shared/components/ProgressBar'
-import { formatDate } from '#/shared/utils/format'
+import { formatDate } from '#/shared/utils/formatDate'
 import type { Plan } from '../../domain/entities/plan'
 import { PlanStatusBadge } from './PlanStatusBadge'
-import styles from '../../styles/planes.module.css'
+import styles from '../styles/planes.module.css'
 
 const statusAccent: Record<Plan['status'], string> = {
   borrador: 'var(--text-muted)',
@@ -21,7 +21,7 @@ const statusAccent: Record<Plan['status'], string> = {
 export function PlanCard({ plan }: { plan: Plan }) {
   return (
     <Link
-      to="/planes/$planId"
+      to="/plans/$planId"
       params={{ planId: plan.id }}
       className={styles.planCard}
       style={{ '--accent': statusAccent[plan.status] } as CSSProperties}

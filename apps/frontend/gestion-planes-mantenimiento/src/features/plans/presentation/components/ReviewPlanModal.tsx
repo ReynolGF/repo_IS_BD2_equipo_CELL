@@ -3,12 +3,12 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Button } from '#/shared/components/Button'
 import { Modal } from '#/shared/components/Modal'
-import { useToastStore } from '#/shared/components/Toast'
-import { getErrorMessage } from '#/shared/errors/app-error'
+import { useToastStore } from '#/app/ToastStore'
+import { getErrorMessage } from '#/shared/utils/getErrorMessage'
 import type { Plan } from '../../domain/entities/plan'
-import { useReviewPlan } from '../hooks/use-review-plan'
+import { useReviewPlan } from '../hooks/useReviewPlan'
 import { PlanStatusBadge } from './PlanStatusBadge'
-import styles from '../../styles/planes.module.css'
+import styles from '../styles/planes.module.css'
 
 interface ReviewPlanModalProps {
   open: boolean

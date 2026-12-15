@@ -3,6 +3,6 @@ import { getShifts } from "../..";
 
 export const useShifts = () =>
   useQuery({
-    queryKey: ["shift"],
+    queryKey: ["shifts"],
     queryFn: () => getShifts.execute(),
   });

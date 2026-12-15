@@ -1,4 +1,4 @@
-import { ShiftsPage } from "#/features/shifts/presentation/page/ShiftsPage";
+import { ShiftsPage } from "#/features/shifts/presentation/pages/ShiftsPage";
 import { PermissionGate } from "#/shared/layout/PermissionGate";
 import { createFileRoute } from "@tanstack/react-router";
 

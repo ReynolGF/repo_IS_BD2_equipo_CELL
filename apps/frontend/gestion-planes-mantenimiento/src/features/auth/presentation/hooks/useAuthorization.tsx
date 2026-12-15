@@ -30,7 +30,6 @@ const matrix: Record<Role, Permission[]> = {
     "shifts.view",
     "execution.view",
     "sensors.view",
-    "reports.view",
   ],
   technician: [
     "dashboard.view",
@@ -43,7 +42,6 @@ const matrix: Record<Role, Permission[]> = {
     "execution.view",
     "execution.resolveReinspection",
     "sensors.view",
-    "reports.view",
   ],
   operator: [
     "dashboard.view",
@@ -52,7 +50,6 @@ const matrix: Record<Role, Permission[]> = {
     "execution.view",
     "execution.execute",
     "sensors.view",
-    "reports.view",
   ],
 };
 

@@ -1,71 +1,91 @@
-import type { Operator } from "#/features/operators/domain/models/Operator";
 import type { Shift } from "../../domain/models/Shift";
 
-const SHIFT_ORDER = ["morning", "afternoon", "night"] as const;
+export const SHIFT_IDS = ["morning", "afternoon", "night"] as const;
+export type ShiftId = (typeof SHIFT_IDS)[number];
 
-const SHIFT_NAMES: Record<(typeof SHIFT_ORDER)[number], string> = {
+export const SHIFT_NAMES: Record<ShiftId, string> = {
   morning: "Mañana",
   afternoon: "Tarde",
   night: "Noche",
 };
 
-export const SHIFT_IDS = SHIFT_ORDER;
+export interface PageAPI<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+/** Línea tal como la devuelve ``GET /lines``. */
+export interface ShiftLineAPI {
+  id_line: number;
+  name: string;
+}
+
+/** Operario tal como lo devuelve ``GET /users?occupation=operator``. */
+export interface OperatorUserAPI {
+  id_user: number;
+  name: string;
+  occupation: "operator";
+  is_active: boolean;
+  id_operator: number | null;
+  shift: ShiftId | null;
+}
+
+/** Operario asignado a una línea tal como lo devuelve ``GET /lines/{id}/operators``. */
+export interface AssignedOperatorAPI {
+  id_operator: number;
+  id_user: number;
+  name: string;
+  shift: ShiftId;
+  is_active: boolean;
+}
+
+/** Operario normalizado con su turno (atributo ``shift`` del backend) y líneas. */
+export interface ShiftOperatorRecord {
+  id: string;
+  name: string;
+  shift: ShiftId;
+  lineNames: string[];
+}
+
+export function isShiftId(value: unknown): value is ShiftId {
+  return (
+    typeof value === "string" &&
+    (SHIFT_IDS as readonly string[]).includes(value)
+  );
+}
 
 /**
- * Agrupa operarios reales por el enum de turno del backend.
+ * Agrupa operarios por el atributo ``shift`` del backend.
  *
- * No existe una entidad Turno en la API; este mapper solo deriva la vista a partir de
- * ``operator.shift`` y de las métricas ya calculadas para cada operario.
+ * No existe una entidad Turno ni endpoints ``/shifts`` en la API: el turno es un atributo del
+ * operario (morning/afternoon/night). Este mapper transforma los operarios obtenidos de la API
+ * en la vista de turnos.
  */
 export class ShiftMapper {
-  static fromOperators(operators: Operator[]): Shift[] {
-    return SHIFT_ORDER.flatMap((shiftId) => {
-      const members = operators.filter(
-        (operator) => operator.shiftId === shiftId,
-      );
+  static fromRecords(records: ShiftOperatorRecord[]): Shift[] {
+    return SHIFT_IDS.flatMap((shiftId) => {
+      const members = records
+        .filter((record) => record.shift === shiftId)
+        .sort((a, b) => a.name.localeCompare(b.name, "es"));
       if (members.length === 0) return [];
-
-      const activePlans = members.every(
-        (operator) => operator.assignedPlans !== null,
-      )
-        ? members.reduce(
-            (sum, operator) => sum + (operator.assignedPlans ?? 0),
-            0,
-          )
-        : null;
-      const complianceValues = members
-        .map((operator) => operator.compliance)
-        .filter((value): value is number => value !== null);
-      const reinspections = members.every(
-        (operator) => operator.reinspections !== null,
-      )
-        ? members.reduce(
-            (sum, operator) => sum + (operator.reinspections ?? 0),
-            0,
-          )
-        : null;
 
       return [
         {
           id: shiftId,
           name: SHIFT_NAMES[shiftId],
-          operators: members.map((operator) => ({
-            id: operator.id,
-            name: operator.name,
-            compliance: operator.compliance,
+          operators: members.map((record) => ({
+            id: record.id,
+            name: record.name,
+            compliance: null,
           })),
           lineNames: [
-            ...new Set(members.flatMap((operator) => operator.lineNames)),
+            ...new Set(members.flatMap((record) => record.lineNames)),
           ],
-          activePlans,
-          averageCompliance:
-            complianceValues.length === 0
-              ? null
-              : Math.round(
-                  complianceValues.reduce((sum, value) => sum + value, 0) /
-                    complianceValues.length,
-                ),
-          reinspections,
+          activePlans: null,
+          averageCompliance: null,
+          reinspections: null,
         },
       ];
     });

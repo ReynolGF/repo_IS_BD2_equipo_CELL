@@ -1,1 +1,4 @@
-export interface CreateLineCommand {}
+export interface CreateLineCommand {
+  name: string;
+  process: string;
+}

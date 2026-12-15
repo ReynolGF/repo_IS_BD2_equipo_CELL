@@ -1,19 +1,21 @@
 import type { Criticality } from "#/shared/types/domain";
 import type { MaintenanceType } from "../../domain/models/MaintenanceType";
 
+/** Tarea tal como la devuelve la API FastAPI. */
 export interface TaskAPI {
-  id: string;
-  title: string;
+  id_task: number;
   description: string;
-  systemId: string;
-  systemName: string;
-  lineId: string;
-  lineName: string;
   type: MaintenanceType;
-  criticality: Criticality;
-  createdById: string;
-  createdByName: string;
-  timesExecuted: number;
-  duration: number;
-  createdAt: Date;
+  criticality_level: Criticality;
+  id_equipment: number;
+  equipment_name: string;
+  id_creator_technician: number;
+  creator_name: string;
+}
+
+/** Línea mínima para resolver la línea real del equipo. */
+export interface TaskLineAPI {
+  id_line: number;
+  name: string;
+  equipment: Array<{ id_equipment: number }>;
 }

@@ -1,1 +1,3 @@
-export interface CreateTechnicianDto {}
+import type { CreateTechnicianCommand } from "../../domain/repositories/CreateTechnicianCommand";
+
+export type CreateTechnicianDto = CreateTechnicianCommand;

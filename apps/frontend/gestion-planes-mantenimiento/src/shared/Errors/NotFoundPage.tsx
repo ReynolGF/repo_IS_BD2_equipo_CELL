@@ -26,6 +26,7 @@ export function NotFoundPage() {
       badge="Error 404"
       title="La ruta no existe"
       description="La dirección que intentaste abrir no está disponible o fue movida. Puedes volver al panel de operación y continuar desde una sección válida."
+      documentTitle="404 · MantenIA"
       path={pathname}
       icon={MapPinOff}
       diagnosticTitle="Ruta fuera de operación"

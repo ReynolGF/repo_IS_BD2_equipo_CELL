@@ -25,7 +25,7 @@ import styles from "../styles/AppShell.module.css";
 import { SideNavBar } from "./SideNavBar";
 
 export const AppShell = ({ children }: PropsWithChildren) => {
-  const { user, hasPermission } = useAuthorization();
+  const { user } = useAuthorization();
   const navigate = useNavigate();
   const pushToast = useToastStore((state) => state.push);
   const sidebarOpen = useUIStore((state) => state.sidebarOpen);
@@ -103,6 +103,24 @@ export const AppShell = ({ children }: PropsWithChildren) => {
     checkExpiry();
     return () => window.clearInterval(interval);
   }, [user, navigate, pushToast]);
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      clearPrivateState();
+      pushToast({
+        tone: "info",
+        title: "Sesión finalizada",
+        description: "El token dejó de ser válido. Vuelve a ingresar.",
+      });
+      void navigate({ to: "/login" });
+    };
+    window.addEventListener("mantenia:session-expired", handleSessionExpired);
+    return () =>
+      window.removeEventListener(
+        "mantenia:session-expired",
+        handleSessionExpired,
+      );
+  }, [navigate, pushToast]);
 
   if (!user) return <SessionUnavailableState />;
 

@@ -6,6 +6,7 @@ import { useCreateTask } from "../hooks/useCreateTask";
 import { Button } from "#/shared/components/Button";
 import { Note } from "#/shared/components/Note";
 import { Modal } from "#/shared/components/Modal";
+import { getErrorMessage } from "#/shared/utils/getErrorMessage";
 import styles from "../styles/tasks.module.css";
 import type { MaintenanceType } from "../../domain/models/MaintenanceType";
 import type { Criticality } from "#/shared/types/domain";
@@ -16,7 +17,7 @@ interface TaskFormModalProps {
 }
 
 export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
-  const systems = useSystems();
+  const systems = useSystems(open);
   const createTask = useCreateTask();
 
   const [title, setTitle] = useState("");
@@ -53,16 +54,20 @@ export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
       return;
     }
 
-    await createTask.mutateAsync({
-      title,
-      description,
-      systemId,
-      type,
-      criticality,
-      lineId,
-      duration,
-    });
-    onClose();
+    try {
+      await createTask.mutateAsync({
+        title,
+        description,
+        systemId,
+        type,
+        criticality,
+        lineId,
+        duration,
+      });
+      onClose();
+    } catch (submitError) {
+      setError(getErrorMessage(submitError));
+    }
   };
 
   const errorMessage = error;

@@ -52,6 +52,15 @@ export function TechnicianPage() {
     });
   }, [technicians, query, specialty, line]);
 
+  const totalCreatedTasks = technicians.every(
+    (technician) => technician.createdTasks !== null,
+  )
+    ? technicians.reduce(
+        (sum, technician) => sum + (technician.createdTasks ?? 0),
+        0,
+      )
+    : null;
+
   const columns: Column<Technician>[] = [
     {
       key: "name",
@@ -99,7 +108,9 @@ export function TechnicianPage() {
       sortable: true,
       align: "center",
       render: (technician) => (
-        <span className={styles.numberCell}>{technician.activePlans}</span>
+        <span className={styles.numberCell}>
+          {technician.activePlans ?? "No disponible"}
+        </span>
       ),
     },
     {
@@ -108,6 +119,11 @@ export function TechnicianPage() {
       accessor: (technician) => technician.createdTasks,
       sortable: true,
       align: "center",
+      render: (technician) => (
+        <span className={styles.numberCell}>
+          {technician.createdTasks ?? "No disponible"}
+        </span>
+      ),
     },
   ];
 
@@ -165,10 +181,12 @@ export function TechnicianPage() {
             <Wrench size={18} aria-hidden="true" />
           </span>
           <div>
-            <strong>
-              {technicians.reduce((sum, item) => sum + item.createdTasks, 0)}
-            </strong>
-            <span>Tareas creadas</span>
+            <strong>{totalCreatedTasks ?? "N/D"}</strong>
+            <span>
+              {totalCreatedTasks !== null
+                ? "Tareas creadas"
+                : "Tareas creadas no disponibles"}
+            </span>
           </div>
         </div>
       </div>

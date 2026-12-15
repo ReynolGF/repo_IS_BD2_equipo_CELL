@@ -1,208 +1,98 @@
 import {
   clearTokens,
   getAccessToken,
-  getRefreshToken,
-  storeTokens,
 } from "#/features/auth/infrastructure/LocalStorageTokenStorage";
 
 import axios, { AxiosError } from "axios";
+import type { AxiosResponse } from "axios";
 import { SessionExpiredError } from "../errors/SessionExpiredError";
 import { ApiError } from "../errors/ApiError";
 import { NetworkError } from "../errors/NetworkError";
 import { TimeoutError } from "../errors/TimeoutError";
 
+const baseURL = (
+  import.meta.env.VITE_API_URL ?? "http://localhost:8000"
+).replace(/\/$/, "");
+
 const client = axios.create({
-  baseURL: "http://localhost:3100/api",
+  baseURL,
   headers: { "Content-Type": "application/json" },
 });
 
+/**
+ * Cliente HTTP de la aplicación.
+ *
+ * El backend emite un único token de acceso (no hay refresh token), así que ante un 401 se
+ * limpia la sesión local y se notifica a la aplicación para volver al login.
+ */
+
 export class HttpClient {
-  public async get<T>(url: string, auth: boolean = true) {
-    try {
-      if (auth === false) {
-        return await client.get<T>(url);
-      }
-
-      const headers: Record<string, string> = {};
-      const accessToken = getAccessToken();
-
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-
-      return await client.get<T>(url, { headers });
-    } catch (err) {
-      if (axios.isAxiosError(err)) err = toClientError(err);
-
-      if (
-        auth === false ||
-        !(err instanceof ApiError) ||
-        err.statusCode !== 401
-      ) {
-        throw err;
-      }
-    }
-
-    const refreshed = await refreshAccessToken();
-    if (!refreshed) {
-      clearTokens();
-      notifySessionExpired();
-      throw new SessionExpiredError();
-    }
-
-    try {
-      const headers: Record<string, string> = {};
-      const accessToken = getAccessToken();
-
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-
-      return await client.get<T>(url, { headers });
-    } catch (error) {
-      if (error instanceof ApiError && error.statusCode === 401) {
-        clearTokens();
-        notifySessionExpired();
-        throw new SessionExpiredError();
-      }
-      throw error;
-    }
+  public async get<T>(
+    url: string,
+    auth: boolean = true,
+  ): Promise<AxiosResponse<T>> {
+    return this.request<T>("get", url, undefined, auth);
   }
 
-  public async post<T>(url: string, body: any, auth: boolean = true) {
-    try {
-      if (auth === false) {
-        return await client.post<T>(url, body);
-      }
-
-      const headers: Record<string, string> = {};
-      const accessToken = getAccessToken();
-      console.log("este es el accestoken " + accessToken);
-
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-
-      return await client.post<T>(url, body, { headers });
-    } catch (err) {
-      if (axios.isAxiosError(err)) err = toClientError(err);
-
-      if (
-        auth === false ||
-        !(err instanceof ApiError) ||
-        err.statusCode !== 401
-      ) {
-        throw err;
-      }
-    }
-
-    const refreshed = await refreshAccessToken();
-    if (!refreshed) {
-      clearTokens();
-      notifySessionExpired();
-      throw new SessionExpiredError();
-    }
-
-    try {
-      const headers: Record<string, string> = {};
-      const accessToken = getAccessToken();
-
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-
-      return await client.post<T>(url, body, { headers });
-    } catch (error) {
-      if (error instanceof ApiError && error.statusCode === 401) {
-        clearTokens();
-        notifySessionExpired();
-        throw new SessionExpiredError();
-      }
-      throw error;
-    }
+  public async post<T>(
+    url: string,
+    body: unknown,
+    auth: boolean = true,
+  ): Promise<AxiosResponse<T>> {
+    return this.request<T>("post", url, body, auth);
   }
-  public async put<T>(url: string, body: any, auth: boolean = true) {
-    try {
-      if (auth === false) {
-        return await client.put<T>(url, body);
-      }
 
-      const headers: Record<string, string> = {};
-      const accessToken = getAccessToken();
-
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-
-      return await client.put<T>(url, body, { headers });
-    } catch (err) {
-      if (axios.isAxiosError(err)) err = toClientError(err);
-
-      if (
-        auth === false ||
-        !(err instanceof ApiError) ||
-        err.statusCode !== 401
-      ) {
-        throw err;
-      }
-    }
-
-    const refreshed = await refreshAccessToken();
-    if (!refreshed) {
-      clearTokens();
-      notifySessionExpired();
-      throw new SessionExpiredError();
-    }
-
-    try {
-      const headers: Record<string, string> = {};
-      const accessToken = getAccessToken();
-
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-
-      return await client.put<T>(url, body, { headers });
-    } catch (error) {
-      if (error instanceof ApiError && error.statusCode === 401) {
-        clearTokens();
-        notifySessionExpired();
-        throw new SessionExpiredError();
-      }
-      throw error;
-    }
+  public async put<T>(
+    url: string,
+    body: unknown,
+    auth: boolean = true,
+  ): Promise<AxiosResponse<T>> {
+    return this.request<T>("put", url, body, auth);
   }
-  public async delete<T>(url: string, auth: boolean = true) {
-    try {
-      if (auth === false) {
-        return await client.delete<T>(url);
-      }
 
-      const headers: Record<string, string> = {};
-      const accessToken = getAccessToken();
+  public async patch<T>(
+    url: string,
+    body: unknown,
+    auth: boolean = true,
+  ): Promise<AxiosResponse<T>> {
+    return this.request<T>("patch", url, body, auth);
+  }
 
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  public async delete<T>(
+    url: string,
+    auth: boolean = true,
+  ): Promise<AxiosResponse<T>> {
+    return this.request<T>("delete", url, undefined, auth);
+  }
 
-      return await client.delete<T>(url, { headers });
-    } catch (err) {
-      if (axios.isAxiosError(err)) err = toClientError(err);
-
-      if (
-        auth === false ||
-        !(err instanceof ApiError) ||
-        err.statusCode !== 401
-      ) {
-        throw err;
-      }
-    }
-
-    const refreshed = await refreshAccessToken();
-    if (!refreshed) {
-      clearTokens();
-      notifySessionExpired();
-      throw new SessionExpiredError();
-    }
-
+  private async request<T>(
+    method: "get" | "post" | "put" | "patch" | "delete",
+    url: string,
+    body: unknown,
+    auth: boolean,
+  ): Promise<AxiosResponse<T>> {
     try {
       const headers: Record<string, string> = {};
-      const accessToken = getAccessToken();
+      if (auth) {
+        const accessToken = getAccessToken();
+        if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+      }
 
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-
-      return await client.delete<T>(url, { headers });
+      return await client.request<T>({
+        method,
+        url,
+        data: body,
+        headers,
+        withCredentials: auth,
+      });
     } catch (error) {
-      if (error instanceof ApiError && error.statusCode === 401) {
-        clearTokens();
-        notifySessionExpired();
-        throw new SessionExpiredError();
+      if (axios.isAxiosError(error)) {
+        if (auth && error.response?.status === 401) {
+          clearTokens();
+          notifySessionExpired();
+          throw new SessionExpiredError(error);
+        }
+        throw toClientError(error);
       }
       throw error;
     }
@@ -212,12 +102,13 @@ export class HttpClient {
 function toClientError(
   error: AxiosError,
 ): ApiError | NetworkError | TimeoutError {
-  if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT") {
+  if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT")
     return new TimeoutError(error);
-  }
+
   if (!error.response) return new NetworkError(error);
 
   const status = error.response.status;
+
   return new ApiError(
     status,
     extractMessage(
@@ -230,6 +121,22 @@ function toClientError(
 
 function extractMessage(body: unknown, fallback: string): string {
   if (typeof body === "object" && body !== null) {
+    const detail = (body as { detail?: unknown }).detail;
+
+    if (typeof detail === "string" && detail.trim()) return detail;
+
+    if (Array.isArray(detail) && detail.length > 0) {
+      const first = detail[0];
+
+      if (typeof first === "object" && first !== null) {
+        const msg = (first as { msg?: unknown }).msg;
+
+        if (typeof msg === "string" && msg.trim()) return msg;
+      }
+
+      if (typeof first === "string" && first.trim()) return first;
+    }
+
     const message = (body as { message?: unknown }).message;
     if (Array.isArray(message) && message.length > 0) {
       return String(message[0]);
@@ -239,37 +146,6 @@ function extractMessage(body: unknown, fallback: string): string {
   return fallback;
 }
 
-let sessionExpiredNotified = false;
-
 export function notifySessionExpired(): void {
-  if (sessionExpiredNotified) return;
-  sessionExpiredNotified = true;
   window.dispatchEvent(new CustomEvent("mantenia:session-expired"));
-}
-
-let refreshPromise: Promise<boolean> | null = null;
-
-async function refreshAccessToken(): Promise<boolean> {
-  if (refreshPromise) return refreshPromise;
-
-  refreshPromise = (async () => {
-    const refreshToken = getRefreshToken();
-    if (!refreshToken) return false;
-
-    try {
-      const { data } = await client.post("/auth/refresh", {
-        refreshToken,
-      });
-      storeTokens(data);
-      return true;
-    } catch {
-      return false;
-    }
-  })();
-
-  try {
-    return await refreshPromise;
-  } finally {
-    refreshPromise = null;
-  }
 }

@@ -1,10 +1,11 @@
 import { AppError } from "./AppError";
 
-/** El refresh token dejó de ser válido. */
+/** La sesión dejó de ser válida (token ausente, vencido o rechazado por la API). */
 export class SessionExpiredError extends AppError {
-  constructor() {
+  constructor(cause?: unknown) {
     super("SESSION_EXPIRED", "La sesión expiró. Inicia sesión de nuevo.", {
       statusCode: 401,
+      cause,
     });
   }
 }

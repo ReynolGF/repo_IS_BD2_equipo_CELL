@@ -3,7 +3,6 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import {
   clearTokens,
   getAccessToken,
-  getRefreshToken,
 } from "../../infrastructure/LocalStorageTokenStorage";
 import type { Session } from "../../domain/models/Session";
 
@@ -30,7 +29,7 @@ export const useSessionStore = create<SessionState>()(
 
 export function getActiveSession(): Session | null {
   const session = useSessionStore.getState().session;
-  if (!session || !getAccessToken() || !getRefreshToken()) {
+  if (!session || !getAccessToken()) {
     if (session) {
       clearTokens();
       useSessionStore.getState().clearSession();

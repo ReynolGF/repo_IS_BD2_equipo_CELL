@@ -20,6 +20,7 @@ export function ErrorPage({ reset }: ErrorComponentProps) {
       badge="Fallo inesperado"
       title="La operación se interrumpió"
       description="No pudimos completar esta vista. El resto de la aplicación sigue disponible; intenta de nuevo o vuelve al panel para continuar."
+      documentTitle="Error inesperado · MantenIA"
       supportRef={supportRef}
       icon={ShieldAlert}
       variant="error"

@@ -26,7 +26,6 @@ const matrix: Record<Role, Permission[]> = {
     "tasks.view",
     "lines.view",
     "systems.view",
-    "technicians.view",
     "operators.view",
     "shifts.view",
     "execution.view",

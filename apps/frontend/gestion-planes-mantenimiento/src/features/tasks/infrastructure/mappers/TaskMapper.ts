@@ -1,23 +1,30 @@
 import type { Task } from "../../domain/models/entities/Task";
-import type { TaskAPI } from "./TaskAPI";
+import type { TaskAPI, TaskLineAPI } from "./TaskAPI";
 
 export class TaskMapper {
-  static toDomain(api: TaskAPI): Task {
+  static toDomain(
+    api: TaskAPI,
+    line: TaskLineAPI | null = null,
+    usageCount: number | null = null,
+    timesExecuted: number | null = null,
+  ): Task {
     return {
-      id: api.id,
-      title: api.title,
+      id: String(api.id_task),
+      // El backend no tiene título: la descripción es el texto principal.
+      title: null,
       description: api.description,
-      systemId: api.systemId,
-      systemName: api.systemName, // Assuming systemName is not available in TaskAPI, set it to an empty string or fetch it from another source if needed
-      lineId: api.lineId,
-      lineName: api.lineName, // Assuming lineName is not available in TaskAPI, set it to an empty string or fetch it from another source if needed
+      systemId: String(api.id_equipment),
+      systemName: api.equipment_name,
+      lineId: line ? String(line.id_line) : "",
+      lineName: line?.name ?? "Línea no disponible",
       type: api.type,
-      criticality: api.criticality,
-      createdById: api.createdById,
-      createdByName: api.createdByName, // Assuming createdByName is not available in TaskAPI, set it to an empty string or fetch it from another source if needed
-      timesExecuted: api.timesExecuted,
-      duration: api.duration,
-      createdAt: api.createdAt ? new Date(api.createdAt) : new Date(),
+      criticality: api.criticality_level,
+      createdById: String(api.id_creator_technician),
+      createdByName: api.creator_name,
+      duration: null,
+      timesExecuted,
+      createdAt: null,
+      usageCount,
     };
   }
 }

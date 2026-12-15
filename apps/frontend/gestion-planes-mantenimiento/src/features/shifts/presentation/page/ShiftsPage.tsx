@@ -40,10 +40,24 @@ export function ShiftsPage() {
     (sum, shift) => sum + shift.operators.length,
     0,
   );
-  const reinspections = shifts.reduce(
-    (sum, shift) => sum + shift.reinspections,
-    0,
-  );
+  const complianceValues = shifts
+    .map((shift) => shift.averageCompliance)
+    .filter((value): value is number => value !== null);
+  const averageCompliance =
+    complianceValues.length > 0
+      ? Math.round(
+          complianceValues.reduce((sum, value) => sum + value, 0) /
+            complianceValues.length,
+        )
+      : null;
+  const reinspections = shifts.every(
+    (shift) => shift.reinspections !== null,
+  )
+    ? shifts.reduce(
+        (sum, shift) => sum + (shift.reinspections ?? 0),
+        0,
+      )
+    : null;
 
   return (
     <div className={sharedStyles.page}>
@@ -91,17 +105,13 @@ export function ShiftsPage() {
           </span>
           <div>
             <strong>
-              {shifts.length > 0
-                ? Math.round(
-                    shifts.reduce(
-                      (sum, shift) => sum + shift.averageCompliance,
-                      0,
-                    ) / shifts.length,
-                  )
-                : 0}
-              %
+              {averageCompliance !== null ? `${averageCompliance}%` : "N/D"}
             </strong>
-            <span>Cumplimiento prom. demo</span>
+            <span>
+              {averageCompliance !== null
+                ? "Cumplimiento promedio"
+                : "Cumplimiento no disponible"}
+            </span>
           </div>
         </div>
         <div className={styles.stat}>
@@ -109,8 +119,12 @@ export function ShiftsPage() {
             <RotateCcw size={18} aria-hidden="true" />
           </span>
           <div>
-            <strong>{reinspections}</strong>
-            <span>Solicitudes de reinspección</span>
+            <strong>{reinspections ?? "N/D"}</strong>
+            <span>
+              {reinspections !== null
+                ? "Solicitudes de reinspección"
+                : "Reinspecciones no disponibles"}
+            </span>
           </div>
         </div>
       </div>
@@ -160,8 +174,13 @@ export function ShiftsPage() {
                     <p>{shift.operators.length} operarios asociados</p>
                   </div>
                   <Badge tone="info">
-                    {shift.activePlans}{" "}
-                    {shift.activePlans === 1 ? "plan activo" : "planes activos"}
+                    {shift.activePlans !== null
+                      ? `${shift.activePlans} ${
+                          shift.activePlans === 1
+                            ? "plan activo"
+                            : "planes activos"
+                        }`
+                      : "Planes activos no disponibles"}
                   </Badge>
                 </header>
 
@@ -177,16 +196,22 @@ export function ShiftsPage() {
                       <Avatar name={operator.name} soft size={32} />
                       <div className={styles.operatorMeta}>
                         <strong>{operator.name}</strong>
-                        <span>{operator.compliance}% cumplimiento demo</span>
+                        <span>
+                          {operator.compliance !== null
+                            ? `${operator.compliance}% cumplimiento`
+                            : "Cumplimiento no disponible"}
+                        </span>
                       </div>
                       <div className={styles.miniProgress}>
-                        <ProgressBar
-                          value={operator.compliance}
-                          tone={
-                            operator.compliance >= 85 ? "success" : "warning"
-                          }
-                          label={`Cumplimiento de ${operator.name}`}
-                        />
+                        {operator.compliance !== null ? (
+                          <ProgressBar
+                            value={operator.compliance}
+                            tone={
+                              operator.compliance >= 85 ? "success" : "warning"
+                            }
+                            label={`Cumplimiento de ${operator.name}`}
+                          />
+                        ) : null}
                       </div>
                     </li>
                   ))}
@@ -195,11 +220,17 @@ export function ShiftsPage() {
                 <footer className={styles.shiftFooter}>
                   <div>
                     <span>Cumplimiento promedio</span>
-                    <strong>{shift.averageCompliance}%</strong>
+                    <strong>
+                      {shift.averageCompliance !== null
+                        ? `${shift.averageCompliance}%`
+                        : "No disponible"}
+                    </strong>
                   </div>
                   <div>
                     <span>Reinspecciones</span>
-                    <strong>{shift.reinspections}</strong>
+                    <strong>
+                      {shift.reinspections ?? "No disponible"}
+                    </strong>
                   </div>
                 </footer>
               </article>
@@ -209,10 +240,10 @@ export function ShiftsPage() {
       ) : null}
 
       <Note>
-        El PDF confirma la pertenencia del operario a un turno, pero no define
-        nombre, horario, duración ni calendario. Esta vista no inventa esos
-        datos. El promedio de cumplimiento es demostrativo y su fórmula debe
-        aprobarse con el dominio.
+        El backend no tiene entidad Turno: solo el enum morning/afternoon/night
+        del operario. Esta vista agrupa operarios reales por ese enum; no hay
+        alta, edición ni eliminación de turnos. El cumplimiento se calcula con
+        las intervenciones y tareas de cada operario.
       </Note>
 
       <div className="print-only">

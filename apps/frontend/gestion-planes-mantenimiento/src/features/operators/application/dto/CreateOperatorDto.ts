@@ -1,1 +1,3 @@
-export interface CreateOperatorDto {}
+import type { CreateOperatorCommand } from "../../domain/repositories/CreateOperatorCommand";
+
+export type CreateOperatorDto = CreateOperatorCommand;

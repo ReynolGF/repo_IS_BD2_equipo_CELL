@@ -1,11 +1,10 @@
 const ACCESS_TOKEN_KEY = "mantenia.jwt.access";
 const REFRESH_TOKEN_KEY = "mantenia.jwt.refresh";
 
-let sessionExpiredNotified = false;
-
 export interface TokenPair {
   accessToken: string;
-  refreshToken: string;
+  /** El backend actual no emite refresh token; se conserva por compatibilidad. */
+  refreshToken?: string;
   accessExpiresAt?: string;
   expiresAt?: string;
 }
@@ -27,9 +26,16 @@ function writeStorage(key: string, value: string): void {
 }
 
 export function storeTokens(tokens: TokenPair): void {
-  sessionExpiredNotified = false;
   writeStorage(ACCESS_TOKEN_KEY, tokens.accessToken);
-  writeStorage(REFRESH_TOKEN_KEY, tokens.refreshToken);
+  if (tokens.refreshToken) {
+    writeStorage(REFRESH_TOKEN_KEY, tokens.refreshToken);
+  } else {
+    try {
+      sessionStorage.removeItem(REFRESH_TOKEN_KEY);
+    } catch {
+      // Sin almacenamiento disponible no hay nada que limpiar.
+    }
+  }
 }
 
 export function clearTokens(): void {

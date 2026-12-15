@@ -1,12 +1,57 @@
-import type { LineSystemSummary } from "../../domain/models/Line";
+import type { Line } from "../../domain/models/Line";
 
-export interface LineAPI {
-  id: string;
+/** Equipo tal como lo devuelve el backend dentro de una línea. */
+export interface LineEquipmentAPI {
+  id_equipment: number;
   name: string;
-  process: string;
-  equipment: LineSystemSummary[];
-  equipmentCount: number;
-  atRiskCount: number;
-  activePlans: number;
-  compliance: number;
+  description: string | null;
+  operational_status:
+    | "operational"
+    | "under_maintenance"
+    | "faulty"
+    | "stopped";
+  status_date: string;
+}
+
+/** Línea tal como la devuelve ``GET /lines``. */
+export interface LineAPI {
+  id_line: number;
+  name: string;
+  production_process: string;
+  equipment: LineEquipmentAPI[];
+}
+
+const statusMap: Record<
+  LineEquipmentAPI["operational_status"],
+  Line["equipment"][number]["status"]
+> = {
+  operational: "operative",
+  under_maintenance: "in-risk",
+  faulty: "in-risk",
+  stopped: "stoped",
+};
+
+/** Convierte la respuesta de la API al modelo de dominio del frontend. */
+export class LineMapper {
+  static toDomain(api: LineAPI, activePlans: number | null = null): Line {
+    const equipment = api.equipment.map((item) => ({
+      id: String(item.id_equipment),
+      name: item.name,
+      status: statusMap[item.operational_status],
+    }));
+
+    return {
+      id: String(api.id_line),
+      name: api.name,
+      process: api.production_process,
+      equipment,
+      equipmentCount: equipment.length,
+      atRiskCount: equipment.filter(
+        (item) => item.status === "in-risk" || item.status === "stoped",
+      ).length,
+      // El listado de planes se consulta en el servicio; si no hay acceso queda null.
+      activePlans,
+      compliance: null,
+    };
+  }
 }

@@ -91,7 +91,11 @@ export function DashboardPage() {
                 <ArrowRight size={15} aria-hidden="true" />
               </Link>
             ) : (
-              <Link to="/execution" className={styles.heroPrimary}>
+              <Link
+                to="/execution"
+                search={{ plan: "" }}
+                className={styles.heroPrimary}
+              >
                 Ir a mis tareas <ArrowRight size={15} aria-hidden="true" />
               </Link>
             )}
@@ -320,7 +324,11 @@ export function DashboardPage() {
                       <PlanRowContent plan={plan} />
                     </Link>
                   ) : (
-                    <Link to="/execution" className={styles.planRow}>
+                    <Link
+                      to="/execution"
+                      search={{ plan: plan.id }}
+                      className={styles.planRow}
+                    >
                       <PlanRowContent plan={plan} />
                     </Link>
                   )}

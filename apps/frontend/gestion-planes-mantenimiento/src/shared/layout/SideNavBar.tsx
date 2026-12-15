@@ -12,14 +12,22 @@ import {
   Wrench,
 } from "lucide-react";
 
+import { useDashboardSummary } from "#/features/dashboard/presentation/hooks/useDashboardSummary";
 import { NavListSection } from "../components/NavListSection";
 import styles from "../styles/AppShell.module.css";
 
 export const SideNavBar = () => {
+  const summary = useDashboardSummary();
+  const badgeCounts = {
+    pendingReview: summary.data?.pendingReview ?? 0,
+    openReinspections: summary.data?.openReinspections ?? 0,
+  };
+
   return (
     <nav className={styles.nav}>
       <NavListSection
         name={"Operacion"}
+        badgeCounts={badgeCounts}
         navRouteList={[
           {
             to: "/",
@@ -32,12 +40,14 @@ export const SideNavBar = () => {
             label: "Planes",
             Icon: ClipboardList,
             permission: "plans.view",
+            badge: "pendingReview",
           },
           {
             to: "/execution",
             label: "Ejecución",
             Icon: ListChecks,
             permission: "execution.view",
+            badge: "openReinspections",
           },
         ]}
       />

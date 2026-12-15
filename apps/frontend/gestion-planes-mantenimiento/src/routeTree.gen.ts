@@ -20,6 +20,8 @@ import { Route as AuthenticatedShiftsRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSystemsRouteImport } from './routes/_authenticated/systems'
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
 import { Route as AuthenticatedTechniciansRouteImport } from './routes/_authenticated/technicians'
+import { Route as AuthenticatedExecutionIndexRouteImport } from './routes/_authenticated/execution/index'
+import { Route as AuthenticatedExecutionReinspectionsRouteImport } from './routes/_authenticated/execution/reinspections'
 import { Route as AuthenticatedPlansIndexRouteImport } from './routes/_authenticated/plans/index'
 import { Route as AuthenticatedPlansPlanIdRouteImport } from './routes/_authenticated/plans/$planId'
 import { Route as AuthenticatedReportsIndexRouteImport } from './routes/_authenticated/reports/index'
@@ -86,6 +88,18 @@ const AuthenticatedTechniciansRoute =
     id: '/technicians',
     path: '/technicians',
     getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedExecutionIndexRoute =
+  AuthenticatedExecutionIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedExecutionRoute,
+  } as any)
+const AuthenticatedExecutionReinspectionsRoute =
+  AuthenticatedExecutionReinspectionsRouteImport.update({
+    id: '/reinspections',
+    path: '/reinspections',
+    getParentRoute: () => AuthenticatedExecutionRoute,
   } as any)
 const AuthenticatedPlansIndexRoute = AuthenticatedPlansIndexRouteImport.update({
   id: '/plans/',
@@ -156,7 +170,7 @@ const AuthenticatedSensorsReadingsRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/login': typeof LoginRoute
-  '/execution': typeof AuthenticatedExecutionRoute
+  '/execution': typeof AuthenticatedExecutionRouteWithChildren
   '/lines': typeof AuthenticatedLinesRoute
   '/operators': typeof AuthenticatedOperatorsRoute
   '/reports': typeof AuthenticatedReportsRouteWithChildren
@@ -164,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/systems': typeof AuthenticatedSystemsRoute
   '/tasks': typeof AuthenticatedTasksRoute
   '/technicians': typeof AuthenticatedTechniciansRoute
+  '/execution/reinspections': typeof AuthenticatedExecutionReinspectionsRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
   '/reports/criticality-reinspections': typeof AuthenticatedReportsCriticalityReinspectionsRoute
   '/reports/generated-plans': typeof AuthenticatedReportsGeneratedPlansRoute
@@ -172,13 +187,13 @@ export interface FileRoutesByFullPath {
   '/reports/plan-performance': typeof AuthenticatedReportsPlanPerformanceRoute
   '/reports/validated-plans': typeof AuthenticatedReportsValidatedPlansRoute
   '/sensors/readings': typeof AuthenticatedSensorsReadingsRoute
+  '/execution/': typeof AuthenticatedExecutionIndexRoute
   '/plans/': typeof AuthenticatedPlansIndexRoute
   '/reports/': typeof AuthenticatedReportsIndexRoute
   '/sensors/': typeof AuthenticatedSensorsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/execution': typeof AuthenticatedExecutionRoute
   '/lines': typeof AuthenticatedLinesRoute
   '/operators': typeof AuthenticatedOperatorsRoute
   '/shifts': typeof AuthenticatedShiftsRoute
@@ -186,6 +201,7 @@ export interface FileRoutesByTo {
   '/tasks': typeof AuthenticatedTasksRoute
   '/technicians': typeof AuthenticatedTechniciansRoute
   '/': typeof AuthenticatedIndexRoute
+  '/execution/reinspections': typeof AuthenticatedExecutionReinspectionsRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
   '/reports/criticality-reinspections': typeof AuthenticatedReportsCriticalityReinspectionsRoute
   '/reports/generated-plans': typeof AuthenticatedReportsGeneratedPlansRoute
@@ -194,6 +210,7 @@ export interface FileRoutesByTo {
   '/reports/plan-performance': typeof AuthenticatedReportsPlanPerformanceRoute
   '/reports/validated-plans': typeof AuthenticatedReportsValidatedPlansRoute
   '/sensors/readings': typeof AuthenticatedSensorsReadingsRoute
+  '/execution': typeof AuthenticatedExecutionIndexRoute
   '/plans': typeof AuthenticatedPlansIndexRoute
   '/reports': typeof AuthenticatedReportsIndexRoute
   '/sensors': typeof AuthenticatedSensorsIndexRoute
@@ -202,7 +219,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
-  '/_authenticated/execution': typeof AuthenticatedExecutionRoute
+  '/_authenticated/execution': typeof AuthenticatedExecutionRouteWithChildren
   '/_authenticated/lines': typeof AuthenticatedLinesRoute
   '/_authenticated/operators': typeof AuthenticatedOperatorsRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRouteWithChildren
@@ -211,6 +228,7 @@ export interface FileRoutesById {
   '/_authenticated/tasks': typeof AuthenticatedTasksRoute
   '/_authenticated/technicians': typeof AuthenticatedTechniciansRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/execution/reinspections': typeof AuthenticatedExecutionReinspectionsRoute
   '/_authenticated/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
   '/_authenticated/reports/criticality-reinspections': typeof AuthenticatedReportsCriticalityReinspectionsRoute
   '/_authenticated/reports/generated-plans': typeof AuthenticatedReportsGeneratedPlansRoute
@@ -219,6 +237,7 @@ export interface FileRoutesById {
   '/_authenticated/reports/plan-performance': typeof AuthenticatedReportsPlanPerformanceRoute
   '/_authenticated/reports/validated-plans': typeof AuthenticatedReportsValidatedPlansRoute
   '/_authenticated/sensors/readings': typeof AuthenticatedSensorsReadingsRoute
+  '/_authenticated/execution/': typeof AuthenticatedExecutionIndexRoute
   '/_authenticated/plans/': typeof AuthenticatedPlansIndexRoute
   '/_authenticated/reports/': typeof AuthenticatedReportsIndexRoute
   '/_authenticated/sensors/': typeof AuthenticatedSensorsIndexRoute
@@ -236,6 +255,7 @@ export interface FileRouteTypes {
     | '/systems'
     | '/tasks'
     | '/technicians'
+    | '/execution/reinspections'
     | '/plans/$planId'
     | '/reports/criticality-reinspections'
     | '/reports/generated-plans'
@@ -244,13 +264,13 @@ export interface FileRouteTypes {
     | '/reports/plan-performance'
     | '/reports/validated-plans'
     | '/sensors/readings'
+    | '/execution/'
     | '/plans/'
     | '/reports/'
     | '/sensors/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
-    | '/execution'
     | '/lines'
     | '/operators'
     | '/shifts'
@@ -258,6 +278,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/technicians'
     | '/'
+    | '/execution/reinspections'
     | '/plans/$planId'
     | '/reports/criticality-reinspections'
     | '/reports/generated-plans'
@@ -266,6 +287,7 @@ export interface FileRouteTypes {
     | '/reports/plan-performance'
     | '/reports/validated-plans'
     | '/sensors/readings'
+    | '/execution'
     | '/plans'
     | '/reports'
     | '/sensors'
@@ -282,6 +304,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks'
     | '/_authenticated/technicians'
     | '/_authenticated/'
+    | '/_authenticated/execution/reinspections'
     | '/_authenticated/plans/$planId'
     | '/_authenticated/reports/criticality-reinspections'
     | '/_authenticated/reports/generated-plans'
@@ -290,6 +313,7 @@ export interface FileRouteTypes {
     | '/_authenticated/reports/plan-performance'
     | '/_authenticated/reports/validated-plans'
     | '/_authenticated/sensors/readings'
+    | '/_authenticated/execution/'
     | '/_authenticated/plans/'
     | '/_authenticated/reports/'
     | '/_authenticated/sensors/'
@@ -379,6 +403,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTechniciansRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/execution/': {
+      id: '/_authenticated/execution/'
+      path: '/'
+      fullPath: '/execution/'
+      preLoaderRoute: typeof AuthenticatedExecutionIndexRouteImport
+      parentRoute: typeof AuthenticatedExecutionRoute
+    }
+    '/_authenticated/execution/reinspections': {
+      id: '/_authenticated/execution/reinspections'
+      path: '/reinspections'
+      fullPath: '/execution/reinspections'
+      preLoaderRoute: typeof AuthenticatedExecutionReinspectionsRouteImport
+      parentRoute: typeof AuthenticatedExecutionRoute
+    }
     '/_authenticated/plans/': {
       id: '/_authenticated/plans/'
       path: '/plans'
@@ -459,6 +497,23 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedExecutionRouteChildren {
+  AuthenticatedExecutionReinspectionsRoute: typeof AuthenticatedExecutionReinspectionsRoute
+  AuthenticatedExecutionIndexRoute: typeof AuthenticatedExecutionIndexRoute
+}
+
+const AuthenticatedExecutionRouteChildren: AuthenticatedExecutionRouteChildren =
+  {
+    AuthenticatedExecutionReinspectionsRoute:
+      AuthenticatedExecutionReinspectionsRoute,
+    AuthenticatedExecutionIndexRoute: AuthenticatedExecutionIndexRoute,
+  }
+
+const AuthenticatedExecutionRouteWithChildren =
+  AuthenticatedExecutionRoute._addFileChildren(
+    AuthenticatedExecutionRouteChildren,
+  )
+
 interface AuthenticatedReportsRouteChildren {
   AuthenticatedReportsCriticalityReinspectionsRoute: typeof AuthenticatedReportsCriticalityReinspectionsRoute
   AuthenticatedReportsGeneratedPlansRoute: typeof AuthenticatedReportsGeneratedPlansRoute
@@ -489,7 +544,7 @@ const AuthenticatedReportsRouteWithChildren =
   AuthenticatedReportsRoute._addFileChildren(AuthenticatedReportsRouteChildren)
 
 interface AuthenticatedRouteChildren {
-  AuthenticatedExecutionRoute: typeof AuthenticatedExecutionRoute
+  AuthenticatedExecutionRoute: typeof AuthenticatedExecutionRouteWithChildren
   AuthenticatedLinesRoute: typeof AuthenticatedLinesRoute
   AuthenticatedOperatorsRoute: typeof AuthenticatedOperatorsRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRouteWithChildren
@@ -505,7 +560,7 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedExecutionRoute: AuthenticatedExecutionRoute,
+  AuthenticatedExecutionRoute: AuthenticatedExecutionRouteWithChildren,
   AuthenticatedLinesRoute: AuthenticatedLinesRoute,
   AuthenticatedOperatorsRoute: AuthenticatedOperatorsRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRouteWithChildren,

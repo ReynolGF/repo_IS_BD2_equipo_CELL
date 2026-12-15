@@ -30,13 +30,13 @@ const statusMap: Record<PlanStatusAPI, PlanStatus> = {
   completed: "completado",
 };
 
-const resultMap: Record<PlanInterventionAPI["result"], InterventionResult> = {
+export const resultMap: Record<PlanInterventionAPI["result"], InterventionResult> = {
   fulfilled: "conforme",
   partial: "con-observaciones",
   unfulfilled: "no-ejecutada",
 };
 
-function makeCode(idPlan: number, creationDate: string): string {
+export function makeCode(idPlan: number, creationDate: string): string {
   const year = new Date(creationDate).getFullYear();
   if (!Number.isFinite(year)) return `PM-${idPlan}`;
   return `PM-${year}-${String(idPlan).padStart(3, "0")}`;

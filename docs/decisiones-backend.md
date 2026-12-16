@@ -76,3 +76,17 @@ visibilidad por rol (técnico: líneas autorizadas; operario: líneas asignadas;
 todas), correlación de Pearson entre criticidad y cumplimiento por intervención, ranking de 10 tareas
 por línea, promedio del turno agrupado e incluyendo al propio operario, ejecución = intervención
 registrada en planes finales, PDF con `reportlab`.
+
+
+## Fase 8 (cierre)
+
+Decisiones tomadas al implementarla (propuestas, pendientes de confirmar):
+
+| Tema | Decisión | Estado |
+|---|---|---|
+| Patrón Observer | `EventBus` síncrono en `app/core/events.py`; `plan_states.transition` publica `PlanStatusChanged` y el observador por defecto lo registra en el log. Un observador que falla no interrumpe la operación | Propuesta |
+| `SECRET_KEY` | Con `APP_ENV` distinto de `development` o `test`, la API no arranca con la clave por defecto ni con menos de 32 caracteres | Propuesta |
+| Datos de demostración | Script idempotente `seed_demo`; contraseña común configurable; solo para demostraciones | Propuesta |
+| Lecturas simuladas | Paseo aleatorio dentro de los rangos válidos, marcas alineadas al intervalo (repetir no duplica) | Propuesta |
+| Prueba de carga | Script con biblioteca estándar (sin dependencias nuevas) contra `GET /equipment/{id}/status` | Propuesta |
+| Versión | 1.0.0 | – |

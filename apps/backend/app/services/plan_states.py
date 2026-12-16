@@ -12,6 +12,7 @@ Esta es la única tabla de transiciones permitidas; todos los servicios cambian 
 través de ``transition``.
 """
 
+from app.core.events import PlanStatusChanged, plan_status_events
 from app.core.exceptions import ConflictError
 from app.db.enums import PlanStatus
 from app.models.plans import Plan
@@ -43,4 +44,8 @@ def transition(plan: Plan, new: PlanStatus) -> None:
         raise ConflictError(
             f"El plan está en estado «{plan.status.value}» y no puede pasar a «{new.value}»"
         )
+    old = plan.status
     plan.status = new
+    plan_status_events.publish(
+        PlanStatusChanged(id_plan=plan.id_plan, old_status=old, new_status=new)
+    )

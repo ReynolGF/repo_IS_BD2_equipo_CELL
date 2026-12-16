@@ -1,3 +1,7 @@
+/**
+ * Implementación de `ExecutionRepository` contra los endpoints existentes de planes, asignaciones, intervenciones y reinspecciones (el backend no tiene `/execution/*`).
+ */
+
 import type { z } from "zod";
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
@@ -291,10 +295,9 @@ export class ExecutionService
     scope: ExecutionScope,
     filters: CompatReinspectionFilters,
   ): Promise<ExecutionReinspection[]> {
-    if (filters.status === "cerrada") return [];
     const params: Record<string, string | undefined> = {};
     if (filters.status === "pendiente") params.status = "pending";
-    if (filters.status === "atendida") params.status = "attended";
+    else if (filters.status === "atendida") params.status = "attended";
     if (filters.planId) params.id_plan = filters.planId;
 
     const [items, references] = await Promise.all([

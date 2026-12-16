@@ -129,7 +129,7 @@ describe("useAuthorization", () => {
     expect(result.current.user?.name).toBe("Tecnico Campo");
     expect(result.current.role).toBe("technician");
     expect(result.current.hasPermission("plans.generate")).toBe(true);
-    expect(result.current.hasPermission("reports.view")).toBe(false);
+    expect(result.current.hasPermission("reports.view")).toBe(true);
     expect(result.current.hasPermission("plans.review", "boss")).toBe(true);
     expect(result.current.can(canManageSensors)).toBe(true);
     expect(result.current.can(isAdmin)).toBe(false);

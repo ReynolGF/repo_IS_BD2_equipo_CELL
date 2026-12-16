@@ -1,11 +1,21 @@
+/**
+ * Esquemas Zod de las respuestas de autenticación y autorizaciones por línea (`/auth/login`, `/auth/me`, `/technicians/me/authorizations`, `/operators/me/lines`, `/lines`).
+ */
+
 import { z } from "zod";
 
+/**
+ * Respuesta de `POST /auth/login`: `access_token`, `token_type` y `expires_in` (segundos).
+ */
 export const loginResponseSchema = z.object({
   access_token: z.string().min(1),
   token_type: z.string().min(1),
   expires_in: z.number().int().positive(),
 });
 
+/**
+ * Esquema Zod de validación para los esquemas de la API de autenticación (`userApiSchema`).
+ */
 export const userApiSchema = z.object({
   id_user: z.number().int(),
   name: z.string(),
@@ -30,6 +40,9 @@ const lineIdItemSchema = z.object({
   id_line: z.number().int(),
 });
 
+/**
+ * Esquema Zod de validación para los esquemas de la API de autenticación (`lineIdListSchema`).
+ */
 export const lineIdListSchema = z.array(lineIdItemSchema);
 
 const authorizationItemSchema = z.object({
@@ -38,8 +51,14 @@ const authorizationItemSchema = z.object({
   can_validate: z.boolean(),
 });
 
+/**
+ * Esquema Zod de validación para los esquemas de la API de autenticación (`authorizationListSchema`).
+ */
 export const authorizationListSchema = z.array(authorizationItemSchema);
 
+/**
+ * Esquema Zod de validación para los esquemas de la API de autenticación (`lineIdPageSchema`).
+ */
 export const lineIdPageSchema = z.object({
   items: z.array(lineIdItemSchema),
   total: z.number().int(),

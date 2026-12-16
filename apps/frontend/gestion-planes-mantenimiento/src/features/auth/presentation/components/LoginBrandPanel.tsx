@@ -1,3 +1,7 @@
+/**
+ * Panel izquierdo de marca de la pantalla de inicio de sesión con mensajes y métricas estáticas de demostración.
+ */
+
 import { ClipboardCheck, Sparkles, Zap } from "lucide-react";
 import { BrandMark } from "#/shared/components/BrandMark";
 import styles from "../styles/auth.module.css";

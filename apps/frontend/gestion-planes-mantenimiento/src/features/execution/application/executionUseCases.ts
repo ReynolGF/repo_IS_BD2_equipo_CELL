@@ -1,3 +1,7 @@
+/**
+ * Casos de uso de ejecución: listado de planes, resumen del operario, cierre de plan, registro de intervenciones, reinspecciones y técnicos de apoyo. Aplica comprobaciones de rol previas y valida con Zod.
+ */
+
 import {
   canCompleteExecutionPlan,
   canResolveReinspection,
@@ -28,6 +32,21 @@ import {
   type ResolveReinspectionDto,
 } from "./schemas/execution.schemas";
 
+/**
+ * Crea los casos de uso de ejecución.
+ *
+ * @param repository - `ExecutionRepository`.
+ * @returns Objeto con:
+ * - `listExecutionPlans(scope)` y `listPlanInterventions(scope, planId)`: delegación directa.
+ * - `getOperatorOverview()`: combina `getOperatorPlans()` y `getOperatorLines()`.
+ * - `completeExecutionPlan(user, planId)`: exige `canCompleteExecutionPlan(user)` o lanza `AppError` `PLAN_COMPLETE_FORBIDDEN`.
+ * - `recordIntervention(user, request)`: exige rol operario (`EXECUTION_RECORD_FORBIDDEN`) y valida con `recordInterventionSchema`.
+ * - `requestInterventionReinspection(user, request)`: exige rol operario (`REINSPECTION_FORBIDDEN`) y valida con `requestInterventionReinspectionSchema`.
+ * - `resolveReinspection(user, request)`: exige `canResolveReinspection(user)` (técnico) y valida con `resolveReinspectionSchema`.
+ * - `listCompatReinspections`, `getCompatReinspection`, `getSupportTechnicians`: delegación directa.
+ *
+ * Las autorizaciones finas (plan asignado, línea, propiedad de la intervención) las valida el backend.
+ */
 export function createExecutionUseCases(repository: ExecutionRepository) {
   return {
     listExecutionPlans: (scope: ExecutionScope): Promise<ExecutionPlan[]> =>

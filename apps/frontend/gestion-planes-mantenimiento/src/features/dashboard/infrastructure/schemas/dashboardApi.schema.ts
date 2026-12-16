@@ -1,3 +1,7 @@
+/**
+ * Esquemas Zod de las respuestas que consume `DashboardService`: planes, líneas con equipos, planes del operario, intervenciones y páginas reducidas.
+ */
+
 import { z } from "zod";
 import {
   criticalitySchema,
@@ -5,6 +9,9 @@ import {
   planStatusSchema,
 } from "#/shared/validations/api.schemas";
 
+/**
+ * Esquema Zod de un plan del listado (`GET /plans` y `/operators/me/plans`).
+ */
 export const dashboardPlanSchema = z.object({
   id_plan: z.number().int(),
   creation_date: z.string(),
@@ -22,8 +29,14 @@ export const dashboardPlanSchema = z.object({
   id_origin_revision: z.number().int().nullable(),
 });
 
+/**
+ * Plan tal como lo devuelve la API para el panel.
+ */
 export type DashboardPlanAPI = z.infer<typeof dashboardPlanSchema>;
 
+/**
+ * Página de planes (`GET /plans?limit=200`).
+ */
 export const dashboardPlanPageSchema = pageSchema(dashboardPlanSchema);
 
 const dashboardEquipmentSchema = z.object({
@@ -46,10 +59,19 @@ const dashboardLineSchema = z.object({
   equipment: z.array(dashboardEquipmentSchema),
 });
 
+/**
+ * Línea con sus equipos tal como la devuelve `GET /lines`.
+ */
 export type DashboardLineAPI = z.infer<typeof dashboardLineSchema>;
 
+/**
+ * Página de líneas con equipos.
+ */
 export const dashboardLinePageSchema = pageSchema(dashboardLineSchema);
 
+/**
+ * Agrupación de planes asignados por línea que devuelve `GET /operators/me/plans`.
+ */
 export const operatorLinePlansSchema = z.array(
   z.object({
     line: z.object({ id_line: z.number().int() }),
@@ -57,6 +79,9 @@ export const operatorLinePlansSchema = z.array(
   }),
 );
 
+/**
+ * Tipo inferido de `operatorLinePlansSchema`.
+ */
 export type OperatorLinePlansAPI = z.infer<typeof operatorLinePlansSchema>;
 
 const dashboardInterventionSchema = z.object({
@@ -71,14 +96,23 @@ const dashboardInterventionSchema = z.object({
   operator_name: z.string(),
 });
 
+/**
+ * Intervención tal como la devuelve `GET /plans/{id}/interventions`.
+ */
 export type DashboardInterventionAPI = z.infer<
   typeof dashboardInterventionSchema
 >;
 
+/**
+ * Lista de intervenciones de un plan.
+ */
 export const dashboardInterventionListSchema = z.array(
   dashboardInterventionSchema,
 );
 
+/**
+ * Página genérica usada solo para leer `total` (reinspecciones pendientes y tareas por línea).
+ */
 export const totalPageSchema = z.object({
   items: z.array(z.unknown()),
   total: z.number().int().nonnegative(),
@@ -86,6 +120,9 @@ export const totalPageSchema = z.object({
   offset: z.number().int(),
 });
 
+/**
+ * Lista mínima de autorizaciones (`id_line`) del técnico.
+ */
 export const authorizationListSchema = z.array(
   z.object({ id_line: z.number().int() }),
 );

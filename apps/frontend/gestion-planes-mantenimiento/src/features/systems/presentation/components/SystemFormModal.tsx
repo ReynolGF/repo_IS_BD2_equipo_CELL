@@ -1,3 +1,7 @@
+/**
+ * Modal de alta/edición de equipo con nombre, descripción y selección de línea; valida con `systemFormSchema`.
+ */
+
 import { Loader2, Save } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -19,6 +23,12 @@ interface SystemFormModalProps {
   onClose: () => void;
 }
 
+/**
+ * Formulario modal de equipo.
+ *
+ * @param props - `open`, `system` (null para crear) y `onClose`.
+ * Al crear preselecciona la primera línea disponible si no hay líneas; al editar advierte que el equipo quedará asociado solo a la línea elegida.
+ */
 export function SystemFormModal({ open, system, onClose }: SystemFormModalProps) {
   if (!open) return null;
   return <SystemFormContent system={system} onClose={onClose} />;

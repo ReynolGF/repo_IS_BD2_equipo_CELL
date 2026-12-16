@@ -1,3 +1,7 @@
+/**
+ * Modal para capturar los parámetros de generación de un plan (línea autorizada, criticidad, total de tareas, cobertura y proporción por tipo) y enviarlos a `POST /plans/generate`.
+ */
+
 import { Loader2, Sparkles, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -40,6 +44,13 @@ function defaultCoverage(equipmentCount: number | undefined): number {
   return Math.max(1, Math.min(5, equipmentCount || 1));
 }
 
+/**
+ * Generación automática de plan.
+ *
+ * @param props - `open`, `onClose` y `onCreated(plan)` (navega al detalle).
+ *
+ * Filtra líneas por `user.generateLineIds ?? user.lineIds`; valida con `generatePlanSchema` (suma redondeada 99-101, cobertura ≤ total); por defecto 5 tareas, 50/30/20 y cobertura 1-5 según equipos de la línea. No expone `taskIds`, `originRevisionId` ni `strategy` aunque el contrato los soporte.
+ */
 export function GeneratePlanModal({
   open,
   onClose,
@@ -70,7 +81,8 @@ function GeneratePlanContent({
   const [coverage, setCoverage] = useState<number | null>(null);
   const [criticality, setCriticality] = useState<Criticality>("medium");
 
-  const allowedLineIds = user?.generateLineIds ?? user?.lineIds ?? [];
+  // Alineado con el backend: solo se ofrecen líneas con autorización `can_generate`.
+  const allowedLineIds = user?.generateLineIds ?? [];
   const lines = (linesQuery.data ?? []).filter(
     (line) => !user || allowedLineIds.includes(line.id),
   );
@@ -110,7 +122,7 @@ function GeneratePlanContent({
       pushToast({
         tone: "success",
         title: "Plan generado",
-        description: `${plan.code} quedó en revisión con ${plan.tasks.length} tareas propuestas.`,
+        description: `${plan.code} quedó en borrador con ${plan.tasks.length} tareas propuestas, pendiente de validación técnica.`,
       });
       onClose();
       onCreated?.(plan);
@@ -130,7 +142,7 @@ function GeneratePlanContent({
       open
       onClose={onClose}
       title="Generar plan automático"
-      description="Define los criterios de generación. La propuesta definitiva la produce el servicio de negocio."
+      description="Define los criterios de generación. El plan se crea en estado borrador (generated) y queda pendiente de validación técnica."
       wide
       footer={
         <>
@@ -153,7 +165,7 @@ function GeneratePlanContent({
               )
             }
           >
-            {mutation.isPending ? "Generando…" : "Generar y enviar a revisión"}
+            {mutation.isPending ? "Generando…" : "Generar plan"}
           </Button>
         </>
       }

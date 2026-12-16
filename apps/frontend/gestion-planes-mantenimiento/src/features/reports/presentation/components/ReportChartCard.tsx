@@ -1,3 +1,7 @@
+/**
+ * Tarjeta reutilizable para envolver un gráfico de reporte con título, subtítulo y acción.
+ */
+
 import type { ReactNode } from "react";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
@@ -9,6 +13,11 @@ interface ReportChartCardProps {
   children: ReactNode;
 }
 
+/**
+ * Contenedor de gráfico.
+ *
+ * @param props - `title`, `subtitle?`, `action?` y `children`.
+ */
 export function ReportChartCard({
   title,
   subtitle,

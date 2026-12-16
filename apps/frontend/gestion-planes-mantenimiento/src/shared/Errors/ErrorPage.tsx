@@ -1,3 +1,7 @@
+/**
+ * Componente de error de TanStack Router (`errorComponent`): muestra una página controlada sin detalles internos y con una referencia de soporte generada al montar.
+ */
+
 import { Link } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { Home, RefreshCw, ShieldAlert } from "lucide-react";

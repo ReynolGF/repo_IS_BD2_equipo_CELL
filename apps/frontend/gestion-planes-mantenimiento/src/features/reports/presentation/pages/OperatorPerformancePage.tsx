@@ -1,3 +1,7 @@
+/**
+ * Página `/reports/operator-performance`: resumen global, gráficos de cumplimiento por criticidad y tabla detallada por plan, operario y criticidad.
+ */
+
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
@@ -14,6 +18,11 @@ import { useReportPage } from "../hooks/useReportPage";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
 
+/**
+ * Reporte 04 (desempeño de operarios).
+ *
+ * Usa `useReportPage` con la estrategia `operator-performance` (una petición PDF por plan presente en las filas).
+ */
 export function OperatorPerformancePage() {
   const {
     filters,

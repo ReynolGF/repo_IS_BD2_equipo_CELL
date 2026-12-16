@@ -1,3 +1,7 @@
+/**
+ * Barras verticales (eje 0-100 %) con la tasa de cumplimiento de cada operario para una criticidad.
+ */
+
 import { CRITICALITY_LABELS } from "#/shared/types/domain";
 import type { Criticality } from "#/shared/types/domain";
 import { CRITICALITY_COLORS } from "./chartTheme";

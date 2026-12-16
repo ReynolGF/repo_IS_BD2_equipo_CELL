@@ -1,3 +1,7 @@
+/**
+ * Tarjeta resumida de un plan para el tablero, con código, estado, línea, creador, fecha, avance, parámetros y operarios asignados; enlaza al detalle.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronRight, ListChecks, UserRound } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -18,6 +22,12 @@ const STATUS_ACCENT: Record<Plan["status"], string> = {
   completado: "var(--success)",
 };
 
+/**
+ * Tarjeta de plan.
+ *
+ * @param props - `plan`.
+ * Muestra hasta tres avatares de operarios y el código derivado `PM-AAAA-NNN`.
+ */
 export function PlanCard({ plan }: { plan: Plan }) {
   return (
     <Link

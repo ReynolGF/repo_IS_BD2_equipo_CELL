@@ -1,3 +1,7 @@
+/**
+ * Puerto de dominio con todas las operaciones de ejecución e inspecciones.
+ */
+
 import type { Role } from "#/shared/domain/auth/Role";
 import type { InterventionResult } from "#/shared/types/domain";
 import type {
@@ -11,6 +15,9 @@ import type {
   SupportTechnician,
 } from "../entities/executionPlan";
 
+/**
+ * Alcance de ejecución derivado de la sesión: rol, operario, líneas y nombre visible.
+ */
 export interface ExecutionScope {
   role: Role;
   operatorId?: string;
@@ -18,6 +25,9 @@ export interface ExecutionScope {
   userName?: string;
 }
 
+/**
+ * Comando para registrar una intervención.
+ */
 export interface RecordInterventionCommand {
   planId: string;
   taskId: string;
@@ -25,17 +35,26 @@ export interface RecordInterventionCommand {
   notes: string;
 }
 
+/**
+ * Comando para solicitar una reinspección.
+ */
 export interface RequestInterventionReinspectionCommand {
   interventionId: string;
   reason: string;
   supportTechnicianId?: string;
 }
 
+/**
+ * Comando para resolver una reinspección.
+ */
 export interface ResolveReinspectionCommand {
   reinspectionId: string;
   manualResult: CompatManualResult;
 }
 
+/**
+ * Contrato del repositorio de ejecución (listado, cierre, intervenciones, reinspecciones, planes/líneas del operario y técnicos de apoyo).
+ */
 export interface ExecutionRepository {
   list(scope: ExecutionScope): Promise<ExecutionPlan[]>;
   completePlan(planId: string): Promise<ExecutionPlan>;

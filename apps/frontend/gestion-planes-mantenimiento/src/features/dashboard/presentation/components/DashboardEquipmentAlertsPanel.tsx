@@ -1,3 +1,7 @@
+/**
+ * Panel de equipos en riesgo o detenidos con enlace a sistemas y apertura del detalle del equipo.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { EquipmentStatusBadge } from "#/shared/components/DomainBadge";
@@ -11,6 +15,12 @@ interface DashboardEquipmentAlertsPanelProps {
   onSelectEquipment: (equipmentId: string) => void;
 }
 
+/**
+ * Lista interactiva de alertas de equipos.
+ *
+ * @param props - `alerts` y `onSelectEquipment(id)`.
+ * @returns Filas accesibles (clic/Enter/Espacio) con estado y antigüedad; mensaje vacío si todos están operativos.
+ */
 export function DashboardEquipmentAlertsPanel({
   alerts,
   onSelectEquipment,

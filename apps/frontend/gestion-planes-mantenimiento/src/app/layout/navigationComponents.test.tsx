@@ -144,7 +144,9 @@ describe("CommandPalette", () => {
     expect(
       await screen.findByRole("button", { name: /Ejecución/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Reportes/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Reportes/ }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Planes/ })).not.toBeInTheDocument();
   });
 });
@@ -204,6 +206,6 @@ describe("SideNavBar", () => {
     expect(screen.getByRole("link", { name: /Planes/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Tareas/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Técnicos/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Reportes/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Reportes/ })).toBeInTheDocument();
   });
 });

@@ -1,3 +1,7 @@
+/**
+ * Barra de navegación lateral que renderiza `NAV_SECTIONS` y alimenta los badges con el resumen del panel.
+ */
+
 import {
   useDashboardSummary,
 } from "#/features/dashboard/presentation/hooks/useDashboardSummary";
@@ -5,6 +9,11 @@ import styles from "./AppShell.module.css";
 import { NavListSection } from "./NavListSection";
 import { NAV_SECTIONS } from "./navigation";
 
+/**
+ * Navegación principal de la aplicación.
+ *
+ * @returns Un `<nav>` con las secciones de `NAV_SECTIONS`. Consulta `useDashboardSummary` para obtener `pendingReview` y `openReinspections` como contadores.
+ */
 export function SideNavBar() {
   const summary = useDashboardSummary();
   const badgeCounts = {

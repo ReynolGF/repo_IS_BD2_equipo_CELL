@@ -1,13 +1,23 @@
+/**
+ * Reducer puro de la página de ejecución: mantiene la tarea seleccionada y la reinspección en proceso de resolución.
+ */
+
 import type {
   ExecutionPlan,
   ExecutionReinspection,
 } from "../../domain/entities/executionPlan";
 
+/**
+ * Reinspección en resolución junto con el plan al que pertenece.
+ */
 export interface ExecutionResolving {
   plan: ExecutionPlan;
   reinspection: ExecutionReinspection;
 }
 
+/**
+ * Estado local de la página de ejecución (`selectedTaskId`, `resolving`).
+ */
 export interface ExecutionState {
   selectedTaskId: string;
   resolving: ExecutionResolving | null;
@@ -29,6 +39,11 @@ export type ExecutionAction =
     }
   | { type: "resolving/cleared" };
 
+/**
+ * Crea el estado inicial de ejecución (`selectedTaskId: ""`, `resolving: null`).
+ *
+ * @returns Objeto `ExecutionState` inicial.
+ */
 export function createInitialExecutionState(): ExecutionState {
   return { selectedTaskId: "", resolving: null };
 }

@@ -1,3 +1,7 @@
+/**
+ * Constantes y funciones de presentación para la página de sensores: iconos, colores, etiquetas de rango, estados, promedio, estado agregado y datos para la gráfica histórica.
+ */
+
 import { Activity, Gauge, Thermometer } from "lucide-react";
 import type { SensorMetric } from "#/shared/types/domain";
 import { formatDate } from "#/shared/utils/formatDate";
@@ -11,12 +15,18 @@ import type {
 } from "../../domain/entities/sensorSeries";
 import type { SensorReadingStatus } from "../../domain/entities/sensorMetrics";
 
+/**
+ * Lista ordenada de métricas de sensores mostradas en la UI.
+ */
 export const SENSOR_METRICS: SensorMetric[] = [
   "temperature",
   "vibration",
   "pressure",
 ];
 
+/**
+ * Search params de la página de sensores (`system`, `line`, `range`, `metric`).
+ */
 export interface SensorsSearch {
   system: string;
   line: string;
@@ -24,18 +34,27 @@ export interface SensorsSearch {
   metric: SensorMetric;
 }
 
+/**
+ * Icono Lucide asociado a cada métrica.
+ */
 export const METRIC_ICONS: Record<SensorMetric, typeof Thermometer> = {
   temperature: Thermometer,
   vibration: Activity,
   pressure: Gauge,
 };
 
+/**
+ * Color CSS asociado a cada métrica.
+ */
 export const METRIC_COLORS: Record<SensorMetric, string> = {
   temperature: "var(--danger)",
   vibration: "var(--primary)",
   pressure: "var(--accent)",
 };
 
+/**
+ * Etiquetas en español de las ventanas históricas.
+ */
 export const RANGE_LABELS: Record<SensorRange, string> = {
   "1h": "Última hora",
   "6h": "Últimas 6 horas",
@@ -44,8 +63,14 @@ export const RANGE_LABELS: Record<SensorRange, string> = {
   "30d": "Últimos 30 días",
 };
 
+/**
+ * Ventanas históricas disponibles en orden.
+ */
 export const RANGE_OPTIONS: SensorRange[] = ["1h", "6h", "24h", "7d", "30d"];
 
+/**
+ * Etiqueta y tono de badge por estado de lectura (`normal`, `warning`, `critical`).
+ */
 export const STATUS_META: Record<
   SensorReadingStatus,
   { label: string; tone: BadgeTone }
@@ -55,6 +80,9 @@ export const STATUS_META: Record<
   critical: { label: "Sobre umbral", tone: "danger" },
 };
 
+/**
+ * Formateador `Intl.DateTimeFormat` de hora con segundos para el eje de las gráficas en vivo.
+ */
 export const liveClockFormatter = new Intl.DateTimeFormat("es-CO", {
   hour: "2-digit",
   minute: "2-digit",
@@ -62,12 +90,24 @@ export const liveClockFormatter = new Intl.DateTimeFormat("es-CO", {
   hour12: false,
 });
 
+/**
+ * Calcula el promedio de una lista de números.
+ *
+ * @param values - Valores numéricos.
+ * @returns Promedio o `0` si la lista está vacía.
+ */
 export function average(values: number[]): number {
   return values.length > 0
     ? values.reduce((sum, value) => sum + value, 0) / values.length
     : 0;
 }
 
+/**
+ * Calcula el estado agregado de un sistema en vivo: `critical` si alguna métrica es crítica, `warning` si alguna lo es, `normal` en caso contrario.
+ *
+ * @param system - Sistema con lecturas en vivo.
+ * @returns Estado agregado.
+ */
 export function aggregateStatus(system: LiveSensorSystem): SensorReadingStatus {
   const statuses = Object.values(system.metrics)
     .filter((reading): reading is LiveSensorReading => Boolean(reading))
@@ -77,6 +117,9 @@ export function aggregateStatus(system: LiveSensorSystem): SensorReadingStatus {
   return "normal";
 }
 
+/**
+ * Punto etiqueta/valor usado por los gráficos SVG.
+ */
 export interface ChartPoint {
   label: string;
   value: number;

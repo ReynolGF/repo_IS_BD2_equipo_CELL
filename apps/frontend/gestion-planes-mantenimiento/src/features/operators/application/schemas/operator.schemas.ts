@@ -1,3 +1,7 @@
+/**
+ * Esquemas Zod de creación y edición de operarios (datos de usuario, edad, turno, líneas y estado activo).
+ */
+
 import { z } from "zod";
 import {
   emailSchema,
@@ -22,6 +26,9 @@ const lineIdsSchema = z.array(
   positiveIntString("La línea seleccionada no es válida."),
 );
 
+/**
+ * Esquema Zod de validación para los esquemas de operario (`createOperatorSchema`).
+ */
 export const createOperatorSchema = z
   .object({
     name: operatorNameSchema,
@@ -33,6 +40,9 @@ export const createOperatorSchema = z
   })
   .strict();
 
+/**
+ * Esquema Zod de validación para los esquemas de operario (`updateOperatorSchema`).
+ */
 export const updateOperatorSchema = z
   .object({
     id: positiveIntString("El identificador del operario no es válido."),
@@ -60,5 +70,11 @@ export const updateOperatorSchema = z
     },
   );
 
+/**
+ * Datos validados para crear un operario.
+ */
 export type CreateOperatorDto = z.infer<typeof createOperatorSchema>;
+/**
+ * Datos validados para actualizar un operario (incluye `isActive` y `lineIds`).
+ */
 export type UpdateOperatorDto = z.infer<typeof updateOperatorSchema>;

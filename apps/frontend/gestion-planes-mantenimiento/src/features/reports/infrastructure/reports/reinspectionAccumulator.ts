@@ -1,3 +1,7 @@
+/**
+ * Acumulador de intervenciones por línea para el reporte de criticidad, cumplimiento y reinspecciones: totales por criticidad y tipo, tareas, operarios y sumas para la correlación de Pearson.
+ */
+
 import type { Criticality, TaskType } from "#/shared/types/domain";
 import type {
   LineReinspectionBullet,
@@ -37,6 +41,9 @@ interface OperatorAccumulation {
   fulfilled: number;
 }
 
+/**
+ * Estructura mutable de acumulación por línea (contadores por criticidad/tipo, tareas, operarios y sumas de Pearson).
+ */
 export interface LineAccumulator {
   criticality: Record<Criticality, { total: number; completed: number }>;
   types: Record<TaskType, { total: number; completed: number }>;
@@ -50,6 +57,11 @@ export interface LineAccumulator {
   sumXY: number;
 }
 
+/**
+ * Crea un acumulador de línea vacío.
+ *
+ * @returns `LineAccumulator` inicializado a ceros y mapas vacíos.
+ */
 export function createLineAccumulator(): LineAccumulator {
   return {
     criticality: {
@@ -125,6 +137,9 @@ export function accumulateIntervention(
   acc.operators.set(operatorId, operatorItem);
 }
 
+/**
+ * Contexto para construir la sección de una línea (nombre, reinspecciones por operario, turnos y conteo de operarios por turno).
+ */
 export interface LineSectionContext {
   lineName: string;
   reinspectionCountByLineOperator: Map<string, number>;

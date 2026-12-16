@@ -1,3 +1,7 @@
+/**
+ * Modelo de dominio de un turno agregado a partir del atributo `shift` de los operarios (no existe entidad Turno en el backend).
+ */
+
 interface ShiftOperator {
   id: string;
   name: string;
@@ -5,6 +9,9 @@ interface ShiftOperator {
   compliance: number;
 }
 
+/**
+ * Turno (`morning`, `afternoon`, `night`) con sus operarios, líneas, planes activos, cumplimiento promedio y reinspecciones.
+ */
 export interface Shift {
   id: string;
   name: string;

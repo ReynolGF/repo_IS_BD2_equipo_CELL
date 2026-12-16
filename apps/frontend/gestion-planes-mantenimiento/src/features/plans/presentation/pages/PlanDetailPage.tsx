@@ -1,3 +1,7 @@
+/**
+ * Página `/plans/$planId`: carga el plan y muestra tareas, parámetros, revisiones, asignaciones y acciones de validar, revisar y asignar según estado y permisos.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, MessageSquareText, ShieldCheck, UserCheck } from "lucide-react";
 import { useState } from "react";
@@ -24,6 +28,13 @@ import { usePlan } from "../hooks/planHooks";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/planes.module.css";
 
+/**
+ * Detalle de un plan.
+ *
+ * @param props - `planId`.
+ *
+ * Usa `usePlan`; calcula `canValidatePlan`, `canReviewPlanAction` y `canAssignPlan` con `canPlanAction`/`canReviewPlan`. `canViewAssignments` se basa en los permisos `plans.assign` o `plans.review` (admin/jefe). Abre `TaskDetailModal`, `ValidatePlanModal`, `ReviewPlanModal` y `AssignPlanModal`. Si la consulta falla muestra `ErrorState`.
+ */
 export function PlanDetailPage({ planId }: { planId: string }) {
   const planQuery = usePlan(planId);
   const { user, hasPermission } = useAuthorization();
@@ -139,9 +150,10 @@ export function PlanDetailPage({ planId }: { planId: string }) {
       </div>
 
       <Note>
-        La edición posterior, las transiciones definitivas y la posibilidad de
-        aprobar por técnico o jefe de planta siguen pendientes de confirmación.
-        Esta vista sólo refleja el estado devuelto por el servicio demostrativo.
+        Transiciones del backend: un técnico con autorización valida el plan
+        (borrador → pendiente de revisión), el jefe de planta lo aprueba o pide
+        un plan nuevo y el administrador lo asigna a operarios de la línea. Las
+        tareas de un plan quedan fijas al generarlo.
       </Note>
 
       <TaskDetailModal

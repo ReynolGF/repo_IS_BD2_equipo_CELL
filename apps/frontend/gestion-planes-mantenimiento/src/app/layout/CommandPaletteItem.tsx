@@ -1,3 +1,7 @@
+/**
+ * Elemento individual de la paleta de comandos. Oculta la opción si el usuario no tiene el permiso de UI requerido por la ruta.
+ */
+
 import { useNavigate } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
@@ -10,6 +14,13 @@ interface CommandPaletteItemProps {
   onSelect: () => void;
 }
 
+/**
+ * Botón de resultado de la paleta de comandos.
+ *
+ * @param props - `route` (ruta de navegación), `section` (nombre de la sección) y `onSelect` (callback para cerrar la paleta).
+ * @returns El elemento de lista o `null` si el rol no tiene el permiso `route.permission`.
+ * Utiliza `useAuthorization` y `useNavigate` de TanStack Router.
+ */
 export function CommandPaletteItem({
   route,
   section,

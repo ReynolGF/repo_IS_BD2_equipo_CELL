@@ -405,7 +405,14 @@ describe("planWorkflow", () => {
       "approve",
       "reject",
       "assign",
+      "assign",
+      "assign",
     ]);
+    expect(
+      PLAN_TRANSITIONS.filter((item) => item.action === "assign").map(
+        (item) => item.from,
+      ),
+    ).toEqual(["aprobado", "asignado", "en-ejecucion"]);
   });
 
   it("valida solo desde borrador, con permiso y autorización de línea", () => {
@@ -457,7 +464,7 @@ describe("planWorkflow", () => {
     ).toBe(false);
   });
 
-  it("usa lineIds cuando validateLineIds no está definido", () => {
+  it("no asume autorización de validación si validateLineIds no está definido", () => {
     const technician = userForRole("technician", {
       lineIds: ["3"],
     });
@@ -468,7 +475,7 @@ describe("planWorkflow", () => {
         { status: "borrador", lineId: "3" },
         ctx(technician, ["plans.validate"]),
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("aprobar y rechazar requieren estado pendiente-revision y permiso de revisión", () => {
@@ -484,13 +491,22 @@ describe("planWorkflow", () => {
     expect(canReviewPlan({ status: "aprobado", lineId: "1" }, ctx(boss, ["plans.review"]))).toBe(false);
   });
 
-  it("asignar requiere estado aprobado y permiso de asignación", () => {
+  it("asignar requiere permiso y un plan aprobado o en ejecución (incluido el estado visual asignado)", () => {
     const admin = userForRole("admin");
     const approved = { status: "aprobado" as const, lineId: "1" };
     expect(canPlanAction("assign", approved, ctx(admin, ["plans.assign"]))).toBe(true);
     expect(canPlanAction("assign", approved, ctx(admin, []))).toBe(false);
     expect(
       canPlanAction("assign", { status: "asignado", lineId: "1" }, ctx(admin, ["plans.assign"])),
+    ).toBe(true);
+    expect(
+      canPlanAction("assign", { status: "en-ejecucion", lineId: "1" }, ctx(admin, ["plans.assign"])),
+    ).toBe(true);
+    expect(
+      canPlanAction("assign", { status: "borrador", lineId: "1" }, ctx(admin, ["plans.assign"])),
+    ).toBe(false);
+    expect(
+      canPlanAction("assign", { status: "completado", lineId: "1" }, ctx(admin, ["plans.assign"])),
     ).toBe(false);
   });
 });

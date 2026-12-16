@@ -1,3 +1,7 @@
+/**
+ * Sección de navegación lateral que filtra sus rutas según los permisos del usuario y muestra contadores de pendientes cuando corresponde.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
@@ -10,6 +14,12 @@ interface NavListSectionProps {
   badgeCounts?: Partial<Record<NavBadge, number>>;
 }
 
+/**
+ * Lista filtrada de enlaces de una sección de navegación.
+ *
+ * @param props - `name`, `routes` y `badgeCounts` (conteo de planes por revisar y reinspecciones abiertas).
+ * @returns La sección renderizada o `null` si ninguna ruta es visible para el rol.
+ */
 export function NavListSection({
   name,
   routes,

@@ -1,3 +1,7 @@
+/**
+ * Layout de la rama `/_authenticated`: envuelve las páginas en `AppShell` y aplica el `PermissionGate` correspondiente al permiso declarado en `staticData.permission` de la ruta activa.
+ */
+
 import { Outlet, useMatches } from "@tanstack/react-router";
 import type { Permission } from "#/shared/domain/auth/Permission";
 import { AppShell } from "./AppShell";

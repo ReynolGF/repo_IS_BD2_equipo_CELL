@@ -3,7 +3,15 @@ import { AppError } from "../errors/AppError";
 import { isAppError } from "./isAppError";
 import { getErrorMessage } from "./getErrorMessage";
 import { createSupportReference } from "./createSupportReference";
+import { localDateString } from "./formatLocalDate";
 import { initials } from "./initials";
+
+describe("localDateString", () => {
+  it("formatea la fecha local en AAAA-MM-DD sin usar UTC", () => {
+    expect(localDateString(new Date(2026, 0, 5, 23, 30))).toBe("2026-01-05");
+    expect(localDateString(new Date(2026, 11, 31, 0, 5))).toBe("2026-12-31");
+  });
+});
 
 describe("initials", () => {
   it("toma la inicial de las dos primeras palabras en mayúscula", () => {

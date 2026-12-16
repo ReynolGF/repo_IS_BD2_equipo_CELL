@@ -1,3 +1,7 @@
+/**
+ * Página `/reports`: índice con tarjetas descriptivas de los seis reportes y nota de alcance (disponibles para todos los roles con `reports.view`; las líneas visibles dependen del rol).
+ */
+
 import { Link } from "@tanstack/react-router";
 import {
   Activity,
@@ -100,13 +104,18 @@ const reports: ReportLink[] = [
   },
 ];
 
+/**
+ * Índice de reportes.
+ *
+ * @returns Cabecera, bloque informativo y tarjetas de enlace a los seis reportes (`/reports/generated-plans`, `/reports/most-executed-tasks`, `/reports/validated-plans`, `/reports/operator-performance`, `/reports/plan-performance`, `/reports/criticality-reinspections`).
+ */
 export function ReportsIndexPage() {
   return (
     <div className={sharedStyles.page}>
       <PageHeader
         eyebrow="Analítica de mantenimiento"
         title="Reportes de mantenimiento"
-        description="Los seis reportes visuales están disponibles solo para administradores y consumen los endpoints de reportes del backend, con filtros, tablas y gráficos."
+        description="Los seis reportes están disponibles para todos los roles autenticados. Cada uno muestra solo las líneas visibles para tu rol: admin y jefe ven todas; técnico, sus líneas autorizadas; operario, sus líneas asignadas."
       />
 
       <div className={styles.reportHero}>
@@ -114,11 +123,12 @@ export function ReportsIndexPage() {
           <ShieldAlert size={26} aria-hidden="true" />
         </div>
         <div>
-          <strong>Datos calculados por el backend</strong>
+          <strong>Datos desde la API y el alcance de tu rol</strong>
           <p>
-            Las tablas, tarjetas y gráficos se obtienen de los reportes
-            compatibles con FastAPI. Las limitaciones de cada reporte se
-            muestran en su nota de alcance.
+            Las tablas, tarjetas y gráficos se calculan a partir de los
+            endpoints de reportes del backend y de los planes, intervenciones y
+            reinspecciones que tu rol puede consultar. Las limitaciones de cada
+            reporte se muestran en su nota de alcance.
           </p>
         </div>
         <span className={styles.heroTag}>Backend unificado</span>
@@ -156,11 +166,12 @@ export function ReportsIndexPage() {
       </div>
 
       <Note>
-        Los reportes están disponibles únicamente para administradores.
-        Consumen los endpoints de reportes del backend (`/reports/*`) y
-        completan algunos cruces consultando planes, detalles de plan,
-        intervenciones, reinspecciones y operarios por línea. Todos los valores
-        mostrados se calculan con los datos registrados en el backend.
+        Los reportes están disponibles para todos los roles autenticados. El
+        alcance de líneas coincide con el del backend (admin y jefe: todas;
+        técnico: líneas autorizadas; operario: líneas asignadas). Algunos
+        reportes consumen los endpoints `/reports/*` del backend y otros
+        completan el cálculo con los planes, detalles de plan, intervenciones y
+        reinspecciones que el rol puede consultar; cada página indica su fuente.
       </Note>
     </div>
   );

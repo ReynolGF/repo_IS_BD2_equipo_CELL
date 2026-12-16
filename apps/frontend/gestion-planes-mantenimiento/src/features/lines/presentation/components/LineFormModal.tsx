@@ -1,3 +1,7 @@
+/**
+ * Modal de alta/edición de línea con validación Zod (`createLineSchema`/`updateLineSchema`), errores por campo y toast de éxito.
+ */
+
 import { Loader2, Save } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -21,6 +25,12 @@ interface LineFormModalProps {
   onClose: () => void;
 }
 
+/**
+ * Formulario modal de línea.
+ *
+ * @param props - `open`, `line` (null para crear) y `onClose`.
+ * @returns El modal o `null` si está cerrado. Al montar el contenido reinicia el estado del formulario; usa `useCreateLine`/`useUpdateLine`.
+ */
 export function LineFormModal({ open, line, onClose }: LineFormModalProps) {
   if (!open) return null;
   return <LineFormContent line={line} onClose={onClose} />;

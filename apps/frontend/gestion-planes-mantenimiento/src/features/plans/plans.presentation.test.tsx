@@ -260,6 +260,9 @@ describe("PlanHero, parámetros y tareas", () => {
     const onSelectTask = vi.fn();
     const user = userEvent.setup();
     const plan = makePlan({
+      assignedOperators: [
+        { id: "20", name: "Carlos", assignedAt: "2026-06-03T10:00:00.000Z" },
+      ],
       tasks: [
         makePlanTask({
           taskId: "100",
@@ -267,15 +270,11 @@ describe("PlanHero, parámetros y tareas", () => {
           completed: true,
           result: "con-observaciones",
           completedAt: new Date(2026, 5, 15, 10).toISOString(),
-          assigneeId: "20",
-          assigneeName: "Carlos",
         }),
         makePlanTask({
           taskId: "101",
           title: "Tarea B",
           completed: false,
-          assigneeId: null,
-          assigneeName: null,
         }),
       ],
     });
@@ -284,9 +283,10 @@ describe("PlanHero, parámetros y tareas", () => {
       { path: "/plans" },
     );
     expect(await screen.findByText("Tarea A")).toBeInTheDocument();
-    expect(screen.getByText("Responsable")).toBeInTheDocument();
-    expect(screen.getByText("Carlos")).toBeInTheDocument();
-    expect(screen.getByText("Sin asignar")).toBeInTheDocument();
+    expect(screen.getByText("Responsables")).toBeInTheDocument();
+    // El backend asigna el plan a sus operarios: todas las filas muestran los responsables del plan.
+    expect(screen.getAllByText("Carlos").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Sin asignar")).not.toBeInTheDocument();
     expect(screen.getByText("Con observaciones")).toBeInTheDocument();
     expect(screen.getByText("Pendiente")).toBeInTheDocument();
     await user.click(screen.getByText("Tarea B"));
@@ -294,7 +294,19 @@ describe("PlanHero, parámetros y tareas", () => {
 
     rerender(<PlanTasksPanel plan={plan} canViewAssignments={false} onSelectTask={onSelectTask} />);
     expect(await screen.findByText("Tarea A")).toBeInTheDocument();
-    expect(screen.queryByText("Responsable")).not.toBeInTheDocument();
+    expect(screen.queryByText("Responsables")).not.toBeInTheDocument();
+  });
+
+  it("PlanTasksPanel muestra Sin asignar cuando el plan no tiene operarios", async () => {
+    renderWithProviders(
+      <PlanTasksPanel
+        plan={makePlan({ assignedOperators: [] })}
+        canViewAssignments
+        onSelectTask={() => {}}
+      />,
+      { path: "/plans" },
+    );
+    expect((await screen.findAllByText("Sin asignar")).length).toBeGreaterThan(0);
   });
 
   it("PlanTasksPanel muestra mensaje vacío", async () => {
@@ -349,7 +361,7 @@ describe("PlanHero, parámetros y tareas", () => {
       "Tarea",
       "Tipo",
       "Criticidad",
-      "Responsable",
+      "Responsables",
       "Registro",
       "Fecha de registro",
     ]) {
@@ -456,7 +468,7 @@ describe("PlanAssignmentPanel", () => {
     expect(screen.queryByRole("button", { name: "Asignar operarios" })).not.toBeInTheDocument();
   });
 
-  it("lista operarios con tareas asignadas y permite iniciar asignación", async () => {
+  it("lista operarios asignados y permite iniciar asignación", async () => {
     const onAssign = vi.fn();
     const user = userEvent.setup();
     const plan = makePlan({
@@ -476,8 +488,7 @@ describe("PlanAssignmentPanel", () => {
     );
     expect(await screen.findByText("Carlos")).toBeInTheDocument();
     expect(screen.getByText("Diana")).toBeInTheDocument();
-    expect(screen.getByText("2 tareas")).toBeInTheDocument();
-    expect(screen.getByText("1 tareas")).toBeInTheDocument();
+    expect(screen.getAllByText("Asignado")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: "Asignar operarios" }));
     expect(onAssign).toHaveBeenCalledOnce();
   });
@@ -526,7 +537,7 @@ describe("GeneratePlanModal", () => {
     const preventive = screen.getByLabelText("Preventivo (%)");
     await user.clear(preventive);
     await user.type(preventive, "20");
-    await user.click(screen.getByRole("button", { name: "Generar y enviar a revisión" }));
+    await user.click(screen.getByRole("button", { name: "Generar plan" }));
     expect(
       (await screen.findAllByText(/suman? 70%; debe estar entre 99% y 101%/)).length,
     ).toBeGreaterThan(0);
@@ -537,7 +548,7 @@ describe("GeneratePlanModal", () => {
     const total = screen.getByLabelText(/Cantidad de tareas/);
     await user.clear(total);
     await user.type(total, "1");
-    await user.click(screen.getByRole("button", { name: "Generar y enviar a revisión" }));
+    await user.click(screen.getByRole("button", { name: "Generar plan" }));
     expect(
       await screen.findByText("La cobertura no puede superar la cantidad total de tareas."),
     ).toBeInTheDocument();
@@ -561,7 +572,7 @@ describe("GeneratePlanModal", () => {
     );
     await screen.findByRole("option", { name: /Línea 1/ });
     await user.selectOptions(screen.getByLabelText(/Criticidad del plan/), "high");
-    await user.click(screen.getByRole("button", { name: "Generar y enviar a revisión" }));
+    await user.click(screen.getByRole("button", { name: "Generar plan" }));
     await waitFor(() =>
       expect(generateSpy).toHaveBeenCalledWith({
         lineId: "1",
@@ -594,7 +605,7 @@ describe("GeneratePlanModal", () => {
       path: "/plans",
     });
     await screen.findByRole("option", { name: /Línea 1/ });
-    await user.click(screen.getByRole("button", { name: "Generar y enviar a revisión" }));
+    await user.click(screen.getByRole("button", { name: "Generar plan" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "No hay tareas suficientes",
     );
@@ -771,6 +782,13 @@ describe("AssignPlanModal", () => {
       makeOperator({ id: "20", name: "Carlos", lineIds: ["1"], lineNames: ["Línea 1"] }),
       makeOperator({ id: "21", name: "Diana", lineIds: ["1"], lineNames: ["Línea 1"] }),
       makeOperator({ id: "22", name: "Elena", lineIds: ["2"], lineNames: ["Línea 2"] }),
+      makeOperator({
+        id: "23",
+        name: "Inactivo",
+        lineIds: ["1"],
+        lineNames: ["Línea 1"],
+        isActive: false,
+      }),
     ]);
   });
 
@@ -797,6 +815,8 @@ describe("AssignPlanModal", () => {
     const carlos = await screen.findByRole("checkbox", { name: /Carlos/ });
     expect(screen.getByRole("checkbox", { name: /Diana/ })).toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: /Elena/ })).not.toBeInTheDocument();
+    // Los operarios inactivos no se ofrecen (el backend los rechazaría).
+    expect(screen.queryByRole("checkbox", { name: /Inactivo/ })).not.toBeInTheDocument();
     expect(screen.getByText(/1 operarios de otras líneas no disponibles/)).toBeInTheDocument();
     const submit = screen.getByRole("button", { name: "Asignar a —" });
     expect(submit).toBeDisabled();
@@ -805,7 +825,8 @@ describe("AssignPlanModal", () => {
     expect(screen.getByRole("button", { name: "Asignar a 1" })).toBeEnabled();
     await user.click(screen.getByRole("checkbox", { name: /Diana/ }));
     await user.click(screen.getByRole("button", { name: "Asignar a 2" }));
-    const today = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
     await waitFor(() => expect(assignSpy).toHaveBeenCalledTimes(2));
     expect(assignSpy).toHaveBeenNthCalledWith(1, {
       planId: "7",
@@ -864,13 +885,15 @@ describe("AssignPlanModal", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("impide asignar si el plan ya no está aprobado", async () => {
-    const assignSpy = vi.spyOn(planUseCases, "assignPlan");
+  it("permite asignar desde el estado visual asignado y bloquea estados no asignables", async () => {
+    const assignSpy = vi
+      .spyOn(planUseCases, "assignPlan")
+      .mockResolvedValue(makePlan());
     useSessionStore.setState({
       session: makeSession({ user: userForRole("admin") }),
     });
     const user = userEvent.setup();
-    renderWithProviders(
+    const first = renderWithProviders(
       <AssignPlanModal
         open
         plan={makePlan({ id: "7", status: "asignado", lineId: "1" })}
@@ -880,8 +903,22 @@ describe("AssignPlanModal", () => {
     );
     await user.click(await screen.findByRole("checkbox", { name: /Carlos/ }));
     await user.click(screen.getByRole("button", { name: "Asignar a 1" }));
+    await waitFor(() => expect(assignSpy).toHaveBeenCalledTimes(1));
+    first.unmount();
+    assignSpy.mockClear();
+
+    renderWithProviders(
+      <AssignPlanModal
+        open
+        plan={makePlan({ id: "7", status: "pendiente-revision", lineId: "1" })}
+        onClose={() => {}}
+      />,
+      { path: "/plans" },
+    );
+    await user.click(await screen.findByRole("checkbox", { name: /Carlos/ }));
+    await user.click(screen.getByRole("button", { name: "Asignar a 1" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "El plan ya no está aprobado para asignación.",
+      "El plan ya no está aprobado o en ejecución para asignación.",
     );
     expect(assignSpy).not.toHaveBeenCalled();
   });

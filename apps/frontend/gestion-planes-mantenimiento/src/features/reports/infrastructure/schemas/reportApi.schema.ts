@@ -1,3 +1,7 @@
+/**
+ * Esquemas Zod de la respuesta genérica de reportes y de los recursos auxiliares (líneas, planes, tareas, validaciones, intervenciones, asignaciones, operarios, reinspecciones, técnicos y turnos).
+ */
+
 import { z } from "zod";
 import { pageSchema } from "#/shared/validations/api.schemas";
 
@@ -9,6 +13,9 @@ const reportColumnTypeSchema = z.enum([
   "boolean",
 ]);
 
+/**
+ * Esquema Zod de la respuesta `Report` del backend (tablas con columnas tipadas y gráfico opcional).
+ */
 export const backendReportSchema = z.object({
   title: z.string(),
   generated_at: z.string(),
@@ -47,8 +54,14 @@ const reportLineSchema = z.object({
   name: z.string(),
 });
 
+/**
+ * Página de líneas.
+ */
 export const reportLinePageSchema = pageSchema(reportLineSchema);
 
+/**
+ * Resumen de plan usado en reportes.
+ */
 export const reportPlanSummarySchema = z.object({
   id_plan: z.number().int(),
   creation_date: z.string(),
@@ -79,6 +92,9 @@ const reportPlanValidationSchema = z.object({
   technician_name: z.string(),
 });
 
+/**
+ * Detalle de plan con tareas y validaciones.
+ */
 export const reportPlanDetailSchema = reportPlanSummarySchema.extend({
   tasks: z.array(reportPlanTaskSchema),
   validations: z.array(reportPlanValidationSchema),
@@ -96,6 +112,9 @@ const reportInterventionSchema = z.object({
   operator_name: z.string(),
 });
 
+/**
+ * Lista de intervenciones de un plan.
+ */
 export const reportInterventionListSchema = z.array(reportInterventionSchema);
 
 const reportAssignmentSchema = z.object({
@@ -105,6 +124,9 @@ const reportAssignmentSchema = z.object({
   id_plan: z.number().int(),
 });
 
+/**
+ * Lista de asignaciones de un plan.
+ */
 export const reportAssignmentListSchema = z.array(reportAssignmentSchema);
 
 const lineOperatorSchema = z.object({
@@ -115,8 +137,14 @@ const lineOperatorSchema = z.object({
   is_active: z.boolean(),
 });
 
+/**
+ * Operarios de una línea.
+ */
 export const lineOperatorListSchema = z.array(lineOperatorSchema);
 
+/**
+ * Reinspección reducida.
+ */
 export const reportReinspectionSchema = z.object({
   id_reinspection: z.number().int(),
   request_date: z.string(),
@@ -126,14 +154,29 @@ export const reportReinspectionSchema = z.object({
   operator_name: z.string(),
 });
 
-export const reportTechnicianSchema = z.object({
-  id_user: z.number().int(),
-  name: z.string(),
-  occupation: z.literal("technician"),
-  is_active: z.boolean(),
-  id_technician: z.number().int().nullable(),
-});
+/**
+ * Planes del operario agrupados por línea (`GET /operators/me/plans`), usados como
+ * alternativa a `GET /plans` (al que el operario no tiene acceso) en los reportes.
+ */
+export const reportOperatorLinePlansSchema = z.array(
+  z.object({
+    line: z.object({
+      id_line: z.number().int(),
+      name: z.string(),
+      production_process: z.string(),
+    }),
+    plans: z.array(
+      z.object({
+        assignment_date: z.string(),
+        plan: reportPlanSummarySchema,
+      }),
+    ),
+  }),
+);
 
+/**
+ * Operario reducido a `id_operator` y `shift`.
+ */
 export const reportOperatorShiftSchema = z.object({
   id_operator: z.number().int().nullable(),
   shift: z.string().nullable(),

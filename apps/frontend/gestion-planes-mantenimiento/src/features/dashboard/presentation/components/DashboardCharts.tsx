@@ -1,3 +1,7 @@
+/**
+ * Gráficos del panel: serie de actividad de intervenciones de los últimos 7 días y anillo de distribución de planes por estado.
+ */
+
 import { Activity } from "lucide-react";
 import { Badge } from "#/shared/components/Badge";
 import { AreaChart } from "#/shared/components/charts/AreaChart";
@@ -10,6 +14,11 @@ interface DashboardChartsProps {
   pipeline: DashboardSummary["pipeline"];
 }
 
+/**
+ * Tarjetas con `AreaChart` (actividad) y `DonutChart` (ciclo de planes).
+ *
+ * @param props - `activity` y `pipeline` extraídos de `DashboardSummary`.
+ */
 export function DashboardCharts({ activity, pipeline }: DashboardChartsProps) {
   const totalRecords = activity.reduce((sum, item) => sum + item.value, 0);
 

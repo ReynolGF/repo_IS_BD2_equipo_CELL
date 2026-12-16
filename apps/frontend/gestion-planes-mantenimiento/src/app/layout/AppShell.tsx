@@ -1,3 +1,7 @@
+/**
+ * Estructura visual de la aplicación autenticada: barra lateral de navegación, cabecera con búsqueda, notificaciones y usuario, contenedor principal y paleta de comandos.
+ */
+
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
@@ -35,6 +39,11 @@ const todayFormatter = new Intl.DateTimeFormat("es-CO", {
   month: "short",
 });
 
+/**
+ * Contenedor (shell) de todas las vistas autenticadas.
+ *
+ * Responsabilidades: renderizar la navegación lateral (`SideNavBar`), la cabecera, el usuario y el cierre de sesión (`useLogout`), y el `<main>` donde se monta el `Outlet` de rutas. Efectos secundarios: actualiza `document.title` con el título de la ruta, cierra el sidebar al navegar, registra el atajo de teclado `/` para abrir `CommandPalette`, comprueba cada 60 s la expiración de la sesión y escucha el evento global `mantenia:session-expired` (emitido por `HttpClient` ante un 401) para limpiar el estado privado y redirigir a `/login`. Si no hay usuario muestra `SessionUnavailableState`.
+ */
 export function AppShell({ children }: PropsWithChildren) {
   const { user } = useAuthorization();
   const navigate = useNavigate();

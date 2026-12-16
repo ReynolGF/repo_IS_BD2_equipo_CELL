@@ -1,3 +1,7 @@
+/**
+ * Modal base para vistas de detalle: resuelve los estados de carga y error y delega el contenido al componente que lo usa.
+ */
+
 import type { ReactNode } from "react";
 import { Modal } from "./Modal";
 import { ErrorState } from "./ErrorState";

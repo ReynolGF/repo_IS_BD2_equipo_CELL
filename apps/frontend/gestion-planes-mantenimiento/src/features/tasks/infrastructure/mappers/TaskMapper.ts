@@ -1,6 +1,15 @@
+/**
+ * Mapper de la tarea de la API al modelo `Task`, fijando `title`, `duration` y `createdAt` en `null` y adjuntando métricas calculadas.
+ */
+
 import type { Task } from "../../domain/models/entities/Task";
 import type { TaskAPI, TaskLineAPI } from "./TaskAPI";
 
+/**
+ * Mapper de tareas.
+ *
+ * `toDomain(api, line, usageCount, timesExecuted)` traduce la tarea, resuelve su línea a partir de la línea que contiene el equipo y conserva los identificadores como cadenas.
+ */
 export class TaskMapper {
   static toDomain(
     api: TaskAPI,

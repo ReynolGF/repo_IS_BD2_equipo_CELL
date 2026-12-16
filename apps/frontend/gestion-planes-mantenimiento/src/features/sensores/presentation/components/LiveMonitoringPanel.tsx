@@ -1,3 +1,7 @@
+/**
+ * Panel de monitoreo en vivo con selector de sistema, tres tarjetas (temperatura, vibración, presión) y gráficos de los últimos 60 registros.
+ */
+
 import { Radio } from "lucide-react";
 import { Badge } from "#/shared/components/Badge";
 import { AreaChart } from "#/shared/components/charts/AreaChart";
@@ -33,6 +37,11 @@ interface LiveMonitoringPanelProps {
   liveHistory: LiveChartPoint[];
 }
 
+/**
+ * Monitoreo en vivo por sistema.
+ *
+ * @param props - `systemOptions`, `selectedSystemId`, `onSelectSystem`, `focusedLiveSystem`, `liveScopeLabel`, `updatedLabel`, estados de consulta, `onRetry` y `liveHistory`.
+ */
 export function LiveMonitoringPanel({
   systemOptions,
   selectedSystemId,

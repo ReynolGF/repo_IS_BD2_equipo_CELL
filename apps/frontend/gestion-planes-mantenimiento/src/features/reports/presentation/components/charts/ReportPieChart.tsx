@@ -1,3 +1,7 @@
+/**
+ * Gráfico de pastel SVG accesible con porcentajes dentro del gráfico y leyenda textual.
+ */
+
 import { PIE_TONE_COLORS } from "./chartTheme";
 import type { ReportPieDatum } from "./chartTypes";
 import styles from "../../styles/report-charts.module.css";

@@ -162,30 +162,31 @@ describe("matriz de permisos de interfaz", () => {
     }
   });
 
-  it("jefe revisa planes y consulta catálogos, sin gestión de usuarios", () => {
+  it("jefe revisa planes, consulta catálogos y reportes, sin gestión de usuarios", () => {
     expect(roleHasPermission("boss", "plans.review")).toBe(true);
     expect(roleHasPermission("boss", "plans.assign")).toBe(false);
     expect(roleHasPermission("boss", "operators.view")).toBe(true);
     expect(roleHasPermission("boss", "operators.manage")).toBe(false);
-    expect(roleHasPermission("boss", "reports.view")).toBe(false);
+    expect(roleHasPermission("boss", "reports.view")).toBe(true);
   });
 
-  it("técnico genera/valida planes y gestiona tareas, sin reportes ni asignación", () => {
+  it("técnico genera/valida planes, gestiona tareas y consulta reportes, sin asignación", () => {
     expect(roleHasPermission("technician", "plans.generate")).toBe(true);
     expect(roleHasPermission("technician", "plans.validate")).toBe(true);
     expect(roleHasPermission("technician", "plans.review")).toBe(false);
     expect(roleHasPermission("technician", "tasks.delete")).toBe(true);
-    expect(roleHasPermission("technician", "reports.view")).toBe(false);
+    expect(roleHasPermission("technician", "reports.view")).toBe(true);
     expect(roleHasPermission("technician", "execution.resolveReinspection")).toBe(
       true,
     );
   });
 
-  it("operario solo ejecuta y consulta su operación", () => {
+  it("operario ejecuta, consulta estado de sensores y reportes de su alcance", () => {
     expect(roleHasPermission("operator", "execution.execute")).toBe(true);
     expect(roleHasPermission("operator", "execution.view")).toBe(true);
     expect(roleHasPermission("operator", "plans.view")).toBe(false);
-    expect(roleHasPermission("operator", "sensors.view")).toBe(false);
+    expect(roleHasPermission("operator", "sensors.view")).toBe(true);
+    expect(roleHasPermission("operator", "reports.view")).toBe(true);
     expect(roleHasPermission("operator", "tasks.view")).toBe(false);
   });
 

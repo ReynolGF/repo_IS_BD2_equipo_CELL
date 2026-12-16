@@ -1,3 +1,7 @@
+/**
+ * Reporte visual por línea: cumplimiento global, correlación de Pearson, cumplimiento por criticidad (bullet chart) y tipo de tarea, top 10 de incumplimiento y brecha de reinspección frente al promedio del turno.
+ */
+
 import { CRITICALITY_LABELS, TASK_TYPE_LABELS } from "#/shared/types/domain";
 import type {
   LineReinspectionBullet,

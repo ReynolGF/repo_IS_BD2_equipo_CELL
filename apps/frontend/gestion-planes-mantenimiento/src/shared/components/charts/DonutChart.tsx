@@ -1,3 +1,7 @@
+/**
+ * Gráfico de anillo SVG con leyenda y etiqueta central, usado para la distribución de planes por estado en el panel.
+ */
+
 import styles from "./charts.module.css";
 
 interface DonutDatum {

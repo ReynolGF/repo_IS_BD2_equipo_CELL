@@ -85,7 +85,7 @@ describe("NotificationsMenu", () => {
     );
   });
 
-  it("oculta reportes y pendientes de revisión cuando el rol no tiene permiso", async () => {
+  it("oculta pendientes de revisión sin permiso de planes pero mantiene el enlace a reportes", async () => {
     state.data = {
       pendingReview: 0,
       openReinspections: 0,
@@ -100,7 +100,10 @@ describe("NotificationsMenu", () => {
       await screen.findByRole("button", { name: /Notificaciones/ }),
     );
     expect(screen.queryByText(/planes por revisar/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Ver reportes/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver reportes/ })).toHaveAttribute(
+      "href",
+      "/reports",
+    );
     expect(screen.getByText("Sin novedades por ahora.")).toBeInTheDocument();
   });
 

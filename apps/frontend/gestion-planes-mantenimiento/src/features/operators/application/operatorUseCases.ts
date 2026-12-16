@@ -1,3 +1,7 @@
+/**
+ * Casos de uso de operarios: CRUD con validación Zod; la baja es lógica (desactivación).
+ */
+
 import { validateSchema } from "#/shared/validations/validateSchema";
 import type { Operator } from "../domain/models/Operator";
 import type { OperatorRepository } from "../domain/repositories/OperatorRepository";
@@ -8,6 +12,12 @@ import {
   type UpdateOperatorDto,
 } from "./schemas/operator.schemas";
 
+/**
+ * Crea los casos de uso de operarios.
+ *
+ * @param repository - `OperatorRepository`.
+ * @returns `getOperators`, `getOperator`, `createOperator`, `updateOperator` y `deleteOperator` (dar de baja).
+ */
 export function createOperatorUseCases(repository: OperatorRepository) {
   return {
     getOperators: (): Promise<Operator[]> => repository.getAllOperators(),

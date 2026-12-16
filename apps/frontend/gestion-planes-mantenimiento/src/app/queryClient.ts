@@ -1,5 +1,14 @@
+/**
+ * Configuración global de TanStack Query. Define la instancia única `queryClient` usada por el árbol de React y por `composition.ts`/`clearPrivateState`.
+ */
+
 import { QueryClient } from "@tanstack/react-query";
 
+/**
+ * Instancia única de `QueryClient`.
+ *
+ * Política por defecto: consultas con `staleTime` de 30 s, `gcTime` de 5 min, un reintento y sin recarga al recuperar foco; mutaciones sin reintentos. Se comparte entre el `QueryClientProvider` de `main.tsx` y los servicios que invalidan caché.
+ */
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

@@ -1,3 +1,7 @@
+/**
+ * Componente que bloquea el contenido de una ruta cuando el rol del usuario no tiene el permiso de UI requerido. Es complementario al control del backend, que sigue siendo la autoridad final.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { ShieldX } from "lucide-react";
 import type { PropsWithChildren } from "react";

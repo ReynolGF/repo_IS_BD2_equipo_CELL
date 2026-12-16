@@ -1,3 +1,7 @@
+/**
+ * Cálculo del reporte 05: usa `lines-comparison` del backend y el detalle de cada plan para desglosar tareas por sistema y criticidad, mezcla real y motivos de desequilibrio.
+ */
+
 import type {
   EquipmentSeverityCounts,
   PlanPerformancePlan,
@@ -140,6 +144,13 @@ function mapPlanPerformance(
   };
 }
 
+/**
+ * Construye el reporte de desempeño por plan.
+ *
+ * @param gateway - `ReportGateway`.
+ * @param filter - Filtro.
+ * @returns Tarjetas por plan (sistemas, mezcla, motivos, cobertura) y filas plan-sistema; filtra por fecha de creación del plan en cliente.
+ */
 export async function getPlanPerformanceReport(
   gateway: ReportGateway,
   filter: ReportFilter,

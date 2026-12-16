@@ -1,3 +1,7 @@
+/**
+ * Layout común de las páginas de reporte: enlace de vuelta, cabecera con botón de exportar PDF, filtros de línea y periodo, contenido y nota de alcance.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Download, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -24,6 +28,11 @@ interface ReportLayoutProps {
   children: ReactNode;
 }
 
+/**
+ * Layout de reporte.
+ *
+ * @param props - `title`, `description`, `reportLabel`, `lineId`, `days`, `lineOptions`, `onFilterChange`, `filterControls?`, `disclaimer`, `onExportPdf`, `isExporting?`, `exportDisabled?` y `children`.
+ */
 export function ReportLayout({
   title,
   description,

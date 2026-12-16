@@ -1,3 +1,7 @@
+/**
+ * Paneles de estado operativo: detalle del sistema seleccionado con cambio de estado para roles autorizados y lista de estados de los sistemas de la línea.
+ */
+
 import { Database } from "lucide-react";
 import { Badge } from "#/shared/components/Badge";
 import { Button } from "#/shared/components/Button";

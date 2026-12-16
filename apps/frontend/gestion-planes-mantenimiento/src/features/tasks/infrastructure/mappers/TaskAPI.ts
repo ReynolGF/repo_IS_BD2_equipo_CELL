@@ -1,3 +1,7 @@
+/**
+ * Tipos de la respuesta de la API de tareas y de la línea mínima usada para resolver la línea del equipo.
+ */
+
 import type { Criticality, TaskType } from "#/shared/types/domain";
 
 /** Tarea tal como la devuelve la API FastAPI. */

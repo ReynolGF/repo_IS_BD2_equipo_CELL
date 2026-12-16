@@ -1,3 +1,7 @@
+/**
+ * Tarjetas de KPI con la última lectura de cada métrica del sistema enfocado, su estado y el conteo de sistemas con alerta.
+ */
+
 import { TriangleAlert } from "lucide-react";
 import { SENSOR_METRIC_LABELS } from "#/shared/types/domain";
 import { formatNumber } from "#/shared/utils/formatNumber";
@@ -15,6 +19,11 @@ interface SensorKpisProps {
   updatedLabel: string;
 }
 
+/**
+ * KPIs de sensores.
+ *
+ * @param props - `focusedSystemName`, `focusedLiveSystem`, `liveRowsCount`, `liveAlerts`, `liveIsError` y `updatedLabel`.
+ */
 export function SensorKpis({
   focusedSystemName,
   focusedLiveSystem,

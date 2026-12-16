@@ -1,3 +1,7 @@
+/**
+ * Mapper del usuario de `GET /auth/me` y de los accesos por línea a `SessionUser`. Traduce `occupation` del backend a `Role` de UI.
+ */
+
 import type { Role } from "#/shared/domain/auth/Role";
 import type { SessionUser } from "#/shared/domain/auth/SessionUser";
 
@@ -17,6 +21,9 @@ export interface UserAPI {
   id_admin?: number | null;
 }
 
+/**
+ * Líneas visibles y permisos por línea del usuario: `lineIds`, `generateLineIds` y `validateLineIds` (los dos últimos solo para técnicos).
+ */
 export interface LineAccess {
   lineIds: string[];
   generateLineIds?: string[];

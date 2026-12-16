@@ -1,3 +1,7 @@
+/**
+ * Plantilla común de páginas de reporte: combina `ReportLayout` con estados de carga/error y renderiza el contenido específico cuando hay datos.
+ */
+
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ErrorState } from "#/shared/components/ErrorState";
@@ -5,6 +9,9 @@ import { LoadingState } from "#/shared/components/LoadingState";
 import type { ReportDays } from "../../domain/entities/reports";
 import { ReportLayout } from "./ReportLayout";
 
+/**
+ * Estado de filtros que consume la plantilla: `lineId`, `days`, `lineOptions` y `update`.
+ */
 export interface ReportFiltersState {
   lineId: string;
   days: ReportDays;

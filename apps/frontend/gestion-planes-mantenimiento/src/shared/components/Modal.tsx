@@ -1,3 +1,7 @@
+/**
+ * Modal accesible montado en un portal: atrapa el foco, cierra con Escape o clic en el fondo, bloquea el scroll del documento y restaura el foco previo.
+ */
+
 import { X } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
@@ -18,6 +22,12 @@ interface ModalProps {
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/**
+ * Diálogo modal accesible.
+ *
+ * @param props - `open`, `onClose`, `title`, `description`, `children`, `footer` y `wide`.
+ * @returns El portal con `role="dialog"` y `aria-modal`; si `open` es falso no renderiza nada. Efectos secundarios: bloquea `document.body.style.overflow`, registra un listener de teclado y mueve el foco al primer control o al marcado con `data-autofocus`.
+ */
 export function Modal({
   open,
   onClose,

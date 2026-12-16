@@ -1,3 +1,7 @@
+/**
+ * Contrato de las estrategias de exportación PDF: contexto por tipo de reporte y método `buildRequests`.
+ */
+
 import type {
   OperatorSeverityReport,
   ValidatedPlanReportRow,
@@ -39,6 +43,9 @@ export interface ReportPdfContexts {
   };
 }
 
+/**
+ * Claves de los seis reportes con estrategia PDF.
+ */
 export type ReportPdfStrategyKey = keyof ReportPdfContexts;
 
 /** Estrategia de exportación PDF: decide endpoints, parámetros y orden. */

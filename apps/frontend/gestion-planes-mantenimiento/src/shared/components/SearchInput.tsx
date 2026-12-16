@@ -1,3 +1,7 @@
+/**
+ * Campo de búsqueda controlado con icono y etiqueta accesible.
+ */
+
 import { Search } from "lucide-react";
 import type { ChangeEvent } from "react";
 import styles from "#/shared/styles/components.module.css";
@@ -11,6 +15,12 @@ interface SearchInputProps {
   autoFocus?: boolean;
 }
 
+/**
+ * Entrada de búsqueda.
+ *
+ * @param props - `value`, `onChange`, `placeholder`, `label` (se usa como `aria-label`), `id` y `autoFocus` (marca `data-autofocus` para `Modal`).
+ * @returns Un input `type="search"`.
+ */
 export function SearchInput({
   value,
   onChange,

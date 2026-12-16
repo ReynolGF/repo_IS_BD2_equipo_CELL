@@ -1,3 +1,7 @@
+/**
+ * Botón base de la aplicación con variantes visuales, tamaños, modo solo icono y ancho completo.
+ */
+
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import styles from "#/shared/styles/components.module.css";
 
@@ -29,6 +33,12 @@ const sizeClass: Record<ButtonSize, string | undefined> = {
   large: styles.large,
 };
 
+/**
+ * Botón reutilizable que extiende los atributos nativos de `<button>`.
+ *
+ * @param props - `variant` (`primary`, `secondary`, `ghost`, `subtle`, `danger`, `success`), `size`, `iconOnly`, `fullWidth`, `icon` y demás props nativas. `type` es `"button"` por defecto.
+ * @returns Elemento `<button>` estilizado.
+ */
 export function Button({
   variant = "primary",
   size = "medium",

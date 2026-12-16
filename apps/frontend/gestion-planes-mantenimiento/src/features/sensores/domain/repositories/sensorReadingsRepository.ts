@@ -1,3 +1,7 @@
+/**
+ * Puerto de dominio para lecturas crudas, rechazadas, estadísticas, estado operativo e ingesta.
+ */
+
 import type {
   IngestReadingInput,
   IngestReadingsResult,
@@ -10,6 +14,9 @@ import type {
   SystemReadingsQuery,
 } from "../entities/sensorReading";
 
+/**
+ * Contrato del repositorio de lecturas y estado de sensores.
+ */
 export interface SensorReadingsRepository {
   listSystemReadings: (
     systemId: string,

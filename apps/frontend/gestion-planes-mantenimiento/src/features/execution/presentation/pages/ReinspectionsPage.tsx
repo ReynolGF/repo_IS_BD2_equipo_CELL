@@ -1,3 +1,7 @@
+/**
+ * Página `/execution/reinspections`: bandeja de reinspecciones con filtros por estado y plan, contadores, detalle y resolución para técnicos.
+ */
+
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, ClipboardList, RotateCcw } from "lucide-react";
@@ -24,6 +28,11 @@ import styles from "../styles/execution.module.css";
 
 type ReinspectionFilterStatus = "" | "pendiente" | "atendida";
 
+/**
+ * Página de reinspecciones.
+ *
+ * Usa `useCompatReinspections` con filtros (`pendiente`/`atendida`, `planId`), `useExecutionPlans` para las opciones de plan, `ReinspectionDetailModal` y `ResolveReinspectionModal`. La acción "Registrar resultado" se muestra con permiso `execution.resolveReinspection` y estado `pendiente`.
+ */
 export function ReinspectionsPage() {
   const { hasPermission } = useAuthorization();
   const plansQuery = useExecutionPlans();

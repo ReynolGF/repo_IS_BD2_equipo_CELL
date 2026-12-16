@@ -1,3 +1,7 @@
+/**
+ * Barras verticales agrupadas por sistema dentro de un plan, con conteo por criticidad.
+ */
+
 import { CRITICALITY_LABELS } from "#/shared/types/domain";
 import { CRITICALITY_COLORS, CRITICALITY_DISPLAY_ORDER } from "./chartTheme";
 import type { PlanSystemDatum, SeverityCounts } from "./chartTypes";

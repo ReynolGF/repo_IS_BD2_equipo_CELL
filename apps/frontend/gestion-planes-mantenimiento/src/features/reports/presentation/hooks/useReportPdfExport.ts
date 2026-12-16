@@ -1,3 +1,7 @@
+/**
+ * Hook de descarga de PDFs generados por el backend: ejecuta las peticiones en serie, descarga cada archivo con un enlace temporal y muestra toasts de éxito/error.
+ */
+
 import { useCallback, useRef, useState } from "react";
 import { useToastStore } from "#/app/state/toastStore";
 import { getErrorMessage } from "#/shared/utils/getErrorMessage";

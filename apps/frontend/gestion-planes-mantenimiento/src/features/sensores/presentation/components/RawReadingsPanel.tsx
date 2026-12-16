@@ -1,3 +1,7 @@
+/**
+ * Tabla paginada de lecturas crudas del sistema seleccionado, con selector de tamaño de página y paginación anterior/siguiente sobre el reducer de lecturas.
+ */
+
 import { Badge } from "#/shared/components/Badge";
 import { Button } from "#/shared/components/Button";
 import { DataTable } from "#/shared/components/DataTable";

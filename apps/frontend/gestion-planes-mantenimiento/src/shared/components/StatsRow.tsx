@@ -1,8 +1,18 @@
+/**
+ * Fila de tarjetas de indicadores usada en las páginas de catálogo.
+ */
+
 import type { ReactNode } from "react";
 import styles from "#/shared/styles/components.module.css";
 
+/**
+ * Tonos disponibles para el icono de un indicador de `StatsRow`.
+ */
 export type StatTone = "primary" | "success" | "warning" | "danger" | "accent";
 
+/**
+ * Definición de un indicador: etiqueta, valor, icono y tono opcional.
+ */
 export interface StatItem {
   label: string;
   value: ReactNode;

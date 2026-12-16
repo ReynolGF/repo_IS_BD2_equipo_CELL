@@ -1,3 +1,7 @@
+/**
+ * Puerto de dominio para consultas de series históricas y en vivo.
+ */
+
 import type {
   LiveSensorQuery,
   LiveSensorSnapshot,
@@ -6,6 +10,9 @@ import type {
   SensorSeries,
 } from "../entities/sensorSeries";
 
+/**
+ * Contrato del repositorio de series (`getHistory`, `getLive`).
+ */
 export interface SensorRepository {
   getHistory: (
     query: SensorHistoryQuery,

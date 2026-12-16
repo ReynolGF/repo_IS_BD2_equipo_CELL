@@ -1,8 +1,17 @@
+/**
+ * Hook de TanStack Query que obtiene el resumen del panel para el alcance del usuario autenticado.
+ */
+
 import { useQuery } from "@tanstack/react-query";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import { dashboardKeys } from "#/shared/query/queryKeys";
 import { dashboardUseCases } from "../../composition";
 
+/**
+ * Consulta el resumen del panel con `dashboardUseCases.getSummary`.
+ *
+ * @returns Resultado de `useQuery` con clave `dashboardKeys.summary(role, lineIds, operatorId)`. Se deshabilita sin rol y se comparte con `SideNavBar`, `NotificationsMenu` y `DashboardPage`. Lanza un error si no hay rol.
+ */
 export const useDashboardSummary = () => {
   const { user } = useAuthorization();
   const role = user?.role;

@@ -11,6 +11,9 @@ export type ReportPdfKind =
 
 type ReportPdfOrder = "asc" | "desc";
 
+/**
+ * Opciones de una petición PDF: `kind` (`/reports/*`), `params`, `sortBy` y `order`.
+ */
 export interface ReportPdfOptions {
   kind: ReportPdfKind;
   /** Parámetros de filtrado del endpoint (`id_line`, `id_plan`, `id_technician`, etc.). */
@@ -20,6 +23,9 @@ export interface ReportPdfOptions {
   order?: ReportPdfOrder;
 }
 
+/**
+ * Archivo PDF descargado: `blob` y `filename`.
+ */
 export interface ReportPdfFile {
   blob: Blob;
   filename: string;

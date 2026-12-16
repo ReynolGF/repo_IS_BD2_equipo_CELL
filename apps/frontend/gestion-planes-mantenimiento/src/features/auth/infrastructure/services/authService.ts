@@ -1,3 +1,7 @@
+/**
+ * Implementación de `AuthRepository` contra la API: login con JWT, carga del perfil y de las líneas autorizadas, y logout local.
+ */
+
 import type { HttpClient } from "#/shared/http/httpClient";
 import type { TokenStorage } from "#/shared/ports/TokenStorage";
 import { validateSchema } from "#/shared/validations/validateSchema";
@@ -18,6 +22,15 @@ function toLineIds(items: Array<{ id_line: number }>): string[] {
   return [...new Set(items.map((item) => String(item.id_line)))];
 }
 
+/**
+ * Servicio de autenticación.
+ *
+ * Responsabilidades:
+ * - `login(email, password)`: llama a `POST /auth/login`, valida la respuesta, guarda el token en `TokenStorage`, consulta `GET /auth/me` y carga las líneas visibles/permisos (`/technicians/me/authorizations` para técnicos, `/operators/me/lines` para operarios, `/lines?limit=200` para jefe y administrador). Si la carga de líneas falla, devuelve `lineIds: []` sin invalidar la sesión. Si el login responde 401 lanza `InvalidCredentialsError`; si falla la carga del perfil limpia el token.
+ * - `logout()`: limpia el token local (no existe revocación en el servidor).
+ *
+ * Efectos secundarios: escribe/limpia el token en `TokenStorage` y realiza peticiones HTTP autenticadas.
+ */
 export class AuthService implements AuthRepository {
   private readonly http: HttpClient;
   private readonly tokenStorage: TokenStorage;

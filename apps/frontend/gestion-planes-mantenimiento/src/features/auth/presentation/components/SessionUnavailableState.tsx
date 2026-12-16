@@ -1,3 +1,7 @@
+/**
+ * Pantalla mostrada por `AppShell` cuando no hay usuario en sesión: ofrece iniciar sesión o recargar y limpia el estado privado.
+ */
+
 import { useNavigate } from "@tanstack/react-router";
 import { LogIn, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -6,6 +10,11 @@ import { createSupportReference } from "#/shared/utils/createSupportReference";
 import { clearPrivateState } from "../utils/clearPrivateState";
 import styles from "#/shared/styles/StatusPage.module.css";
 
+/**
+ * Estado de sesión no restaurada.
+ *
+ * @returns Página de estado con referencia de soporte. Efectos secundarios: fija `document.title`; "Iniciar sesión" limpia el estado privado (`clearPrivateState`) y navega a `/login`.
+ */
 export function SessionUnavailableState() {
   const navigate = useNavigate();
   const [supportRef] = useState(() => createSupportReference("SES"));

@@ -1,3 +1,7 @@
+/**
+ * Hook de consulta de series históricas de sensores con alcance de líneas y refresco periódico.
+ */
+
 import { useQuery } from "@tanstack/react-query";
 import { canViewAllLines } from "#/shared/domain/auth/accessSpecs";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
@@ -16,6 +20,12 @@ interface UseSensorSeriesInput {
   range: SensorRange;
 }
 
+/**
+ * Consulta series históricas (`sensorUseCases.getSensorSeries`).
+ *
+ * @param input - `lineId?`, `systemId?`, `metric?` y `range`.
+ * @returns Resultado de `useQuery` con `staleTime` de 15 s y `refetchInterval` de 30 s; se deshabilita sin usuario.
+ */
 export function useSensorSeries(input: UseSensorSeriesInput) {
   const { user, can } = useAuthorization();
   const scope = {

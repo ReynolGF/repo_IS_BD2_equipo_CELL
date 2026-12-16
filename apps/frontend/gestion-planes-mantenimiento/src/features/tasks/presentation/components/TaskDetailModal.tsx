@@ -1,3 +1,7 @@
+/**
+ * Modal de detalle de una tarea con descripción, equipo, línea, tipo, criticidad, creador, usos, ejecuciones y fecha.
+ */
+
 import { CriticalityBadge, TaskTypeBadge } from "#/shared/components/DomainBadge";
 import { DetailList } from "#/shared/components/DetailList";
 import type { DetailItem } from "#/shared/components/DetailList";
@@ -11,6 +15,11 @@ interface TaskDetailModalProps {
   onClose: () => void;
 }
 
+/**
+ * Detalle de tarea cargado con `useTask`.
+ *
+ * @param props - `taskId` y `onClose`.
+ */
 export function TaskDetailModal({ taskId, onClose }: TaskDetailModalProps) {
   const query = useTask(taskId ?? undefined);
   const task = query.data;

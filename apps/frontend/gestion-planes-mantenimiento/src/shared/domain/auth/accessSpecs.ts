@@ -1,3 +1,7 @@
+/**
+ * Reglas de autorización evaluables sobre `SessionUser` (predicados de rol y línea). Complementan la matriz de permisos y no sustituyen la validación del backend.
+ */
+
 import type { Role } from "./Role";
 import type { SessionUser } from "./SessionUser";
 
@@ -8,10 +12,25 @@ function hasRole(...roles: Role[]): UserRule {
   return (user) => roles.includes(user.role);
 }
 
+/**
+ * Predicado que indica si el usuario tiene rol `admin`.
+ */
 export const isAdmin = hasRole("admin");
+/**
+ * Predicado que indica si el usuario tiene rol `boss` (jefe de planta).
+ */
 export const isBoss = hasRole("boss");
+/**
+ * Predicado que indica si el usuario tiene rol `technician`.
+ */
 export const isTechnician = hasRole("technician");
+/**
+ * Predicado que indica si el usuario tiene rol `operator`.
+ */
 export const isOperator = hasRole("operator");
+/**
+ * Predicado que indica si el usuario es administrador o jefe de planta.
+ */
 export const isAdminOrBoss: UserRule = (user) =>
   isAdmin(user) || isBoss(user);
 

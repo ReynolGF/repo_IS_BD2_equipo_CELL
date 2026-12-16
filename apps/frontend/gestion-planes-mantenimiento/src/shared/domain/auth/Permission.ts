@@ -1,3 +1,6 @@
+/**
+ * Identificadores de permisos de interfaz (por ejemplo `plans.view`, `tasks.create`, `reports.view`). Agrupan las acciones visibles por rol; el backend sigue siendo la autoridad final.
+ */
 export type Permission =
   | "dashboard.view"
   | "plans.view"

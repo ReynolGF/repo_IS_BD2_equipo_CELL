@@ -1,3 +1,7 @@
+/**
+ * Cálculo del reporte 02: agrega ejecuciones e intervenciones cumplidas por tarea a partir de planes finales, detalles e intervenciones de la API, con corte por fecha y máximo de 100 tareas por línea.
+ */
+
 import { CRITICALITY_LABELS } from "#/shared/types/domain";
 import type { Criticality, TaskType } from "#/shared/types/domain";
 import type {
@@ -12,11 +16,15 @@ import {
   CRITICALITY_DISPLAY_ORDER,
   FINAL_PLAN_STATUSES,
   asNullableDate,
+  asNullableNumber,
+  asNumber,
   asString,
   cutoffDate,
   mapCriticality,
   mapTaskType,
   round1,
+  tableRows,
+  type LineOption,
   type LoadedPlan,
 } from "./reportUtils";
 
@@ -86,16 +94,37 @@ function buildExecutedTasksReport(
   };
 }
 
+/**
+ * Construye el ranking de tareas más ejecutadas.
+ *
+ * @param gateway - `ReportGateway`.
+ * @param filter - Filtro.
+ * @returns Filas ordenadas por ejecuciones (hasta 100 por línea), ejecuciones por equipo y criticidad (gráfico) y resumen. Solo cuentan intervenciones de planes finales dentro de la ventana de días.
+ */
+/**
+ * Construye el reporte 02 (tareas más ejecutadas).
+ *
+ * Para roles con acceso a `GET /plans` agrega ejecuciones desde planes finales, detalles e
+ * intervenciones, cortando por fecha de intervención. Si el rol no puede listar planes
+ * (operario → 403), usa el reporte JSON `top-tasks` del backend por cada línea visible.
+ */
 export async function getMostExecutedTasksReport(
   gateway: ReportGateway,
   filter: ReportFilter,
 ): Promise<ExecutedTaskReport> {
-  const lines = await gateway.resolveLines(filter.lineId);
+  const lines = filter.lineIds
+    ? await gateway.resolveLines(filter.lineId, filter.lineIds)
+    : await gateway.resolveLines(filter.lineId);
   if (lines.length === 0) return buildExecutedTasksReport([]);
 
   const lineIds = new Set(lines.map((line) => line.id));
   const lineNames = new Map(lines.map((line) => [line.id, line.name]));
-  const summaries = await gateway.loadAllPlanSummaries();
+  let summaries: Awaited<ReturnType<ReportGateway["loadAllPlanSummaries"]>>;
+  try {
+    summaries = await gateway.loadAllPlanSummaries();
+  } catch {
+    return buildReportFromTopTasks(gateway, lines);
+  }
   const plans: LoadedPlan[] = summaries
     .filter((plan) => lineIds.has(String(plan.id_line)))
     .map((plan) => gateway.toLoadedPlan(plan, lineNames));
@@ -192,4 +221,43 @@ export async function getMostExecutedTasksReport(
     rows.push(...lineRows.slice(0, MAX_ROWS_PER_LINE));
   }
   return buildExecutedTasksReport(rows);
+}
+
+/**
+ * Alternativa para roles sin acceso a `GET /plans` (operario): consume el reporte JSON
+ * `top-tasks` del backend por cada línea visible (el backend ya aplica el alcance del rol).
+ *
+ * El backend devuelve id de tarea, descripción, tipo, criticidad, sistema, ejecuciones,
+ * cumplidas y % de cumplimiento; no incluye creador, planes ni última ejecución, que quedan
+ * vacíos en las filas.
+ */
+async function buildReportFromTopTasks(
+  gateway: ReportGateway,
+  lines: LineOption[],
+): Promise<ExecutedTaskReport> {
+  const groups = await Promise.all(
+    lines.map(async (line) => {
+      const report = await gateway.fetchReport("top-tasks", {
+        id_line: line.id,
+        limit: MAX_ROWS_PER_LINE,
+      });
+      return tableRows(report, "tasks").map(
+        (row): ExecutedTaskReportRow => ({
+          taskId: asString(row.id_task),
+          title: asString(row.description, "Sin descripción"),
+          type: mapTaskType(row.type),
+          criticality: mapCriticality(row.criticality_level),
+          equipmentName: asString(row.system, "-"),
+          lineName: line.name,
+          creatorName: "-",
+          planCodes: [],
+          lastExecutedAt: null,
+          executions: asNumber(row.executions),
+          fulfilled: asNumber(row.fulfilled),
+          complianceRate: asNullableNumber(row.compliance_rate),
+        }),
+      );
+    }),
+  );
+  return buildExecutedTasksReport(groups.flat());
 }

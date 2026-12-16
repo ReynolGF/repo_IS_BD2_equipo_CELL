@@ -311,7 +311,7 @@ describe("schemas de ejecución", () => {
 describe("máquinas de estado de ejecución", () => {
   it("expone las transiciones configuradas", () => {
     expect(EXECUTION_TRANSITIONS).toHaveLength(3);
-    expect(REINSPECTION_TRANSITIONS).toHaveLength(2);
+    expect(REINSPECTION_TRANSITIONS).toHaveLength(1);
   });
 
   it("record-intervention se permite desde asignado y en-ejecucion", () => {
@@ -326,14 +326,11 @@ describe("máquinas de estado de ejecución", () => {
     expect(canExecuteAction("complete", "completado")).toBe(false);
   });
 
-  it("las reinspecciones se resuelven desde pendiente y se cierran desde atendida", () => {
+  it("las reinspecciones solo se resuelven desde pendiente y quedan atendidas", () => {
     expect(canReinspectionAction("resolve", "pendiente")).toBe(true);
     expect(canReinspectionAction("resolve", "atendida")).toBe(false);
-    expect(canReinspectionAction("close", "atendida")).toBe(true);
-    expect(canReinspectionAction("close", "pendiente")).toBe(false);
     expect(isReinspectionOpen("pendiente")).toBe(true);
-    expect(isReinspectionOpen("atendida")).toBe(true);
-    expect(isReinspectionOpen("cerrada")).toBe(false);
+    expect(isReinspectionOpen("atendida")).toBe(false);
   });
 });
 
@@ -1088,7 +1085,7 @@ describe("ExecutionService", () => {
     );
   });
 
-  it("lista reinspecciones compatibles con filtros, referencias y estado cerrada sin HTTP", async () => {
+  it("lista reinspecciones compatibles con filtros de estado y referencias", async () => {
     const backend = createExecutionBackend({
       reinspections: [
         reinspectionApi(),
@@ -1100,12 +1097,17 @@ describe("ExecutionService", () => {
       ],
     });
     const { service, http } = createExecutionService(backend);
-    const closed = await service.listCompatReinspections(
+    const attendedList = await service.listCompatReinspections(
       { role: "admin" },
-      { status: "cerrada" },
+      { status: "atendida" },
     );
-    expect(closed).toEqual([]);
-    expect(http.get).not.toHaveBeenCalled();
+    expect(attendedList).toHaveLength(1);
+    expect(attendedList[0]).toMatchObject({ id: "501", status: "atendida" });
+    const attendedUrl = http.get.mock.calls
+      .map(([url]) => String(url))
+      .find((url) => url.startsWith("/reinspections?"));
+    expect(attendedUrl).toContain("status=attended");
+    http.get.mockClear();
 
     const pending = await service.listCompatReinspections(
       { role: "admin" },

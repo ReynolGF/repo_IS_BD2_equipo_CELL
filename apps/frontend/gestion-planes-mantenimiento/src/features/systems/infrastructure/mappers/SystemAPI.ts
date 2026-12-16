@@ -1,3 +1,7 @@
+/**
+ * Mapper de la respuesta de `/equipment` al modelo `System`, resolviendo nombres de línea y traduciendo el estado operativo.
+ */
+
 import type { System } from "../../domain/models/System";
 
 /** Equipo tal como lo devuelve ``GET /equipment``. */

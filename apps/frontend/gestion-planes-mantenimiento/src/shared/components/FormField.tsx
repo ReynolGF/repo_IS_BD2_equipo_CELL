@@ -1,3 +1,7 @@
+/**
+ * Contenedor de campo de formulario que asocia etiqueta, control, texto de ayuda o mensaje de error accesible.
+ */
+
 import type { ReactNode } from "react";
 
 interface FormFieldProps {

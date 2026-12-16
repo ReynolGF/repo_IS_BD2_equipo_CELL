@@ -1,3 +1,7 @@
+/**
+ * Diálogo de confirmación reutilizable para acciones destructivas o de baja, con estado de carga y error.
+ */
+
 import { Loader2, TriangleAlert } from "lucide-react";
 import { Button } from "./Button";
 import { Modal } from "./Modal";

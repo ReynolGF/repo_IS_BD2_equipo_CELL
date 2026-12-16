@@ -723,81 +723,78 @@ describe("getGeneratedPlansReport", () => {
 });
 
 describe("getValidatedPlansReport", () => {
-  it("filtra por línea y período, ordena por fecha y resume revisores", async () => {
-    const planInfo = new Map([
+  it("calcula validaciones desde el detalle de planes accesibles y filtra por línea y período", async () => {
+    const summaries = [
+      summaryApi(7, { id_line: 1 }),
+      summaryApi(8, { id_line: 1 }),
+      summaryApi(9, { id_line: 2 }),
+    ];
+    const details = new Map<string, ReportPlanDetailAPI>([
       [
         "7",
-        {
-          id: "7",
-          code: "PM-2026-007",
-          lineId: "1",
-          lineName: "Línea 1",
-          createdByName: "Creador",
-          createdAt: new Date(daysAgo(20)),
-          status: "aprobado" as const,
-          criticality: "high" as const,
-        },
+        detailApi(7, [], {
+          validations: [
+            {
+              id_validation: 1,
+              validation_date: daysAgo(10),
+              observations: "OK",
+              id_technician: 10,
+              technician_name: "Técnico 1",
+            },
+            {
+              id_validation: 2,
+              validation_date: daysAgo(2),
+              observations: "Revisado",
+              id_technician: 11,
+              technician_name: "Técnico 2",
+            },
+          ],
+        }),
+      ],
+      [
+        "8",
+        detailApi(8, [], {
+          validations: [
+            {
+              id_validation: 3,
+              validation_date: daysAgo(100),
+              observations: "Viejo",
+              id_technician: 10,
+              technician_name: "Técnico 1",
+            },
+          ],
+        }),
+      ],
+      [
+        "9",
+        detailApi(9, [], {
+          validations: [
+            {
+              id_validation: 4,
+              validation_date: daysAgo(5),
+              observations: null,
+              id_technician: 12,
+              technician_name: "",
+            },
+          ],
+        }),
       ],
     ]);
+    const loadPlanDetails = vi.fn(async () => details);
     const gateway = fakeGateway({
-      loadLines: vi.fn(async () => [
+      resolveLines: vi.fn(async () => [
         { id: "1", name: "Línea 1" },
         { id: "2", name: "Línea 2" },
       ]),
-      loadTechnicians: vi.fn(async () => [
-        { id: "10", name: "Técnico 1" },
-        { id: "11", name: "Técnico 2" },
-      ]),
-      loadPlanInfoMap: vi.fn(async () => planInfo),
-    });
-    gateway.fetchReport.mockImplementation(async (_kind, query) => {
-      if (query.id_technician === "10") {
-        return backendReport({
-          validations: [
-            {
-              id_plan: 7,
-              line: "Línea 1",
-              validation_date: daysAgo(10),
-              observations: "OK",
-              status: "validated",
-            },
-            {
-              id_plan: 8,
-              line: "Línea 1",
-              validation_date: daysAgo(100),
-              observations: "Viejo",
-              status: "validated",
-            },
-            {
-              id_plan: 9,
-              line: "Línea 2",
-              validation_date: daysAgo(5),
-              observations: null,
-              status: "approved",
-            },
-          ],
-        });
-      }
-      return backendReport({
-        validations: [
-          {
-            id_plan: 7,
-            line: " línea 1 ",
-            validation_date: daysAgo(2),
-            observations: "Revisado",
-            status: "validated",
-          },
-        ],
-      });
+      loadAllPlanSummaries: vi.fn(async () => summaries),
+      loadPlanDetails,
     });
 
     const report = await getValidatedPlansReport(gateway, {
       days: 30,
       lineId: "1",
     });
-    expect(gateway.fetchReport).toHaveBeenCalledWith("validated-plans", {
-      id_technician: "10",
-    });
+    expect(loadPlanDetails).toHaveBeenCalledWith(["7", "8"]);
     expect(report.rows).toHaveLength(2);
     expect(report.rows.map((row) => row.reviewerName)).toEqual([
       "Técnico 2",
@@ -806,9 +803,9 @@ describe("getValidatedPlansReport", () => {
     expect(report.rows[1]).toMatchObject({
       planId: "7",
       planCode: "PM-2026-007",
-      planStatus: "pendiente-revision",
-      planCreatedByName: "Creador",
-      planCriticality: "high",
+      planStatus: "aprobado",
+      planCreatedByName: "Laura",
+      planCriticality: "medium",
       lineName: "Línea 1",
       reviewerId: "10",
       observations: "OK",
@@ -824,49 +821,103 @@ describe("getValidatedPlansReport", () => {
     });
   });
 
-  it("sin técnicos o con datos incompletos usa valores de respaldo", async () => {
+  it("acota las líneas con filter.lineIds y usa planes asignados del operario si /plans falla", async () => {
     const gateway = fakeGateway({
-      loadTechnicians: vi.fn(async () => []),
-      loadPlanInfoMap: vi.fn(async () => new Map()),
+      resolveLines: vi.fn(async () => [{ id: "2", name: "Línea 2" }]),
+      loadAllPlanSummaries: vi.fn(async () => [summaryApi(9, { id_line: 2 })]),
+      loadPlanDetails: vi.fn(
+        async () =>
+          new Map<string, ReportPlanDetailAPI>([
+            [
+              "9",
+              detailApi(9, [], {
+                validations: [
+                  {
+                    id_validation: 4,
+                    validation_date: daysAgo(5),
+                    observations: null,
+                    id_technician: 12,
+                    technician_name: "",
+                  },
+                ],
+              }),
+            ],
+          ]),
+      ),
     });
-    const empty = await getValidatedPlansReport(gateway, { days: 30 });
-    expect(empty.rows).toEqual([]);
-    expect(empty.summary).toEqual({ validated: 0, reviewers: 0, latest: null });
-    expect(gateway.fetchReport).not.toHaveBeenCalled();
-
-    const gateway2 = fakeGateway({
-      loadLines: vi.fn(async () => []),
-      loadTechnicians: vi.fn(async () => [{ id: "10", name: "Técnico" }]),
-      loadPlanInfoMap: vi.fn(async () => new Map()),
-    });
-    gateway2.fetchReport.mockResolvedValue(
-      backendReport({
-        validations: [
-          {
-            id_plan: 500,
-            line: "",
-            validation_date: daysAgo(1),
-            observations: null,
-            status: "",
-          },
-        ],
-      }),
-    );
-    const report = await getValidatedPlansReport(gateway2, {
+    const scoped = await getValidatedPlansReport(gateway, {
       days: 30,
-      lineId: "1",
+      lineIds: ["2"],
     });
-    // No hay línea seleccionada resoluble en loadLines => selectedLine undefined, conserva fila
+    expect(gateway.resolveLines).toHaveBeenCalledWith(undefined, ["2"]);
+    expect(scoped.rows).toHaveLength(1);
+    expect(scoped.rows[0]).toMatchObject({
+      planId: "9",
+      lineName: "Línea 2",
+      reviewerId: "12",
+      reviewerName: "Técnico #12",
+      observations: "",
+    });
+
+    const operatorGateway = fakeGateway({
+      resolveLines: vi.fn(async () => [{ id: "1", name: "Línea 1" }]),
+      loadAllPlanSummaries: vi.fn(async () => {
+        throw new Error("sin acceso a planes");
+      }),
+      loadOperatorPlanSummaries: vi.fn(async () => [
+        summaryApi(500, {
+          id_line: 1,
+          creation_date: "",
+          status: "",
+          criticality_level: "",
+          creator_name: "",
+        }),
+      ]),
+      loadPlanDetails: vi.fn(
+        async () =>
+          new Map<string, ReportPlanDetailAPI>([
+            [
+              "500",
+              detailApi(500, [], {
+                validations: [
+                  {
+                    id_validation: 9,
+                    validation_date: daysAgo(1),
+                    observations: null,
+                    id_technician: 3,
+                    technician_name: "",
+                  },
+                ],
+              }),
+            ],
+          ]),
+      ),
+    });
+    const report = await getValidatedPlansReport(operatorGateway, {
+      days: 30,
+      lineIds: ["1"],
+    });
     expect(report.rows[0]).toMatchObject({
       planId: "500",
       planCode: "Plan #500",
       planStatus: "borrador",
       planCreatedAt: null,
-      planCreatedByName: null,
+      planCreatedByName: "-",
       planCriticality: null,
-      lineName: "Línea",
+      lineName: "Línea 1",
+      reviewerName: "Técnico #3",
       observations: "",
     });
+  });
+
+  it("devuelve reporte vacío si no hay líneas visibles", async () => {
+    const gateway = fakeGateway({
+      resolveLines: vi.fn(async () => []),
+    });
+    const empty = await getValidatedPlansReport(gateway, { days: 30 });
+    expect(empty.rows).toEqual([]);
+    expect(empty.summary).toEqual({ validated: 0, reviewers: 0, latest: null });
+    expect(gateway.loadAllPlanSummaries).not.toHaveBeenCalled();
   });
 });
 
@@ -1435,6 +1486,203 @@ describe("getCriticalityReinspectionReport", () => {
   });
 });
 
+describe("reportes para roles sin acceso a /plans (operario)", () => {
+  it("getMostExecutedTasksReport usa top-tasks por línea si loadAllPlanSummaries falla", async () => {
+    const fetchReport = vi.fn(
+      async (kind: BackendReportKind, query: BackendReportQuery) => {
+        expect(kind).toBe("top-tasks");
+        expect(query).toEqual({ id_line: "1", limit: 100 });
+        return backendReport({
+          tasks: [
+            {
+              id_task: 100,
+              description: "Revisar",
+              type: "preventive",
+              criticality_level: "high",
+              system: "Bomba",
+              executions: 4,
+              fulfilled: 2,
+              compliance_rate: 50,
+            },
+          ],
+        });
+      },
+    );
+    const gateway = fakeGateway({
+      resolveLines: vi.fn(async () => [{ id: "1", name: "Línea 1" }]),
+      loadAllPlanSummaries: vi.fn(async () => {
+        throw new Error("403");
+      }),
+      fetchReport,
+    });
+    const report = await getMostExecutedTasksReport(gateway, {
+      days: 30,
+      lineIds: ["1"],
+    });
+    expect(gateway.resolveLines).toHaveBeenCalledWith(undefined, ["1"]);
+    expect(report.rows[0]).toMatchObject({
+      taskId: "100",
+      title: "Revisar",
+      lineName: "Línea 1",
+      executions: 4,
+      fulfilled: 2,
+      complianceRate: 50,
+      planCodes: [],
+      lastExecutedAt: null,
+      creatorName: "-",
+    });
+    expect(report.summary).toEqual({ tasks: 1, executions: 4, systems: 1 });
+  });
+
+  it("getOperatorSeverityReport usa los planes asignados y operator-performance si /plans falla", async () => {
+    const fetchReport = vi.fn(
+      async (kind: BackendReportKind, query: BackendReportQuery) => {
+        expect(kind).toBe("operator-performance");
+        expect(query).toEqual({ id_plan: "7" });
+        return backendReport({
+          operators: [
+            {
+              operator: "Carlos",
+              criticality_level: "high",
+              interventions: 2,
+              fulfilled: 1,
+              compliance_rate: 50,
+            },
+          ],
+        });
+      },
+    );
+    const gateway = fakeGateway({
+      resolveLines: vi.fn(async () => [{ id: "1", name: "Línea 1" }]),
+      loadAllPlanSummaries: vi.fn(async () => {
+        throw new Error("403");
+      }),
+      loadOperatorPlanSummaries: vi.fn(async () => [summaryApi(7)]),
+      fetchReport,
+    });
+    const report = await getOperatorSeverityReport(gateway, {
+      days: 30,
+      lineIds: ["1"],
+    });
+    expect(report.rows[0]).toMatchObject({
+      planId: "7",
+      planCode: "PM-2026-007",
+      operatorName: "Carlos",
+      criticality: "high",
+      tasks: 2,
+      completed: 1,
+      compliance: 50,
+      taskCompliance: null,
+    });
+    expect(report.summary).toEqual({ operators: 1, assigned: 2, completed: 1 });
+  });
+
+  it("getCriticalityReinspectionReport usa los reportes JSON del backend con lineIds", async () => {
+    const fetchReport = vi.fn(
+      async (kind: BackendReportKind, query: BackendReportQuery) => {
+        expect(query).toEqual({});
+        if (kind === "criticality-performance") {
+          return backendReport({
+            by_criticality: [
+              {
+                line: "Línea 1",
+                criticality_level: "high",
+                interventions: 4,
+                fulfilled: 3,
+                compliance_rate: 75,
+              },
+            ],
+            correlation: [
+              {
+                line: "Línea 1",
+                interventions: 4,
+                coefficient: -0.5,
+                interpretation: "moderada negativa",
+              },
+            ],
+          });
+        }
+        if (kind === "top-non-compliance") {
+          return backendReport({
+            tasks: [
+              {
+                line: "Línea 1",
+                id_task: 100,
+                description: "Revisar",
+                type: "preventive",
+                criticality_level: "high",
+                system: "Bomba",
+                creator: "Laura",
+                interventions: 4,
+                non_fulfilled: 1,
+                non_compliance_rate: 25,
+              },
+            ],
+          });
+        }
+        if (kind === "reinspection-vs-shift") {
+          return backendReport({
+            operators: [
+              {
+                line: "Línea 1",
+                operator: "Carlos",
+                shift: "morning",
+                reinspections: 1,
+                interventions: 4,
+                compliance_rate: 75,
+                shift_compliance_rate: 80,
+                difference: -5,
+                verdict: "por debajo del turno",
+              },
+            ],
+          });
+        }
+        throw new Error("reporte inesperado");
+      },
+    );
+    const gateway = fakeGateway({ fetchReport });
+    const report = await getCriticalityReinspectionReport(gateway, {
+      days: 30,
+      lineIds: ["1"],
+    });
+    expect(report.lines).toHaveLength(1);
+    expect(report.lines[0]).toMatchObject({
+      lineName: "Línea 1",
+      total: 4,
+      completed: 3,
+      rate: 75,
+      taskTypes: [],
+    });
+    expect(report.lines[0]!.correlation).toEqual({
+      interventions: 4,
+      coefficient: -0.5,
+      interpretation: "moderada negativa",
+    });
+    expect(report.lines[0]!.tasks[0]).toMatchObject({
+      taskId: "100",
+      title: "Revisar",
+      authorName: "Laura",
+      assigned: 4,
+      completed: 3,
+      nonCompliance: 25,
+    });
+    expect(report.lines[0]!.gaps[0]).toMatchObject({
+      operatorName: "Carlos",
+      shiftName: "Mañana",
+      operatorRate: 75,
+      shiftAverage: 80,
+      gap: 5,
+      reinspections: 1,
+      shiftOperators: null,
+    });
+    expect(report.summary).toEqual({
+      lines: 1,
+      interventions: 4,
+      reinspections: 1,
+    });
+  });
+});
+
 describe("estrategias de exportación PDF", () => {
   it("pdfSortParams traduce claves conocidas y omite nulas o desconocidas", () => {
     const map = { a: "col_a", b: "col_b" };
@@ -1724,7 +1972,10 @@ describe("ReportService", () => {
       });
     vi.spyOn(ReportGateway.prototype, "resolveLines").mockResolvedValue([]);
     vi.spyOn(ReportGateway.prototype, "loadLines").mockResolvedValue([]);
-    vi.spyOn(ReportGateway.prototype, "loadTechnicians").mockResolvedValue([]);
+    vi.spyOn(
+      ReportGateway.prototype,
+      "loadOperatorPlanSummaries",
+    ).mockResolvedValue([]);
     vi.spyOn(ReportGateway.prototype, "loadPlanInfoMap").mockResolvedValue(
       new Map(),
     );

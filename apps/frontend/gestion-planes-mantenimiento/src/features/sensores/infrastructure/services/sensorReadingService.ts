@@ -1,3 +1,7 @@
+/**
+ * Implementación de `SensorReadingsRepository`: adapta los endpoints `/equipment/{id}/readings*`, `/equipment/{id}/status` y `/lines/{id}/...status` al dominio, construyendo query strings y validando respuestas.
+ */
+
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
 import type {
@@ -89,6 +93,13 @@ function withQuery(path: string, params: URLSearchParams): string {
   return suffix ? `${path}?${suffix}` : path;
 }
 
+/**
+ * Servicio de lecturas y estado de sensores.
+ *
+ * Métodos: lista lecturas paginadas y rechazadas, obtiene estadísticas por sistema o línea, consulta estado operativo individual o por línea (cache-aside en backend), actualiza el estado (`PUT /equipment/{id}/status` seguido de `GET` para leer la representación con `source`) e ingesta lotes (`POST /equipment/{id}/readings`).
+ *
+ * @param systemId/lineId - Identificadores validados previamente por los casos de uso; se codifican con `encodeURIComponent`.
+ */
 export class SensorReadingService
   extends BaseHttpService
   implements SensorReadingsRepository

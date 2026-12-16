@@ -1,6 +1,13 @@
+/**
+ * Puerto de dominio para las operaciones de planes.
+ */
+
 import type { Criticality } from "#/shared/types/domain";
 import type { Plan } from "../entities/plan";
 
+/**
+ * Comando de generación de plan (línea, criticidad, porcentajes, cobertura, total y opcionales de revisión/tareas/estrategia).
+ */
 export interface GeneratePlanCommand {
   lineId: string;
   criticality: Criticality;
@@ -15,11 +22,17 @@ export interface GeneratePlanCommand {
   strategy?: "proximity" | "most_critical";
 }
 
+/**
+ * Comando de validación (`planId`, `observations`).
+ */
 export interface ValidatePlanCommand {
   planId: string;
   observations?: string;
 }
 
+/**
+ * Comando de revisión (`planId`, `decision`, `observations`, `newGenerationCriteria`).
+ */
 export interface ReviewPlanCommand {
   planId: string;
   decision: "aprobar" | "rechazar";
@@ -28,6 +41,9 @@ export interface ReviewPlanCommand {
   newGenerationCriteria?: string;
 }
 
+/**
+ * Comando de asignación (`planId`, `operatorId`, `assignmentDate`).
+ */
 export interface AssignPlanCommand {
   planId: string;
   operatorId: string;
@@ -35,6 +51,9 @@ export interface AssignPlanCommand {
   assignmentDate: string;
 }
 
+/**
+ * Contrato del repositorio de planes.
+ */
 export interface PlanRepository {
   getAllPlans(): Promise<Plan[]>;
   getPlanById(planId: string): Promise<Plan>;

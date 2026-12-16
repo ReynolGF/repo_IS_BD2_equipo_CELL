@@ -1,10 +1,23 @@
+/**
+ * Tipos de las respuestas de la API usadas por ejecución: planes, asignaciones, intervenciones, reinspecciones y planes del operario.
+ */
+
 import type { Criticality, TaskType } from "#/shared/types/domain";
 
 /** Contratos de la API FastAPI para ejecución, intervenciones y reinspecciones. */
 
 export type BackendInterventionResult = "fulfilled" | "partial" | "unfulfilled";
+/**
+ * Estados de reinspección del backend (`pending`, `attended`).
+ */
 export type BackendReinspectionStatus = "pending" | "attended";
+/**
+ * Resultados manuales de reinspección del backend (`confirmed`, `corrected`, `discarded`).
+ */
 export type BackendManualResult = "confirmed" | "corrected" | "discarded";
+/**
+ * Estados de plan del backend.
+ */
 export type BackendPlanStatus =
   | "generated"
   | "validated"
@@ -13,12 +26,18 @@ export type BackendPlanStatus =
   | "in_execution"
   | "completed";
 
+/**
+ * Línea leída de la API (`id_line`, `name`, `production_process`).
+ */
 export interface LineReadAPI {
   id_line: number;
   name: string;
   production_process: string;
 }
 
+/**
+ * Resumen de plan de la API.
+ */
 export interface PlanReadAPI {
   id_plan: number;
   creation_date: string;
@@ -36,6 +55,9 @@ export interface PlanReadAPI {
   id_origin_revision: number | null;
 }
 
+/**
+ * Tarea de un plan según la API.
+ */
 export interface PlanTaskAPI {
   id_task: number;
   description: string;
@@ -55,11 +77,17 @@ interface PlanValidationAPI {
   technician_name: string;
 }
 
+/**
+ * Detalle de plan usado por ejecución (tareas y validaciones).
+ */
 export interface PlanDetailAPI extends PlanReadAPI {
   tasks: PlanTaskAPI[];
   validations: PlanValidationAPI[];
 }
 
+/**
+ * Asignación de plan a operario.
+ */
 export interface AssignmentAPI {
   id_operator: number;
   operator_name: string;
@@ -67,6 +95,9 @@ export interface AssignmentAPI {
   id_plan: number;
 }
 
+/**
+ * Intervención registrada en un plan.
+ */
 export interface InterventionAPI {
   id_intervention: number;
   occurred_at: string;
@@ -79,6 +110,9 @@ export interface InterventionAPI {
   operator_name: string;
 }
 
+/**
+ * Reinspección devuelta por la API.
+ */
 export interface ReinspectionAPI {
   id_reinspection: number;
   request_date: string;
@@ -103,6 +137,9 @@ interface OperatorPlanItemAPI {
   plan: PlanReadAPI;
 }
 
+/**
+ * Planes del operario agrupados por línea (`GET /operators/me/plans`).
+ */
 export interface OperatorLinePlansAPI {
   line: LineReadAPI;
   plans: OperatorPlanItemAPI[];

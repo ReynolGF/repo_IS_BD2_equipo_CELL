@@ -1,3 +1,7 @@
+/**
+ * Modal de detalle de una reinspección cargado bajo demanda con `GET /reinspections/{id}`.
+ */
+
 import { Modal } from "#/shared/components/Modal";
 import { ErrorState } from "#/shared/components/ErrorState";
 import { LoadingState } from "#/shared/components/LoadingState";
@@ -11,6 +15,12 @@ interface ReinspectionDetailModalProps {
   onClose: () => void;
 }
 
+/**
+ * Detalle de reinspección.
+ *
+ * @param props - `open`, `reinspectionId` y `onClose`.
+ * Solo consulta cuando el modal está abierto.
+ */
 export function ReinspectionDetailModal({
   open,
   reinspectionId,

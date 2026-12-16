@@ -1,3 +1,7 @@
+/**
+ * Store Zustand de la sesión, persistido en `sessionStorage` bajo `mantenia.session` y validado con Zod al rehidratar.
+ */
+
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import {
@@ -12,6 +16,11 @@ interface SessionState {
   clearSession: () => void;
 }
 
+/**
+ * Store de sesión (`session`, `setSession`, `clearSession`).
+ *
+ * Usa el middleware `persist` con `sessionStorage`; `partialize` guarda solo `session` y `merge` valida el dato persistido con `sessionSchema` (si es inválido deja `null`).
+ */
 export const useSessionStore = create<SessionState>()(
   persist(
     (set) => ({
@@ -36,6 +45,11 @@ export const useSessionStore = create<SessionState>()(
   ),
 );
 
+/**
+ * Devuelve la sesión activa solo si es válida y no ha expirado.
+ *
+ * Comprueba `sessionSchema`, la existencia del token en `sessionStorageTokenStorage` y que `expiresAt` sea futuro. Si algo falla, limpia el token y la sesión almacenados (efecto secundario) y devuelve `null`. La usan los `beforeLoad` de `/_authenticated` y `/login`.
+ */
 export function getActiveSession(): Session | null {
   const stored = useSessionStore.getState().session;
   const token = sessionStorageTokenStorage.getAccessToken();

@@ -1,6 +1,13 @@
+/**
+ * Agrupación de operarios por turno (`morning`, `afternoon`, `night`) y cálculo de métricas del turno; documenta que no existe `/shifts` en la API.
+ */
+
 import type { Shift } from "../../domain/models/Shift";
 
 const SHIFT_IDS = ["morning", "afternoon", "night"] as const;
+/**
+ * Identificadores de turno válidos (`morning`, `afternoon`, `night`).
+ */
 export type ShiftId = (typeof SHIFT_IDS)[number];
 
 const SHIFT_NAMES: Record<ShiftId, string> = {
@@ -33,6 +40,9 @@ const EMPTY_METRICS: ShiftOperatorMetrics = {
   reinspections: 0,
 };
 
+/**
+ * Type guard que comprueba si un valor es un `ShiftId` válido.
+ */
 export function isShiftId(value: unknown): value is ShiftId {
   return SHIFT_IDS.some((shiftId) => shiftId === value);
 }

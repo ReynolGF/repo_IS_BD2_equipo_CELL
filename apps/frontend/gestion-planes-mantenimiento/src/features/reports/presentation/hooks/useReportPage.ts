@@ -1,3 +1,7 @@
+/**
+ * Hook orquestador de una página de reporte: filtros, consulta, orden de tabla, exportación PDF mediante la estrategia del reporte y cálculo de deshabilitado.
+ */
+
 import { useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import {
@@ -10,6 +14,9 @@ import type { ReportTableSort } from "../../domain/entities/reportPdf";
 import { useReportFilters } from "./useReportFilters";
 import { useReportPdfExport } from "./useReportPdfExport";
 
+/**
+ * Configuración de `useReportPage`: tipo de estrategia PDF, hook de consulta, orden inicial, constructor del contexto PDF y regla opcional de deshabilitado.
+ */
 export interface ReportPageConfig<K extends ReportPdfStrategyKey, TReport> {
   kind: K;
   useReport: (lineId: string, days: ReportDays) => UseQueryResult<TReport>;

@@ -1,3 +1,7 @@
+/**
+ * Esquemas Zod de creación y edición de tareas (descripción, equipo, tipo y criticidad).
+ */
+
 import { z } from "zod";
 import { criticalitySchema, taskTypeSchema } from "#/shared/validations/api.schemas";
 import { positiveIntString } from "#/shared/validations/common.schemas";
@@ -16,6 +20,9 @@ const taskTypeFormSchema = taskTypeSchema.extract([
 
 const taskCriticalityFormSchema = criticalitySchema;
 
+/**
+ * Esquema Zod de validación para los esquemas de tarea (`createTaskSchema`).
+ */
 export const createTaskSchema = z
   .object({
     description: taskDescriptionSchema,
@@ -25,6 +32,9 @@ export const createTaskSchema = z
   })
   .strict();
 
+/**
+ * Esquema Zod de validación para los esquemas de tarea (`updateTaskSchema`).
+ */
 export const updateTaskSchema = z
   .object({
     id: positiveIntString("Selecciona un elemento válido."),
@@ -46,5 +56,11 @@ export const updateTaskSchema = z
     },
   );
 
+/**
+ * Datos validados para crear una tarea.
+ */
 export type CreateTaskDto = z.infer<typeof createTaskSchema>;
+/**
+ * Datos validados para actualizar una tarea (`id` y al menos un campo).
+ */
 export type UpdateTaskDto = z.infer<typeof updateTaskSchema>;

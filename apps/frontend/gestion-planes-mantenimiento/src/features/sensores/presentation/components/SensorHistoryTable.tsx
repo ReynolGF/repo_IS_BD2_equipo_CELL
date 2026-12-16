@@ -1,3 +1,7 @@
+/**
+ * Tabla de resumen histórico por sistema con última lectura, promedio, máximo, umbral y estado (sobre umbral/normal); cada fila abre el detalle del sistema.
+ */
+
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
@@ -15,6 +19,11 @@ interface SensorHistoryTableProps {
   onSelectSystem: (systemId: string) => void;
 }
 
+/**
+ * Resumen histórico por sistema.
+ *
+ * @param props - `series`, `metric`, `unit` y `onSelectSystem(systemId)`.
+ */
 export function SensorHistoryTable({
   series,
   metric,

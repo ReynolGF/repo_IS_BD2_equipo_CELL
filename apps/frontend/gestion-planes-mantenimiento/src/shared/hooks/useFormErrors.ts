@@ -1,5 +1,12 @@
+/**
+ * Estado reutilizable de errores de formulario: errores por campo y error general de envío.
+ */
+
 import { useState } from "react";
 
+/**
+ * Mapa de mensajes de error indexado por nombre de campo.
+ */
 export type FieldErrors = Record<string, string>;
 
 /** Estado de errores de un formulario: errores por campo y error general de envío. */

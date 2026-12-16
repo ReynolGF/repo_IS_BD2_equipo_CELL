@@ -1,3 +1,7 @@
+/**
+ * Panel con la última lectura recibida de cada tipo de sensor; se refresca según el indicador `live` del contexto de lecturas.
+ */
+
 import { useMemo } from "react";
 import { Activity, Gauge, Radio, Thermometer } from "lucide-react";
 import { Badge } from "#/shared/components/Badge";

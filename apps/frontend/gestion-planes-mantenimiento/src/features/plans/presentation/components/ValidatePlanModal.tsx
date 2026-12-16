@@ -1,3 +1,7 @@
+/**
+ * Modal para que un técnico con `can_validate` en la línea registre la validación de un plan en estado borrador.
+ */
+
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";

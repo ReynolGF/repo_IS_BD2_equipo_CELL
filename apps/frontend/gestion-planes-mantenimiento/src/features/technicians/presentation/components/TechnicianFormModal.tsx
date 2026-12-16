@@ -1,3 +1,8 @@
+/**
+ * Modal de alta/edición de técnico con datos de cuenta, especialidad, autorizaciones por línea
+ * (con permisos independientes de generar y validar en cada línea) y cuenta activa.
+ */
+
 import { Loader2, Save } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -5,7 +10,6 @@ import { useToastStore } from "#/app/state/toastStore";
 import { useLines } from "#/features/lines/presentation/hooks/lineHooks";
 import { Button } from "#/shared/components/Button";
 import { FormField } from "#/shared/components/FormField";
-import { LineCheckboxGrid } from "#/shared/components/LineCheckboxGrid";
 import { Modal } from "#/shared/components/Modal";
 import { useFormErrors } from "#/shared/hooks/useFormErrors";
 import { getErrorMessage } from "#/shared/utils/getErrorMessage";
@@ -23,6 +27,46 @@ interface TechnicianFormModalProps {
   onClose: () => void;
 }
 
+interface LinePermission {
+  selected: boolean;
+  canGenerate: boolean;
+  canValidate: boolean;
+}
+
+function initialPermissions(
+  technician: Technician | null,
+): Record<string, LinePermission> {
+  const result: Record<string, LinePermission> = {};
+  if (!technician) return result;
+  if (technician.authorizations.length > 0) {
+    for (const authorization of technician.authorizations) {
+      result[authorization.lineId] = {
+        selected: true,
+        canGenerate: authorization.canGenerate,
+        canValidate: authorization.canValidate,
+      };
+    }
+    return result;
+  }
+  // Compatibilidad con técnicos sin detalle de autorizaciones: se usa el resumen agregado.
+  for (const lineId of technician.lineIds) {
+    result[lineId] = {
+      selected: true,
+      canGenerate: technician.canGenerate,
+      canValidate: technician.canValidate,
+    };
+  }
+  return result;
+}
+
+/**
+ * Formulario modal de técnico.
+ *
+ * @param props - `open`, `technician` (null para crear) y `onClose`.
+ * Valida con `createTechnicianSchema`/`updateTechnicianSchema`. Las autorizaciones se envían
+ * por línea (`authorizations`) tal como las espera el backend; cada línea autorizada debe
+ * tener al menos un permiso (generar o validar).
+ */
 export function TechnicianFormModal({
   open,
   technician,
@@ -50,28 +94,83 @@ function TechnicianFormContent({
   const [email, setEmail] = useState(technician?.email ?? "");
   const [specialty, setSpecialty] = useState(technician?.specialty ?? "");
   const [password, setPassword] = useState("");
-  const [lineIds, setLineIds] = useState<string[]>(technician?.lineIds ?? []);
-  const [canGenerate, setCanGenerate] = useState(technician?.canGenerate ?? true);
-  const [canValidate, setCanValidate] = useState(technician?.canValidate ?? true);
+  const [permissions, setPermissions] = useState<Record<string, LinePermission>>(
+    () => initialPermissions(technician),
+  );
   const [isActive, setIsActive] = useState(technician?.isActive ?? true);
 
   const lines = linesQuery.data ?? [];
   const isEditing = Boolean(technician);
   const isPending = createTechnician.isPending || updateTechnician.isPending;
 
-  const toggleLine = (id: string) => {
-    setLineIds((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id],
-    );
-    clearFieldError("canGenerate");
-    clearFieldError("canValidate");
+  const authorizationError =
+    Object.entries(fieldErrors).find(
+      ([key]) =>
+        key === "authorizations" || key.startsWith("authorizations."),
+    )?.[1] ??
+    fieldErrors.canGenerate ??
+    fieldErrors.canValidate;
+
+  const clearAuthorizationErrors = () => {
+    setFieldErrors((current) => {
+      const keys = Object.keys(current).filter(
+        (key) =>
+          key === "authorizations" ||
+          key.startsWith("authorizations.") ||
+          key === "canGenerate" ||
+          key === "canValidate",
+      );
+      if (keys.length === 0) return current;
+      const next = { ...current };
+      keys.forEach((key) => delete next[key]);
+      return next;
+    });
   };
+
+  const toggleLine = (id: string) => {
+    setPermissions((current) => {
+      const existing = current[id];
+      const next: LinePermission = existing?.selected
+        ? { ...existing, selected: false }
+        : {
+            selected: true,
+            canGenerate: existing?.canGenerate ?? true,
+            canValidate: existing?.canValidate ?? true,
+          };
+      return { ...current, [id]: next };
+    });
+    clearAuthorizationErrors();
+  };
+
+  const setLinePermission = (
+    id: string,
+    key: "canGenerate" | "canValidate",
+    value: boolean,
+  ) => {
+    setPermissions((current) => {
+      const existing = current[id] ?? {
+        selected: true,
+        canGenerate: true,
+        canValidate: true,
+      };
+      return { ...current, [id]: { ...existing, [key]: value } };
+    });
+    clearAuthorizationErrors();
+  };
+
+  const buildAuthorizations = () =>
+    Object.entries(permissions)
+      .filter(([, permission]) => permission.selected)
+      .map(([lineId, permission]) => ({
+        lineId,
+        canGenerate: permission.canGenerate,
+        canValidate: permission.canValidate,
+      }));
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
+    const authorizations = buildAuthorizations();
 
     if (technician) {
       const base = {
@@ -80,9 +179,7 @@ function TechnicianFormContent({
         email,
         specialty,
         isActive,
-        lineIds,
-        canGenerate,
-        canValidate,
+        authorizations,
       };
       const payload = password.trim() ? { ...base, password } : base;
       const validation = validateForm(updateTechnicianSchema, payload);
@@ -110,9 +207,7 @@ function TechnicianFormContent({
       email,
       specialty,
       password,
-      lineIds,
-      canGenerate,
-      canValidate,
+      authorizations,
     });
     if (!validation.success) {
       setFieldErrors(validation.errors);
@@ -142,7 +237,7 @@ function TechnicianFormContent({
       description={
         isEditing
           ? "Actualiza los datos, el estado de la cuenta y sus autorizaciones por línea."
-          : "Registra un técnico y define en qué líneas puede generar o validar planes."
+          : "Registra un técnico y define en qué líneas y con qué permisos puede generar o validar planes."
       }
       wide
       footer={
@@ -267,53 +362,80 @@ function TechnicianFormContent({
           </FormField>
 
           <div className="field formGridFull">
-            <label className="label">Líneas autorizadas</label>
-            <LineCheckboxGrid
-              lines={lines}
-              selectedIds={lineIds}
-              onToggle={toggleLine}
-              loading={linesQuery.isPending}
-            />
-            <span className="hint">
-              Marca las líneas en las que el técnico puede trabajar. Sin líneas
-              seleccionadas no tendrá autorizaciones.
-            </span>
-          </div>
-
-          <div className="field formGridFull">
-            <label className="label">Permisos en las líneas autorizadas</label>
-            <div className="checkboxRowGroup">
-              <label className="checkboxRow">
-                <input
-                  type="checkbox"
-                  checked={canGenerate}
-                  onChange={(event) => {
-                    setCanGenerate(event.target.checked);
-                    clearFieldError("canGenerate");
-                  }}
-                />
-                <span>Puede generar planes</span>
-              </label>
-              <label className="checkboxRow">
-                <input
-                  type="checkbox"
-                  checked={canValidate}
-                  onChange={(event) => {
-                    setCanValidate(event.target.checked);
-                    clearFieldError("canValidate");
-                  }}
-                />
-                <span>Puede validar planes</span>
-              </label>
-            </div>
-            {fieldErrors.canGenerate ? (
+            <label className="label">Líneas autorizadas y permisos</label>
+            {lines.length === 0 ? (
+              <span className="hint">
+                {linesQuery.isPending
+                  ? "Cargando líneas."
+                  : "No hay líneas registradas."}
+              </span>
+            ) : (
+              <div className="checkboxGrid">
+                {lines.map((line) => {
+                  const permission = permissions[line.id] ?? {
+                    selected: false,
+                    canGenerate: true,
+                    canValidate: true,
+                  };
+                  return (
+                    <div key={line.id} className="field">
+                      <label className="checkboxRow">
+                        <input
+                          type="checkbox"
+                          checked={permission.selected}
+                          onChange={() => toggleLine(line.id)}
+                          aria-label={`Autorizar ${line.name}`}
+                        />
+                        <span>
+                          {line.name} <small>({line.process})</small>
+                        </span>
+                      </label>
+                      {permission.selected ? (
+                        <div className="checkboxRowGroup">
+                          <label className="checkboxRow">
+                            <input
+                              type="checkbox"
+                              checked={permission.canGenerate}
+                              onChange={(event) =>
+                                setLinePermission(
+                                  line.id,
+                                  "canGenerate",
+                                  event.target.checked,
+                                )
+                              }
+                            />
+                            <span>Generar en {line.name}</span>
+                          </label>
+                          <label className="checkboxRow">
+                            <input
+                              type="checkbox"
+                              checked={permission.canValidate}
+                              onChange={(event) =>
+                                setLinePermission(
+                                  line.id,
+                                  "canValidate",
+                                  event.target.checked,
+                                )
+                              }
+                            />
+                            <span>Validar en {line.name}</span>
+                          </label>
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {authorizationError ? (
               <span className="errorText" role="alert">
-                {fieldErrors.canGenerate}
+                {authorizationError}
               </span>
             ) : (
               <span className="hint">
-                Si se seleccionan líneas, debe concederse al menos un permiso
-                (generar o validar).
+                Marca las líneas en las que el técnico puede trabajar y, en cada
+                una, al menos un permiso (generar o validar). Sin líneas
+                seleccionadas no tendrá autorizaciones.
               </span>
             )}
           </div>

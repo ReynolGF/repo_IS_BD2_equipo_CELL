@@ -1,3 +1,7 @@
+/**
+ * Estado efímero de interfaz compartido por el shell (sidebar móvil y paleta de comandos) implementado con Zustand.
+ */
+
 import { create } from "zustand";
 
 interface UIState {

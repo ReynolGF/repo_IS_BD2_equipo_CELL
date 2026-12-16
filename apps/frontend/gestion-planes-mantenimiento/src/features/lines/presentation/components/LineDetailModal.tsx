@@ -1,3 +1,7 @@
+/**
+ * Modal de detalle de una línea con proceso, conteo de equipos, alertas, planes activos, cumplimiento y equipos cubiertos.
+ */
+
 import { EquipmentStatusBadge } from "#/shared/components/DomainBadge";
 import { DetailList } from "#/shared/components/DetailList";
 import type { DetailItem } from "#/shared/components/DetailList";
@@ -10,6 +14,12 @@ interface LineDetailModalProps {
   onClose: () => void;
 }
 
+/**
+ * Detalle de línea cargado con `useLine`.
+ *
+ * @param props - `lineId` (null cierra) y `onClose`.
+ * @returns `DetailModal` con estados de carga/error y lista de equipos con su estado.
+ */
 export function LineDetailModal({ lineId, onClose }: LineDetailModalProps) {
   const query = useLine(lineId ?? undefined);
   const line = query.data;

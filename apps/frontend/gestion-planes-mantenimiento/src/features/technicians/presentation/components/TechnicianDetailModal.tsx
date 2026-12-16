@@ -1,3 +1,7 @@
+/**
+ * Modal de detalle de un técnico con datos, especialidad, líneas autorizadas, permisos y métricas.
+ */
+
 import { Avatar } from "#/shared/components/Avatar";
 import { Badge } from "#/shared/components/Badge";
 import { DetailList } from "#/shared/components/DetailList";
@@ -11,6 +15,11 @@ interface TechnicianDetailModalProps {
   onClose: () => void;
 }
 
+/**
+ * Detalle de técnico cargado con `useTechnician`.
+ *
+ * @param props - `technicianId` y `onClose`.
+ */
 export function TechnicianDetailModal({
   technicianId,
   onClose,
@@ -53,20 +62,54 @@ export function TechnicianDetailModal({
             ),
         },
         {
-          label: "Permisos",
-          value: (
-            <span className={sharedStyles.detailBadges}>
-              {technician.canGenerate ? (
-                <Badge tone="success">Puede generar</Badge>
-              ) : null}
-              {technician.canValidate ? (
-                <Badge tone="info">Puede validar</Badge>
-              ) : null}
-              {!technician.canGenerate && !technician.canValidate ? (
-                <Badge tone="neutral">Sin permisos</Badge>
-              ) : null}
-            </span>
-          ),
+          label:
+            technician.authorizations.length > 0
+              ? "Permisos por línea"
+              : "Permisos",
+          wide: technician.authorizations.length > 0,
+          value:
+            technician.authorizations.length > 0 ? (
+              <ul
+                style={{
+                  listStyle: "none",
+                  margin: 0,
+                  padding: 0,
+                  display: "grid",
+                  gap: 6,
+                }}
+              >
+                {technician.authorizations.map((authorization) => (
+                  <li
+                    key={authorization.lineId}
+                    className={sharedStyles.detailBadges}
+                  >
+                    <strong>{authorization.lineName}</strong>
+                    {authorization.canGenerate ? (
+                      <Badge tone="success">Puede generar</Badge>
+                    ) : null}
+                    {authorization.canValidate ? (
+                      <Badge tone="info">Puede validar</Badge>
+                    ) : null}
+                    {!authorization.canGenerate &&
+                    !authorization.canValidate ? (
+                      <Badge tone="neutral">Sin permisos</Badge>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <span className={sharedStyles.detailBadges}>
+                {technician.canGenerate ? (
+                  <Badge tone="success">Puede generar</Badge>
+                ) : null}
+                {technician.canValidate ? (
+                  <Badge tone="info">Puede validar</Badge>
+                ) : null}
+                {!technician.canGenerate && !technician.canValidate ? (
+                  <Badge tone="neutral">Sin permisos</Badge>
+                ) : null}
+              </span>
+            ),
         },
         {
           label: "Planes activos",

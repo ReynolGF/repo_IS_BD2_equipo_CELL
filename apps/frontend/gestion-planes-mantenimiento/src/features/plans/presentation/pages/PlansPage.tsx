@@ -1,3 +1,7 @@
+/**
+ * Página `/plans`: listado de planes con búsqueda, filtros por línea y estado, vista tablero/tabla, botón de generación y navegación al detalle.
+ */
+
 import { useNavigate } from "@tanstack/react-router";
 import { FilterX, LayoutGrid, Plus, Table2 } from "lucide-react";
 import { useState } from "react";
@@ -19,6 +23,9 @@ import { usePlans } from "../hooks/planHooks";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/planes.module.css";
 
+/**
+ * Search params de la página de planes (`view`, `q`, `status`, `line`).
+ */
 export interface PlansSearch {
   view: "board" | "table";
   q: string;
@@ -31,6 +38,12 @@ interface PlansPageProps {
   onSearchChange: (patch: Partial<PlansSearch>) => void;
 }
 
+/**
+ * Listado y gestión de planes.
+ *
+ * @param props - `search` y `onSearchChange(patch)` (persisten en la URL vía `PlansRoutePage`).
+ * Filtra en el cliente; muestra `GeneratePlanModal` si el rol tiene `plans.generate` y navega al nuevo plan al crearlo.
+ */
 export function PlansPage({ search, onSearchChange }: PlansPageProps) {
   const plansQuery = usePlans();
   const { hasPermission } = useAuthorization();
@@ -63,7 +76,7 @@ export function PlansPage({ search, onSearchChange }: PlansPageProps) {
       <PageHeader
         eyebrow="Planes de mantenimiento"
         title="Genera, revisa y asigna con trazabilidad"
-        description="El estado del plan, sus parámetros y las observaciones de revisión permanecen visibles para cada actor autorizado."
+        description="El estado del plan, sus parámetros y las observaciones de revisión permanecen visibles para cada actor autorizado. Los filtros se aplican sobre los planes visibles para tu rol y líneas."
         actions={
           hasPermission("plans.generate") ? (
             <Button
@@ -163,9 +176,11 @@ export function PlansPage({ search, onSearchChange }: PlansPageProps) {
           </div>
 
           <Note>
-            Los estados y la categoría del tablero son una propuesta de
-            demostración. La definición definitiva del ciclo de vida y de la
-            regla de asignación está pendiente de validación con el dominio.
+            El tablero refleja el ciclo del backend: borrador → pendiente de
+            revisión → aprobado o rechazado; aprobado pasa a en ejecución con la
+            primera intervención y se cierra explícitamente en completado.
+            «Asignado» es un estado visual cuando el plan aprobado ya tiene
+            operarios asignados.
           </Note>
 
           {filtered.length === 0 ? (
@@ -201,7 +216,7 @@ export function PlansPage({ search, onSearchChange }: PlansPageProps) {
           )}
 
           <p className={styles.footnote}>
-            {lineOptions.length} líneas visibles · Datos demostrativos.
+            {lineOptions.length} líneas visibles · Planes y líneas según el alcance de tu rol.
           </p>
         </>
       ) : null}

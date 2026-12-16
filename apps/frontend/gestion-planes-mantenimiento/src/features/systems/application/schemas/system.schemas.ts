@@ -1,3 +1,7 @@
+/**
+ * Esquemas Zod para crear, actualizar y editar en formulario un sistema/equipo.
+ */
+
 import { z } from "zod";
 import { positiveIntString } from "#/shared/validations/common.schemas";
 
@@ -14,6 +18,9 @@ const descriptionSchema = z
 
 const lineIdSchema = positiveIntString("La línea seleccionada no es válida.");
 
+/**
+ * Esquema Zod de validación para los esquemas de sistema/equipo (`createSystemSchema`).
+ */
 export const createSystemSchema = z
   .object({
     name: systemNameSchema,
@@ -22,6 +29,9 @@ export const createSystemSchema = z
   })
   .strict();
 
+/**
+ * Esquema Zod de validación para los esquemas de sistema/equipo (`updateSystemSchema`).
+ */
 export const updateSystemSchema = z
   .object({
     id: positiveIntString("El identificador del equipo no es válido."),
@@ -42,6 +52,9 @@ export const updateSystemSchema = z
     },
   );
 
+/**
+ * Esquema Zod de validación para los esquemas de sistema/equipo (`systemFormSchema`).
+ */
 export const systemFormSchema = z
   .object({
     name: systemNameSchema,
@@ -50,5 +63,11 @@ export const systemFormSchema = z
   })
   .strict();
 
+/**
+ * Datos validados de creación de equipo (`name`, `description?`, `lineId?`).
+ */
 export type CreateSystemDto = z.infer<typeof createSystemSchema>;
+/**
+ * Datos validados de actualización (`id` y al menos un campo; `lineId` vacío significa quitar de todas las líneas).
+ */
 export type UpdateSystemDto = z.infer<typeof updateSystemSchema>;

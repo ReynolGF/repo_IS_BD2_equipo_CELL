@@ -1,8 +1,15 @@
+/**
+ * Tabla genérica accesible con ordenamiento local, estados vacíos y filas navegables por clic o teclado.
+ */
+
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import styles from "#/shared/styles/components.module.css";
 
+/**
+ * Definición de una columna de `DataTable`: clave, cabecera, accesor para ordenar, render opcional, alineación y ancho.
+ */
 export interface Column<T> {
   key: string;
   header: string;

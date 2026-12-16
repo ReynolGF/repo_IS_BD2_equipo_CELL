@@ -1,3 +1,7 @@
+/**
+ * Hooks CRUD de técnicos; las mutaciones invalidan técnicos y panel.
+ */
+
 import { createCrudHooks } from "#/shared/query/createCrudHooks";
 import { dashboardKeys, technicianKeys } from "#/shared/query/queryKeys";
 import type {
@@ -25,9 +29,24 @@ const technicianCrud = createCrudHooks<
   invalidate: [dashboardKeys.all],
 });
 
+/**
+ * Consulta la lista de técnicos con métricas.
+ */
 export const useTechnicians = () => technicianCrud.useList();
+/**
+ * Consulta el detalle de un técnico por id.
+ */
 export const useTechnician = (id: string | undefined) =>
   technicianCrud.useDetail(id);
+/**
+ * Mutación de creación de técnico.
+ */
 export const useCreateTechnician = () => technicianCrud.useCreate();
+/**
+ * Mutación de actualización de técnico.
+ */
 export const useUpdateTechnician = () => technicianCrud.useUpdate();
+/**
+ * Mutación de baja lógica (desactivación) de técnico.
+ */
 export const useDeleteTechnician = () => technicianCrud.useRemove();

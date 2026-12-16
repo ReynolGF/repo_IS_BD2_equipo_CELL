@@ -1,3 +1,7 @@
+/**
+ * Panel con la tabla de tareas incluidas en el plan (tipo, criticidad, responsable si aplica, registro y fecha); cada fila abre el detalle de la tarea.
+ */
+
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
@@ -17,7 +21,10 @@ interface PlanTasksPanelProps {
   onSelectTask: (taskId: string) => void;
 }
 
-function buildTaskColumns(canViewAssignments: boolean): Column<PlanTask>[] {
+function buildTaskColumns(
+  canViewAssignments: boolean,
+  assigneeNames: string[],
+): Column<PlanTask>[] {
   return [
     {
       key: "task",
@@ -49,11 +56,15 @@ function buildTaskColumns(canViewAssignments: boolean): Column<PlanTask>[] {
       ? [
           {
             key: "assignee",
-            header: "Responsable",
-            accessor: (task: PlanTask) => task.assigneeName ?? "",
+            header: "Responsables",
+            // El backend asigna el plan a sus operarios; las tareas no tienen responsable
+            // individual, por lo que se muestran todos los operarios asignados al plan.
+            accessor: () => assigneeNames.join(", "),
             sortable: true,
-            render: (task: PlanTask) =>
-              task.assigneeName ?? (
+            render: () =>
+              assigneeNames.length > 0 ? (
+                assigneeNames.join(", ")
+              ) : (
                 <span className={styles.muted}>Sin asignar</span>
               ),
           } satisfies Column<PlanTask>,
@@ -85,6 +96,11 @@ function buildTaskColumns(canViewAssignments: boolean): Column<PlanTask>[] {
   ];
 }
 
+/**
+ * Tareas del plan.
+ *
+ * @param props - `plan`, `canViewAssignments` y `onSelectTask(taskId)`.
+ */
 export function PlanTasksPanel({
   plan,
   canViewAssignments,
@@ -105,7 +121,10 @@ export function PlanTasksPanel({
       <div className={sharedStyles.panelBody} style={{ paddingTop: 12 }}>
         <DataTable
           rows={plan.tasks}
-          columns={buildTaskColumns(canViewAssignments)}
+          columns={buildTaskColumns(
+            canViewAssignments,
+            plan.assignedOperators.map((operator) => operator.name),
+          )}
           getRowId={(task) => task.taskId}
           caption={`Tareas del plan ${plan.code}`}
           emptyMessage="El plan no contiene tareas."

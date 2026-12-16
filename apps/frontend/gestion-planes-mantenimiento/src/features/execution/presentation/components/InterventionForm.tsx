@@ -1,3 +1,7 @@
+/**
+ * Formulario para registrar una intervención sobre la tarea seleccionada: resultado (`conforme`, `con-observaciones`, `no-ejecutada`) y notas obligatorias.
+ */
+
 import { CheckCircle2, CircleAlert, CircleSlash2, Loader2, Save } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -46,6 +50,12 @@ interface InterventionFormProps {
   onRecorded?: () => void;
 }
 
+/**
+ * Formulario de intervención.
+ *
+ * @param props - `plan`, `task` y `onRecorded`.
+ * Valida con `recordInterventionSchema` y usa `useRecordIntervention`. Se deshabilita si el plan está completado o la tarea ya tiene una intervención `conforme`; en otros casos permite registrar nuevas intervenciones (el backend admite varias por tarea).
+ */
 export function InterventionForm({
   plan,
   task,

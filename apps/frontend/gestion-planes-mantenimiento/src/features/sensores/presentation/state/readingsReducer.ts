@@ -1,3 +1,7 @@
+/**
+ * Reducer puro de la página de lecturas: filtros, paginación, tiempo real, borrador de ingesta, errores y lote de lecturas.
+ */
+
 import type {
   IngestReadingInput,
   RawSensorType,
@@ -5,17 +9,28 @@ import type {
   ReadingGranularity,
 } from "../../domain/entities/sensorReading";
 
+/**
+ * Valores iniciales del borrador de ingesta por tipo de sensor (`55`, `2.5`, `550`).
+ */
 export const DRAFT_DEFAULTS: Record<RawSensorType, string> = {
   temperature: "55",
   vibration: "2.5",
   pressure: "550",
 };
 
+/**
+ * Formatea una fecha local como valor para `<input type="datetime-local">` (`YYYY-MM-DDTHH:mm`).
+ *
+ * @param date - Fecha a formatear (por defecto ahora).
+ */
 export function localDateTimeInput(date = new Date()): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/**
+ * Estado completo de la página de lecturas (filtros, paginación, borrador, errores y lote).
+ */
 export interface ReadingsState {
   lineId: string;
   systemId: string;
@@ -54,6 +69,9 @@ export type ReadingsAction =
   | { type: "batch/removed"; index: number }
   | { type: "batch/cleared" };
 
+/**
+ * Crea el estado inicial de lecturas (línea/sistema vacíos, límite 50, tiempo real activo, borrador de temperatura y lote vacío).
+ */
 export function createInitialReadingsState(): ReadingsState {
   return {
     lineId: "",

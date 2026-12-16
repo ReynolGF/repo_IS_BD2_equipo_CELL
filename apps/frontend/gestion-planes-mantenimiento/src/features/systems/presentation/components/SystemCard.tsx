@@ -1,3 +1,7 @@
+/**
+ * Tarjeta de equipo con nombre, línea, estado, criticidad, frescura del estado, enlace a sensores y acciones de edición/eliminación.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Pencil, ShieldAlert, Trash2 } from "lucide-react";
 import {
@@ -18,6 +22,12 @@ interface SystemCardProps {
   onDelete: (system: System) => void;
 }
 
+/**
+ * Tarjeta interactiva de equipo.
+ *
+ * @param props - `system`, `canViewSensors`, `canManage`, `onOpenDetail`, `onEdit` y `onDelete`.
+ * El clic/teclado abre el detalle; el enlace a sensores detiene la propagación.
+ */
 export function SystemCard({
   system,
   canViewSensors,

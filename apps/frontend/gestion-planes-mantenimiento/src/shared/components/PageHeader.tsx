@@ -1,3 +1,7 @@
+/**
+ * Cabecera estándar de página con etiqueta superior (eyebrow), título, descripción y acciones.
+ */
+
 import type { ReactNode } from "react";
 import styles from "#/shared/styles/components.module.css";
 
@@ -8,6 +12,12 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
+/**
+ * Cabecera de página.
+ *
+ * @param props - `eyebrow`, `title`, `description` y `actions`.
+ * @returns Un `<header>` con el título `h1` y el bloque de acciones.
+ */
 export function PageHeader({
   eyebrow,
   title,

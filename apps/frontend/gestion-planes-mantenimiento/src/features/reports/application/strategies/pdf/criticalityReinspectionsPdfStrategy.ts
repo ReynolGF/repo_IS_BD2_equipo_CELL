@@ -1,3 +1,7 @@
+/**
+ * Estrategia del reporte 06: encadena tres PDFs (`criticality-performance`, `top-non-compliance` y `reinspection-vs-shift`).
+ */
+
 import type { PdfStrategyFor } from "./ReportPdfStrategy";
 
 /** Reporte 06: tres PDFs de criticidad, incumplimiento y reinspección vs turno. */

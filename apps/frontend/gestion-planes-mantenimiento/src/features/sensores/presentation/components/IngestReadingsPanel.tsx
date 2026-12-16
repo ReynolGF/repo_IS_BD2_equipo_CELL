@@ -1,3 +1,7 @@
+/**
+ * Panel para construir un lote de lecturas (tipo, fecha/hora local y valor), agregarlas o quitarlas y enviarlo al backend; usa el contexto de lecturas.
+ */
+
 import { Plus, Trash2, Upload } from "lucide-react";
 import { Button } from "#/shared/components/Button";
 import { formatDateTime } from "#/shared/utils/formatDateTime";

@@ -1,3 +1,7 @@
+/**
+ * Esquemas Zod para ingesta de lecturas (rangos plausibles y fecha no futura), consultas de lecturas rechazadas/estadísticas, periodo válido y cambio de estado operativo.
+ */
+
 import { z } from "zod";
 import { positiveIntString } from "#/shared/validations/common.schemas";
 
@@ -35,6 +39,9 @@ const measuredAtSchema = z
     "La fecha de medición no puede estar en el futuro.",
   );
 
+/**
+ * Esquema de una lectura: tipo de sensor, fecha ISO válida (≤ 5 min en el futuro) y valor finito dentro del rango plausible por sensor.
+ */
 export const ingestReadingSchema = z
   .object({
     sensor_type: rawSensorTypeSchema,
@@ -55,6 +62,9 @@ export const ingestReadingSchema = z
     }
   });
 
+/**
+ * Esquema de un lote de 1 a 1000 lecturas (`{ readings }`).
+ */
 export const ingestReadingsBatchSchema = z
   .object({
     readings: z
@@ -64,6 +74,9 @@ export const ingestReadingsBatchSchema = z
   })
   .strict();
 
+/**
+ * Esquema de entrada de ingesta con `systemId` y lote de 1 a 1000 lecturas.
+ */
 export const ingestReadingsInputSchema = z
   .object({
     systemId: positiveIntString("Selecciona un sistema válido."),
@@ -74,10 +87,16 @@ export const ingestReadingsInputSchema = z
   })
   .strict();
 
+/**
+ * Esquema Zod de identificador positivo de sistema serializado como texto.
+ */
 export const systemIdSchema = positiveIntString(
   "El sistema seleccionado no es válido.",
 );
 
+/**
+ * Esquema de cambio de estado operativo (`systemId`, `status`).
+ */
 export const statusUpdateSchema = z
   .object({
     systemId: systemIdSchema,
@@ -114,6 +133,9 @@ function validPeriod(
   }
 }
 
+/**
+ * Esquema de consulta de lecturas del sistema (tipo, rango de fechas con zona horaria, `limit` 1-1000, `offset` ≥ 0 y fecha inicial ≤ final).
+ */
 export const systemReadingsQuerySchema = z
   .object({
     sensorType: rawSensorTypeSchema.optional(),
@@ -130,6 +152,9 @@ export const systemReadingsQuerySchema = z
   .strict()
   .superRefine(validPeriod);
 
+/**
+ * Esquema de paginación de lecturas rechazadas.
+ */
 export const rejectedReadingsQuerySchema = z
   .object({
     limit: z.number().int().min(1).max(1000).optional(),
@@ -137,6 +162,9 @@ export const rejectedReadingsQuerySchema = z
   })
   .strict();
 
+/**
+ * Esquema de estadísticas (tipo, fechas y granularidad `none`/`hour`/`day`).
+ */
 export const readingStatsQuerySchema = z
   .object({
     sensorType: rawSensorTypeSchema.optional(),

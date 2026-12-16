@@ -1,3 +1,7 @@
+/**
+ * Página `/technicians`: tabla de técnicos con búsqueda y filtros por especialidad/línea, indicadores, detalle, alta/edición y baja lógica para administradores.
+ */
+
 import {
   Mail,
   Pencil,
@@ -30,6 +34,11 @@ import { useDeleteTechnician, useTechnicians } from "../hooks/technicianHooks";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/technicians.module.css";
 
+/**
+ * Página del equipo técnico.
+ *
+ * Usa `useTechnicians`, `DataTable` y `useCrudDialogs`; solo es accesible para roles con `technicians.view` (administrador).
+ */
 export function TechnicianPage() {
   const techniciansQuery = useTechnicians();
   const { hasPermission } = useAuthorization();

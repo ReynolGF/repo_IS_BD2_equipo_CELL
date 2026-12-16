@@ -1,3 +1,7 @@
+/**
+ * Página `/tasks`: tabla de tareas con búsqueda, filtros por tipo/criticidad/línea, indicadores, detalle y acciones de edición/eliminación solo para tareas propias del técnico.
+ */
+
 import { Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -34,6 +38,11 @@ import { useDeleteTask, useTasks } from "../hooks/taskHooks";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/tasks.module.css";
 
+/**
+ * Página del catálogo de tareas.
+ *
+ * Usa `useTasks` y `DataTable`; muestra acciones de editar/eliminar solo si el usuario tiene `tasks.edit`/`tasks.delete` y la tarea fue creada por su `technicianId`. Los filtros son locales sobre la lista cargada.
+ */
 export function TasksPage() {
   const {
     data,

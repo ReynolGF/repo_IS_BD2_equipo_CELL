@@ -1,3 +1,7 @@
+/**
+ * Contenedor y botón de acciones compactas para filas y tarjetas; detienen la propagación del clic para no activar la navegación de la fila.
+ */
+
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import styles from "#/shared/styles/components.module.css";
 

@@ -1,3 +1,8 @@
+/**
+ * Operario de planta.
+ *
+ * Agrupa datos de usuario y perfil (`email`, `isActive`, `age`, turno) con `lineIds`/`lineNames` y métricas: `compliance` (tareas distintas intervenidas / tareas de sus planes), `assignedPlans` y `reinspections`.
+ */
 export interface Operator {
   id: string;
   name: string;

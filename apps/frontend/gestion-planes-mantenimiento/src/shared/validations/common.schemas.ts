@@ -1,3 +1,7 @@
+/**
+ * Reglas Zod reutilizadas por formularios y casos de uso: identificadores numéricos positivos, fechas ISO, correo, contraseña y turnos.
+ */
+
 import { z } from "zod";
 
 /** Identificador numérico positivo serializado como texto (ids del dominio frontend). */

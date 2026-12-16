@@ -1,3 +1,7 @@
+/**
+ * Hook reutilizable que centraliza el estado de los diálogos de alta/edición, detalle y confirmación de borrado de un catálogo CRUD, incluida la notificación de éxito y el error de borrado.
+ */
+
 import { useState } from "react";
 import { useToastStore } from "../state/toastStore";
 import { getErrorMessage } from "#/shared/utils/getErrorMessage";

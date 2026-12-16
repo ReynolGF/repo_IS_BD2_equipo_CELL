@@ -1,3 +1,7 @@
+/**
+ * Tarjetas de desempeño por plan con estado, metadatos, motivos de desequilibrio, gráfico por sistema y pasteles de distribución por tipo y por sistema.
+ */
+
 import { PlanStatusBadge } from "#/shared/components/DomainBadge";
 import { formatDate } from "#/shared/utils/formatDate";
 import { ReportPieChart } from "./ReportPieChart";

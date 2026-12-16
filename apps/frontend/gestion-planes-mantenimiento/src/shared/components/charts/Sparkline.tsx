@@ -1,3 +1,7 @@
+/**
+ * Minigráfico SVG de una serie de valores para mostrar tendencias recientes dentro de filas de estado.
+ */
+
 import styles from "./charts.module.css";
 
 interface SparklineProps {
@@ -8,6 +12,12 @@ interface SparklineProps {
   height?: number;
 }
 
+/**
+ * Línea de tendencia compacta.
+ *
+ * @param props - `values`, `label` accesible y `color`.
+ * @returns `null` si no hay valores; en caso contrario un `<svg role="img">` normalizado al rango de la serie.
+ */
 export function Sparkline({
   values,
   color = "var(--primary)",

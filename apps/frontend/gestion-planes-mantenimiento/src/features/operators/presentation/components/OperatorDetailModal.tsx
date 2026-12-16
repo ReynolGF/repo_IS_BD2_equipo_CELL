@@ -1,3 +1,7 @@
+/**
+ * Modal de detalle de un operario con datos, turno, líneas, cumplimiento, planes activos y reinspecciones.
+ */
+
 import { Avatar } from "#/shared/components/Avatar";
 import { Badge } from "#/shared/components/Badge";
 import { DetailList } from "#/shared/components/DetailList";
@@ -12,6 +16,11 @@ interface OperatorDetailModalProps {
   onClose: () => void;
 }
 
+/**
+ * Detalle de operario cargado con `useOperator`.
+ *
+ * @param props - `operatorId` y `onClose`.
+ */
 export function OperatorDetailModal({
   operatorId,
   onClose,

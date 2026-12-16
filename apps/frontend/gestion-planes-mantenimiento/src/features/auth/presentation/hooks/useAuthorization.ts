@@ -1,3 +1,7 @@
+/**
+ * Hook de autorización de interfaz: expone la sesión, el usuario, el rol, `hasPermission` (matriz de permisos) y `can` (predicados de `accessSpecs`).
+ */
+
 import { useCallback } from "react";
 import type { UserRule } from "#/shared/domain/auth/accessSpecs";
 import type { Permission } from "#/shared/domain/auth/Permission";

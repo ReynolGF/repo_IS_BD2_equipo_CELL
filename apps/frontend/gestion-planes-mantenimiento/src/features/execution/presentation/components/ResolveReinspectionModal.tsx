@@ -1,3 +1,7 @@
+/**
+ * Modal para que un técnico registre el resultado manual de una reinspección (`confirmado`, `corregido` o `descartado`).
+ */
+
 import { Check, Loader2 } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -33,6 +37,12 @@ const MANUAL_RESULTS: CompatManualResult[] = [
   "discarded",
 ];
 
+/**
+ * Resolución de reinspección.
+ *
+ * @param props - `open`, `plan` (opcional), `reinspection` y `onClose`.
+ * Valida con `resolveReinspectionSchema` y usa `useResolveReinspection`.
+ */
 export function ResolveReinspectionModal({
   open,
   plan,

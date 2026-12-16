@@ -1,3 +1,7 @@
+/**
+ * Modal para asignar un plan aprobado a uno o varios operarios compatibles con su línea; usa `useAssignPlan` y la fecha actual del navegador.
+ */
+
 import { Loader2, UserCheck } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -8,6 +12,7 @@ import { Avatar } from "#/shared/components/Avatar";
 import { Button } from "#/shared/components/Button";
 import { Modal } from "#/shared/components/Modal";
 import { useFormErrors } from "#/shared/hooks/useFormErrors";
+import { localDateString } from "#/shared/utils/formatLocalDate";
 import { getErrorMessage } from "#/shared/utils/getErrorMessage";
 import { validateForm } from "#/shared/validations/validateSchema";
 import { assignPlanFormSchema } from "../../application/schemas/plan.schemas";
@@ -22,6 +27,13 @@ interface AssignPlanModalProps {
   onClose: () => void;
 }
 
+/**
+ * Asignación de plan a operarios.
+ *
+ * @param props - `open`, `plan` y `onClose`.
+ *
+ * Comportamiento: filtra operarios activos por `lineIds.includes(plan.lineId)`, muestra como no disponibles los de otras líneas, valida con `assignPlanFormSchema`, comprueba `canPlanAction("assign", plan, ...)` (permitido en `aprobado`, `asignado` y `en-ejecucion`) y envía una mutación por operario con `assignmentDate` = fecha local actual (`localDateString()`). El backend solo registra la asignación del plan a cada operario (no reparte tareas individuales).
+ */
 export function AssignPlanModal({ open, plan, onClose }: AssignPlanModalProps) {
   if (!open) return null;
   return <AssignPlanContent plan={plan} onClose={onClose} />;
@@ -42,7 +54,10 @@ function AssignPlanContent({
     useFormErrors();
   const [selected, setSelected] = useState<string[]>([]);
 
-  const operators = operatorsQuery.data ?? [];
+  // El backend solo admite operarios activos y asignados a la línea del plan.
+  const operators = (operatorsQuery.data ?? []).filter(
+    (operator) => operator.isActive,
+  );
   const compatible = operators.filter((operator) =>
     plan ? operator.lineIds.includes(plan.lineId) : false,
   );
@@ -66,7 +81,9 @@ function AssignPlanContent({
     if (!plan) return;
     setFormError(null);
     if (!canPlanAction("assign", plan, { user, hasPermission })) {
-      setFormError("El plan ya no está aprobado para asignación.");
+      setFormError(
+        "El plan ya no está aprobado o en ejecución para asignación.",
+      );
       return;
     }
     const validation = validateForm(assignPlanFormSchema, {
@@ -79,7 +96,7 @@ function AssignPlanContent({
     }
     setFieldErrors({});
     try {
-      const assignmentDate = new Date().toISOString().slice(0, 10);
+      const assignmentDate = localDateString();
       for (const operatorId of validation.data.operatorIds) {
         await mutation.mutateAsync({
           planId: validation.data.planId,
@@ -103,7 +120,7 @@ function AssignPlanContent({
       open
       onClose={onClose}
       title="Asignar plan a operarios"
-      description="Las tareas se distribuyen de forma equilibrada. La regla definitiva de asignación debe validarse con el dominio."
+      description="Selecciona los operarios activos de la línea del plan. El backend registra la asignación del plan a cada operario (no reparte tareas individuales) con la fecha local de hoy."
       footer={
         <>
           <Button
@@ -204,8 +221,8 @@ function AssignPlanContent({
           ) : null}
 
           <p className="hint">
-            La asignación doble del mismo plan al mismo operario se rechaza. Si
-            el backend permite reasignaciones, su política debe confirmarse.
+            Solo se muestran operarios activos. El backend rechaza asignar un
+            operario de otra línea o que ya tenga otro plan en la misma fecha.
           </p>
 
           {errorMessage ? (

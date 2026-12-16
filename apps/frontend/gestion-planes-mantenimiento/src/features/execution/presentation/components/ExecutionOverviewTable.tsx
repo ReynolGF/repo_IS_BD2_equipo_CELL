@@ -1,3 +1,7 @@
+/**
+ * Tabla de planes en ejecución para jefes, técnicos y administradores, con operarios (si aplica), avance, estado, reinspecciones y cierre de plan.
+ */
+
 import { Check, ClipboardList, UserRound } from "lucide-react";
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";

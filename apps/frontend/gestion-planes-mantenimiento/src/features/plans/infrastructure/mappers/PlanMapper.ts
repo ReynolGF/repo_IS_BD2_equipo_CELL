@@ -1,3 +1,7 @@
+/**
+ * Mapper del detalle de plan de la API al modelo `Plan`, combinando intervenciones y asignaciones para derivar avance, estado `asignado` y responsables.
+ */
+
 import { INTERVENTION_RESULT_FROM_API } from "#/shared/domain/interventionResults";
 import type { PlanStatus } from "#/shared/types/domain";
 import { formatPlanCode } from "#/shared/utils/formatPlanCode";
@@ -93,6 +97,16 @@ function toAssignedOperator(api: PlanAssignmentAPI): PlanAssignedOperator {
   };
 }
 
+/**
+ * Mapper de planes.
+ *
+ * `toDomain(plan, interventions, assignments)`:
+ * - Traduce estados (`generated`→`borrador`, `validated`→`pendiente-revision`, etc.) y deriva `asignado` si el plan está `approved` con asignaciones.
+ * - Calcula `progress` y marca cada tarea con la intervención más reciente por `id_task`.
+ * - Calcula `parameters.systemCoverage` como porcentaje redondeado de sistemas sobre tareas.
+ * - Ordena revisiones y validaciones de más reciente a más antigua.
+ * - Si `assignments` es `null` (técnico sin permiso) no inventa operarios asignados.
+ */
 export class PlanMapper {
   static toDomain(
     plan: PlanDetailAPI,

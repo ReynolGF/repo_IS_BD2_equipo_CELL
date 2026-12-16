@@ -1,3 +1,7 @@
+/**
+ * Cálculo del reporte 04: agrega intervenciones por plan, operario y criticidad desde planes finales e incluye operarios asignados sin intervenciones en la ventana.
+ */
+
 import type {
   OperatorSeverityGroup,
   OperatorSeverityReport,
@@ -10,10 +14,14 @@ import {
   CRITICALITY_SORT_INDEX,
   FINAL_PLAN_STATUSES,
   asNullableDate,
+  asNullableNumber,
+  asNumber,
   asString,
   cutoffDate,
+  formatPlanCode,
   mapCriticality,
   round1,
+  tableRows,
   type LoadedPlan,
 } from "./reportUtils";
 
@@ -71,16 +79,76 @@ function buildOperatorSeverityReport(
   };
 }
 
+/**
+ * Construye el reporte de desempeño por operario y criticidad.
+ *
+ * @param gateway - `ReportGateway`.
+ * @param filter - Filtro.
+ * @returns Filas por plan/operario/criticidad con `compliance` (cumplidas/intervenciones) y `taskCompliance` (tareas distintas cumplidas / tareas del plan), grupos por criticidad y resumen. Añade filas con cero intervenciones para operarios asignados a planes finales.
+ */
+/**
+ * Alternativa para roles sin acceso a `GET /plans` (operario): usa sus planes asignados
+ * (`GET /operators/me/plans`) y el reporte JSON `operator-performance` del backend por plan.
+ *
+ * El backend no devuelve el id del operario ni el cumplimiento por tareas distintas en ese
+ * reporte, por lo que `operatorId` usa el nombre y `taskCompliance` queda en `null`.
+ */
+async function buildReportFromBackend(
+  gateway: ReportGateway,
+): Promise<OperatorSeverityReport> {
+  const summaries = await gateway.loadOperatorPlanSummaries();
+  const groups = await Promise.all(
+    summaries.map(async (summary) => {
+      const planId = String(summary.id_plan);
+      const createdAt = asNullableDate(summary.creation_date);
+      const planCode = formatPlanCode(planId, createdAt);
+      const lineName = asString(summary.line_name, "Línea");
+      const report = await gateway.fetchReport("operator-performance", {
+        id_plan: planId,
+      });
+      return tableRows(report, "operators").map(
+        (row): OperatorSeverityRow => ({
+          planId,
+          planCode,
+          lineName,
+          operatorId: asString(row.operator, "-"),
+          operatorName: asString(row.operator, "-"),
+          criticality: mapCriticality(row.criticality_level),
+          tasks: asNumber(row.interventions),
+          completed: asNumber(row.fulfilled),
+          compliance: asNullableNumber(row.compliance_rate) ?? 0,
+          taskCompliance: null,
+        }),
+      );
+    }),
+  );
+  return buildOperatorSeverityReport(groups.flat());
+}
+
+/**
+ * Construye el reporte 04 (desempeño de operarios por plan y criticidad).
+ *
+ * Con acceso a `GET /plans` agrega las intervenciones de los planes finales (incluyendo
+ * operarios asignados sin intervenciones en la ventana). Si el rol no puede listar planes
+ * (operario), usa sus planes asignados y el reporte JSON `operator-performance` del backend.
+ */
 export async function getOperatorSeverityReport(
   gateway: ReportGateway,
   filter: ReportFilter,
 ): Promise<OperatorSeverityReport> {
-  const lines = await gateway.resolveLines(filter.lineId);
+  const lines = filter.lineIds
+    ? await gateway.resolveLines(filter.lineId, filter.lineIds)
+    : await gateway.resolveLines(filter.lineId);
   if (lines.length === 0) return buildOperatorSeverityReport([]);
 
   const lineIds = new Set(lines.map((line) => line.id));
   const lineNames = new Map(lines.map((line) => [line.id, line.name]));
-  const summaries = await gateway.loadAllPlanSummaries();
+  let summaries: Awaited<ReturnType<ReportGateway["loadAllPlanSummaries"]>>;
+  try {
+    summaries = await gateway.loadAllPlanSummaries();
+  } catch {
+    return buildReportFromBackend(gateway);
+  }
   const plans: LoadedPlan[] = summaries
     .filter((plan) => lineIds.has(String(plan.id_line)))
     .map((plan) => gateway.toLoadedPlan(plan, lineNames));

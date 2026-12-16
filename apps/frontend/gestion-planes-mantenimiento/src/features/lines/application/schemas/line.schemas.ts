@@ -1,3 +1,7 @@
+/**
+ * Esquemas Zod para crear y actualizar líneas de producción.
+ */
+
 import { z } from "zod";
 import { positiveIntString } from "#/shared/validations/common.schemas";
 
@@ -13,6 +17,9 @@ const processSchema = z
   .min(1, "El proceso productivo es obligatorio.")
   .max(255, "El proceso no puede superar 255 caracteres.");
 
+/**
+ * Esquema Zod de validación para los esquemas de línea (`createLineSchema`).
+ */
 export const createLineSchema = z
   .object({
     name: lineNameSchema,
@@ -20,6 +27,9 @@ export const createLineSchema = z
   })
   .strict();
 
+/**
+ * Esquema Zod de validación para los esquemas de línea (`updateLineSchema`).
+ */
 export const updateLineSchema = z
   .object({
     id: positiveIntString("El identificador de la línea no es válido."),
@@ -35,5 +45,11 @@ export const updateLineSchema = z
     },
   );
 
+/**
+ * Datos validados para crear una línea (`name`, `process`).
+ */
 export type CreateLineDto = z.infer<typeof createLineSchema>;
+/**
+ * Datos validados para actualizar una línea (`id` y al menos un campo opcional).
+ */
 export type UpdateLineDto = z.infer<typeof updateLineSchema>;

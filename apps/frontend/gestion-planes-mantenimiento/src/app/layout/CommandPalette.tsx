@@ -1,3 +1,7 @@
+/**
+ * Paleta de comandos (`/`) para navegar entre secciones de la aplicación filtrando por nombre de sección o módulo, sin búsqueda de negocio contra el backend.
+ */
+
 import { CornerDownLeft } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "#/shared/components/Modal";

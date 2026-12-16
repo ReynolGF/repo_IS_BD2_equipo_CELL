@@ -1,3 +1,7 @@
+/**
+ * Regla de dominio que convierte las últimas lecturas de temperatura, vibración y presión en una criticidad (`low`/`medium`/`high`).
+ */
+
 import type { Criticality } from "#/shared/types/domain";
 
 /**
@@ -58,12 +62,18 @@ function calculateCriticality(
   );
 }
 
+/**
+ * Últimas lecturas disponibles por magnitud (valores opcionales).
+ */
 export interface SensorSnapshot {
   temperature?: number;
   vibration?: number;
   pressure?: number;
 }
 
+/**
+ * Resultado de la evaluación: criticidad (`null` si faltan magnitudes) y nota explicativa.
+ */
 export interface CriticalityEvaluation {
   criticality: Criticality | null;
   note: string | null;

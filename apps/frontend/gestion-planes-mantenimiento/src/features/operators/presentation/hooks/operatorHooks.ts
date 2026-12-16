@@ -1,3 +1,7 @@
+/**
+ * Hooks CRUD de operarios; las mutaciones invalidan operarios, turnos, ejecución y panel.
+ */
+
 import { createCrudHooks } from "#/shared/query/createCrudHooks";
 import {
   dashboardKeys,
@@ -30,9 +34,24 @@ const operatorCrud = createCrudHooks<
   invalidate: [shiftKeys.all, executionKeys.all, dashboardKeys.all],
 });
 
+/**
+ * Consulta la lista de operarios con métricas.
+ */
 export const useOperators = () => operatorCrud.useList();
+/**
+ * Consulta el detalle de un operario por id.
+ */
 export const useOperator = (id: string | undefined) =>
   operatorCrud.useDetail(id);
+/**
+ * Mutación de creación de operario.
+ */
 export const useCreateOperator = () => operatorCrud.useCreate();
+/**
+ * Mutación de actualización de operario.
+ */
 export const useUpdateOperator = () => operatorCrud.useUpdate();
+/**
+ * Mutación de baja lógica (desactivación) de operario.
+ */
 export const useDeleteOperator = () => operatorCrud.useRemove();

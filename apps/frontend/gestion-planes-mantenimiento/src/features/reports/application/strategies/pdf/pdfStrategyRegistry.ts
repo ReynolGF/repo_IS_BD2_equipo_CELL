@@ -1,3 +1,7 @@
+/**
+ * Registro de estrategias PDF por tipo de reporte y función de acceso `getPdfStrategy`.
+ */
+
 import {
   criticalityReinspectionsPdfStrategy,
 } from "./criticalityReinspectionsPdfStrategy";
@@ -20,6 +24,12 @@ export const PDF_STRATEGY_REGISTRY: {
   "criticality-reinspections": criticalityReinspectionsPdfStrategy,
 };
 
+/**
+ * Obtiene la estrategia de exportación PDF de un tipo de reporte.
+ *
+ * @param key - Clave del reporte.
+ * @returns Estrategia registrada (`PdfStrategyFor<K>`).
+ */
 export function getPdfStrategy<K extends ReportPdfStrategyKey>(
   key: K,
 ): PdfStrategyFor<K> {

@@ -592,7 +592,9 @@ describe("ReportsIndexPage", () => {
         expect.stringContaining("/reports/criticality-reinspections"),
       ]),
     );
-    expect(screen.getByText(/Datos calculados por el backend/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Datos desde la API y el alcance de tu rol/),
+    ).toBeInTheDocument();
   });
 });
 

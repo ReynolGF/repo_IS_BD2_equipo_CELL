@@ -186,9 +186,9 @@ describe("DashboardHero", () => {
     expect(screen.getByText("15 jun")).toBeInTheDocument();
     expect(screen.getByText("1 líneas visibles")).toBeInTheDocument();
     expect(
-      screen.getByRole("img", { name: "Cumplimiento demostrativo 85%" }),
+      screen.getByRole("img", { name: "Cumplimiento 85%" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Cumplimiento demo")).toBeInTheDocument();
+    expect(screen.getByText("Cumplimiento")).toBeInTheDocument();
     expect(screen.getByText("3")).toBeInTheDocument();
   });
 
@@ -439,7 +439,10 @@ describe("DashboardBottomStrip", () => {
     );
     expect(await screen.findByText("5 elementos monitoreados")).toBeInTheDocument();
     expect(screen.queryByText(/tareas disponibles/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Abrir reportes/ })).not.toBeInTheDocument();
+    // El jefe también tiene reports.view: el enlace a reportes está disponible.
+    expect(
+      screen.getByRole("link", { name: /Abrir reportes/ }),
+    ).toHaveAttribute("href", "/reports");
   });
 });
 

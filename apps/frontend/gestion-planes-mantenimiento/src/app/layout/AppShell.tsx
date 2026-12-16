@@ -1,3 +1,7 @@
+/**
+ * Estructura visual de la aplicación autenticada: barra lateral de navegación, cabecera con búsqueda, notificaciones y usuario, contenedor principal y paleta de comandos.
+ */
+
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
@@ -13,12 +17,8 @@ import { BrandMark } from "#/shared/components/BrandMark";
 import { Avatar } from "#/shared/components/Avatar";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import { useLogout } from "#/features/auth/presentation/hooks/useLogout";
-import {
-  SessionUnavailableState,
-} from "#/features/auth/presentation/components/SessionUnavailableState";
-import {
-  clearPrivateState,
-} from "#/features/auth/presentation/utils/clearPrivateState";
+import { SessionUnavailableState } from "#/features/auth/presentation/components/SessionUnavailableState";
+import { clearPrivateState } from "#/features/auth/presentation/utils/clearPrivateState";
 import { useSessionStore } from "#/features/auth/presentation/store/sessionStore";
 import { ROLES } from "#/shared/domain/auth/Role";
 import { useToastStore } from "../state/toastStore";
@@ -35,6 +35,11 @@ const todayFormatter = new Intl.DateTimeFormat("es-CO", {
   month: "short",
 });
 
+/**
+ * Contenedor (shell) de todas las vistas autenticadas.
+ *
+ * Responsabilidades: renderizar la navegación lateral (`SideNavBar`), la cabecera, el usuario y el cierre de sesión (`useLogout`), y el `<main>` donde se monta el `Outlet` de rutas. Efectos secundarios: actualiza `document.title` con el título de la ruta, cierra el sidebar al navegar, registra el atajo de teclado `/` para abrir `CommandPalette`, comprueba cada 60 s la expiración de la sesión y escucha el evento global `mantenia:session-expired` (emitido por `HttpClient` ante un 401) para limpiar el estado privado y redirigir a `/login`. Si no hay usuario muestra `SessionUnavailableState`.
+ */
 export function AppShell({ children }: PropsWithChildren) {
   const { user } = useAuthorization();
   const navigate = useNavigate();
@@ -123,7 +128,10 @@ export function AppShell({ children }: PropsWithChildren) {
       ) : null}
       <aside
         id="app-sidebar"
-        className={[styles.sidebar, sidebarOpen ? styles.sidebarOpen : undefined]
+        className={[
+          styles.sidebar,
+          sidebarOpen ? styles.sidebarOpen : undefined,
+        ]
           .filter(Boolean)
           .join(" ")}
         aria-label="Navegación principal"
@@ -215,13 +223,6 @@ export function AppShell({ children }: PropsWithChildren) {
             </button>
             <span className={styles.today}>{todayLabel}</span>
             <NotificationsMenu />
-            <div className={styles.topbarUser}>
-              <Avatar name={user.name} soft />
-              <div>
-                <strong>{user.name.split(" ")[0]}</strong>
-                <span>{ROLES[user.role]}</span>
-              </div>
-            </div>
           </div>
         </header>
 

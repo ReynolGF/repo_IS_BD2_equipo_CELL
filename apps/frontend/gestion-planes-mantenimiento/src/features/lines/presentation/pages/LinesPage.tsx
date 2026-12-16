@@ -1,3 +1,7 @@
+/**
+ * Página `/lines`: catálogo de líneas en tarjetas con búsqueda local, indicadores, detalle, alta/edición y eliminación (solo con `lines.manage`).
+ */
+
 import {
   Factory,
   Gauge,
@@ -30,6 +34,11 @@ import { useDeleteLine, useLines } from "../hooks/lineHooks";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/lines.module.css";
 
+/**
+ * Página de líneas de producción.
+ *
+ * Filtra las líneas por `canAccessLine` según la sesión, realiza búsqueda local por nombre/proceso/equipo, muestra métricas agregadas y usa `useCrudDialogs` para los modales. La eliminación solo se ofrece con permiso `lines.manage` y el backend rechaza (409) si hay dependencias.
+ */
 export function LinesPage() {
   const linesQuery = useLines();
   const { user, can, hasPermission } = useAuthorization();

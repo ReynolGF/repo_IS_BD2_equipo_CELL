@@ -1,5 +1,10 @@
+/**
+ * Página `/sensors/readings`: envuelve el contenido en `ReadingsProvider` y compone filtros, lecturas en vivo, estado por sistema y línea, lecturas crudas paginadas, estadísticas, ingesta manual y lecturas rechazadas según permisos.
+ */
+
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, Play, RefreshCw, Square } from "lucide-react";
 import { Button } from "#/shared/components/Button";
 import { Note } from "#/shared/components/Note";
 import { PageHeader } from "#/shared/components/PageHeader";
@@ -18,6 +23,11 @@ import { ReadingsProvider } from "../state/ReadingsProvider";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/sensor-readings.module.css";
 
+/**
+ * Página de lecturas y estado.
+ *
+ * Envuelve `SensorsReadingsContent` en `ReadingsProvider`. `SensorsReadingsContent` usa `useReadingsWorkspace` y muestra bloques condicionados por `canRead` (lecturas/estadísticas) y `canManage` (ingesta y rechazadas).
+ */
 export function SensorsReadingsPage() {
   return (
     <ReadingsProvider>
@@ -27,7 +37,8 @@ export function SensorsReadingsPage() {
 }
 
 function SensorsReadingsContent() {
-  const workspace = useReadingsWorkspace();
+  const [simulation, setSimulation] = useState(false);
+  const workspace = useReadingsWorkspace(simulation);
   const {
     canManage,
     canRead,
@@ -84,13 +95,30 @@ function SensorsReadingsContent() {
         title="Lecturas y estado de sensores"
         description="Consulta lecturas crudas, rechazadas y estadísticas por sistema o línea; actualiza el estado operativo y envía lotes de prueba compatibles con la API."
         actions={
-          <Button
-            variant="secondary"
-            icon={<RefreshCw size={16} aria-hidden="true" />}
-            onClick={refreshAll}
-          >
-            Actualizar
-          </Button>
+          <>
+            {canManage ? (
+              <Button
+                variant={simulation ? "danger" : "ghost"}
+                icon={
+                  simulation ? (
+                    <Square size={14} aria-hidden="true" />
+                  ) : (
+                    <Play size={15} aria-hidden="true" />
+                  )
+                }
+                onClick={() => setSimulation((active) => !active)}
+              >
+                {simulation ? "Detener simulación" : "Simular lecturas"}
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              icon={<RefreshCw size={16} aria-hidden="true" />}
+              onClick={refreshAll}
+            >
+              Actualizar
+            </Button>
+          </>
         }
       />
 

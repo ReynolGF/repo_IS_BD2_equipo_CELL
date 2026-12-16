@@ -1,3 +1,7 @@
+/**
+ * Vista de tabla de planes con columnas de código, creador, fecha, tareas, cobertura, mezcla, avance y estado; cada fila abre el detalle.
+ */
+
 import { Loader2 } from "lucide-react";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
@@ -89,6 +93,12 @@ const COLUMNS: Column<Plan>[] = [
   },
 ];
 
+/**
+ * Tabla de planes.
+ *
+ * @param props - `plans`, `isFetching` y `onOpenPlan`.
+ * Usa `DataTable` con orden local.
+ */
 export function PlanTable({ plans, isFetching, onOpenPlan }: PlanTableProps) {
   return (
     <section className={sharedStyles.panel}>

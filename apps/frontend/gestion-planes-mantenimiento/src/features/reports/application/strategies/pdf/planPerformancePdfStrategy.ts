@@ -1,3 +1,7 @@
+/**
+ * Estrategia del reporte 05: una petición `lines-comparison` para la línea seleccionada o todas las visibles.
+ */
+
 import type { PdfStrategyFor } from "./ReportPdfStrategy";
 import { pdfSortParams } from "./pdfSortParams";
 

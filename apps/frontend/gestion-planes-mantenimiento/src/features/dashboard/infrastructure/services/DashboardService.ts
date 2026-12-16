@@ -1,3 +1,7 @@
+/**
+ * Implementación de `DashboardRepository`: reúne en paralelo planes, líneas, reinspecciones pendientes, total de tareas e intervenciones de los últimos planes finales, y los agrega con `DashboardMapper`.
+ */
+
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
 import type { DashboardSummary } from "../../domain/models/DashboardSummary";
@@ -26,6 +30,13 @@ const INTERVENTION_STATUSES = new Set([
   "completed",
 ]);
 
+/**
+ * Servicio del panel.
+ *
+ * Llama a `GET /plans?limit=200` (o `GET /operators/me/plans` si el rol es operario), `GET /lines?limit=200`, `GET /reinspections?status=pending&limit=1` y calcula el total de tareas visibles (`GET /technicians/me/authorizations` + `GET /lines/{id}/tasks?limit=1`). Después consulta `GET /plans/{id}/interventions` para hasta 30 planes recientes en estados `approved`, `in_execution` o `completed` (con `Promise.allSettled`, ignorando fallos individuales). Los errores de reinspecciones o del total de tareas se degradan a `0`/`null`.
+ *
+ * Limitaciones: los listados se truncan a 200 elementos y las líneas no se filtran en el cliente por `scope.lineIds`.
+ */
 export class DashboardService
   extends BaseHttpService
   implements DashboardRepository
@@ -41,11 +52,17 @@ export class DashboardService
       this.loadOpenReinspections(),
       this.loadTotalTasks(scope),
     ]);
+    // Alineado con el backend: admin y jefe ven todas las líneas; técnico y operario solo
+    // las de su alcance (`scope.lineIds`), igual que sus planes y reinspecciones.
+    const canViewAllLines = scope.role === "admin" || scope.role === "boss";
+    const visibleLines = canViewAllLines
+      ? lines
+      : lines.filter((line) => scope.lineIds.includes(String(line.id_line)));
     const interventions = await this.loadInterventions(plans);
 
     return DashboardMapper.toDomain({
       plans,
-      lines,
+      lines: visibleLines,
       interventions,
       openReinspections,
       totalTasks,

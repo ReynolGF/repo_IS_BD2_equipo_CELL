@@ -1,12 +1,25 @@
+/**
+ * Mapper de usuario operario + líneas + métricas al modelo `Operator`, con etiquetas de turno en español.
+ */
+
 import type { Operator } from "../../domain/models/Operator";
 
+/**
+ * Turnos aceptados por la API (`morning`, `afternoon`, `night`).
+ */
 export type ShiftAPI = "morning" | "afternoon" | "night";
 
+/**
+ * Línea mínima de un operario (`id_line`, `name`).
+ */
 export interface OperatorLineAPI {
   id_line: number;
   name: string;
 }
 
+/**
+ * Datos normalizados de origen de un operario.
+ */
 export interface OperatorSource {
   id_operator: number;
   id_user: number;
@@ -23,6 +36,9 @@ const SHIFT_LABELS: Record<ShiftAPI, string> = {
   night: "Noche",
 };
 
+/**
+ * Mapper que construye `Operator` a partir de la fuente, sus líneas y métricas calculadas.
+ */
 export class OperatorMapper {
   static toDomain(
     source: OperatorSource,

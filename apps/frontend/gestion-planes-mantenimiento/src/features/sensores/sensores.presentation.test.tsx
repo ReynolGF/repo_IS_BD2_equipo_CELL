@@ -965,6 +965,52 @@ describe("SensorsPage", () => {
   });
 });
 
+describe("SensorsPage: alcance por rol y simulación opt-in", () => {
+  it("como operario redirige a lecturas y estado sin consultar lecturas de sensores", async () => {
+    useSessionStore.setState({
+      session: makeSession({ user: userForRole("operator") }),
+    });
+    const systemsSpy = vi
+      .spyOn(systemUseCases, "getSystems")
+      .mockResolvedValue([]);
+    const liveSpy = vi.spyOn(sensorUseCases, "getLiveSensors");
+    const historySpy = vi.spyOn(sensorUseCases, "getSensorSeries");
+    const { router } = renderWithProviders(
+      <SensorsPage search={search} onSearchChange={() => {}} />,
+      { path: "/sensors" },
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/sensors/readings"),
+    );
+    expect(systemsSpy).not.toHaveBeenCalled();
+    expect(liveSpy).not.toHaveBeenCalled();
+    expect(historySpy).not.toHaveBeenCalled();
+  });
+
+  it("la simulación es opt-in para técnico/admin y se activa solo con el botón", async () => {
+    useSessionStore.setState({
+      session: makeSession({ user: userForRole("technician") }),
+    });
+    vi.spyOn(systemUseCases, "getSystems").mockResolvedValue([]);
+    vi.spyOn(sensorUseCases, "getLiveSensors").mockResolvedValue(
+      makeLiveSnapshot({ systems: [] }),
+    );
+    vi.spyOn(sensorUseCases, "getSensorSeries").mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderWithProviders(
+      <SensorsPage search={search} onSearchChange={() => {}} />,
+      { path: "/sensors" },
+    );
+    expect(await screen.findByRole("button", { name: /Simular lecturas/ })).toBeInTheDocument();
+    const simulation = vi.mocked(useSensorAutoSimulation);
+    expect(simulation).toHaveBeenLastCalledWith(false);
+    await user.click(screen.getByRole("button", { name: /Simular lecturas/ }));
+    expect(simulation).toHaveBeenLastCalledWith(true);
+    await user.click(screen.getByRole("button", { name: /Detener simulación/ }));
+    expect(simulation).toHaveBeenLastCalledWith(false);
+  });
+});
+
 describe("SensorsReadingsPage", () => {
   const line = makeLine({ id: "1", name: "Línea 1" });
   const systems = [

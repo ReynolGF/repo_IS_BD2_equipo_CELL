@@ -1,3 +1,7 @@
+/**
+ * Barra de filtros de la vista de sensores: línea, sistema para histórico, ventana temporal y métrica (control segmentado).
+ */
+
 import { Segmented } from "#/shared/components/Segmented";
 import { SENSOR_METRIC_LABELS } from "#/shared/types/domain";
 import sharedStyles from "#/shared/styles/components.module.css";
@@ -26,6 +30,12 @@ const METRIC_OPTIONS = (
   };
 });
 
+/**
+ * Filtros de sensores.
+ *
+ * @param props - `search`, `lineOptions`, `systemOptions` y `onSearchChange`.
+ * Al cambiar la línea limpia el sistema seleccionado.
+ */
 export function SensorFilters({
   search,
   lineOptions,

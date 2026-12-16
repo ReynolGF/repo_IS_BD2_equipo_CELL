@@ -1,5 +1,12 @@
+/**
+ * Esquema Zod del formulario de inicio de sesión: correo normalizado a minúsculas y contraseña no vacía.
+ */
+
 import { z } from "zod";
 
+/**
+ * Esquema Zod de validación para el DTO y esquema de inicio de sesión (`loginRequestSchema`).
+ */
 export const loginRequestSchema = z
   .object({
     email: z
@@ -16,4 +23,7 @@ export const loginRequestSchema = z
   })
   .strict();
 
+/**
+ * Datos validados de la petición de login (`email`, `password`).
+ */
 export type LoginRequestDto = z.infer<typeof loginRequestSchema>;

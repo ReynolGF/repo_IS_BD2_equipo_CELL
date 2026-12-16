@@ -1,3 +1,7 @@
+/**
+ * Implementación de `SystemRepository`: CRUD de equipos con gestión de pertenencia a líneas y cálculo de criticidad a partir de lecturas de sensores.
+ */
+
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
 import type { System } from "../../domain/models/System";
@@ -16,6 +20,16 @@ import {
   lineLookupPageSchema,
 } from "../schemas/systemApi.schema";
 
+/**
+ * Servicio de sistemas/equipos.
+ *
+ * - `createSystem`: crea con `POST /equipment` y asocia a la línea indicada con `PUT /lines/{id}/equipment/{id}`.
+ * - `updateSystem`: actualiza nombre/descripción con `PATCH /equipment/{id}`; si se indica `lineId`, sincroniza pertenencias (vacío quita de todas las líneas; una línea concreta quita de las demás y asocia la destino).
+ * - `getAllSystems`: `GET /equipment?limit=200` + `GET /lines?limit=200` y, si `includeCriticality`, consulta `GET /equipment/{id}/readings?limit=300` por equipo para evaluar la criticidad con `evaluateSensorCriticality` (los fallos se degradan a `null`).
+ * - `deleteSystem`: `DELETE /equipment/{id}`.
+ *
+ * Efectos: varias peticiones por equipo/lectura y listados limitados a 200.
+ */
 export class SystemService extends BaseHttpService implements SystemRepository {
   constructor(http: HttpClient) {
     super(http);

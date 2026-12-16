@@ -1,3 +1,7 @@
+/**
+ * Fachada `ReportService` que implementa `ReportRepository`: delega la exportación PDF en `ReportGateway` y cada reporte en su módulo de cálculo.
+ */
+
 import type { HttpClient } from "#/shared/http/httpClient";
 import type { ReportPdfFile, ReportPdfOptions } from "../../domain/entities/reportPdf";
 import type {

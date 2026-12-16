@@ -1,3 +1,7 @@
+/**
+ * Generador determinista de lecturas simuladas de temperatura, vibración y presión por sistema y segundo, dentro de los rangos plausibles del backend.
+ */
+
 import type { IngestReadingInput, RawSensorType } from "./sensorReading";
 
 /** Intervalo entre lotes simulados; coincide con el refresco de las vistas en vivo. */

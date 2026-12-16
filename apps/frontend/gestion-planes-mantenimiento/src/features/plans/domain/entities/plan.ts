@@ -1,3 +1,7 @@
+/**
+ * Modelo de dominio del plan de mantenimiento, sus tareas, revisiones, validaciones y operarios asignados.
+ */
+
 import type {
   Criticality,
   InterventionResult,
@@ -21,6 +25,11 @@ interface PlanParameters {
   totalTasks: number;
 }
 
+/**
+ * Tarea incluida en un plan con su estado de ejecución y resultado de la última intervención.
+ *
+ * `assigneeId`/`assigneeName` solo se rellenan cuando el plan tiene exactamente un operario asignado.
+ */
 export interface PlanTask {
   taskId: string;
   /** El backend no guarda título: se usa la descripción de la tarea. */
@@ -37,6 +46,9 @@ export interface PlanTask {
   completedAt: string | null;
 }
 
+/**
+ * Revisión del jefe de planta (`aprobar`/`rechazar`) con revisor, observaciones y fecha.
+ */
 export interface PlanReview {
   id: string;
   decision: "aprobar" | "rechazar";
@@ -45,12 +57,18 @@ export interface PlanReview {
   createdAt: string;
 }
 
+/**
+ * Operario asignado al plan con fecha de asignación.
+ */
 export interface PlanAssignedOperator {
   id: string;
   name: string;
   assignedAt: string;
 }
 
+/**
+ * Validación técnica del plan con técnico, observaciones y fecha.
+ */
 export interface PlanValidation {
   id: string;
   technicianName: string;
@@ -58,6 +76,11 @@ export interface PlanValidation {
   createdAt: string;
 }
 
+/**
+ * Plan de mantenimiento de dominio.
+ *
+ * `status` añade el estado derivado `asignado` cuando el plan está `approved` y tiene operarios asignados. `parameters.systemCoverage` es un porcentaje calculado (`system_coverage / total_task_count`), aunque el backend guarde el número de sistemas. `progress` es el porcentaje de tareas con al menos una intervención.
+ */
 export interface Plan {
   id: string;
   /** Código visible derivado del identificador real y del año de creación. */

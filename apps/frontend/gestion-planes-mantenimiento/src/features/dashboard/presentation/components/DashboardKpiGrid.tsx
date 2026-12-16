@@ -1,8 +1,18 @@
+/**
+ * Cuatro tarjetas de indicadores del panel: planes en curso, cumplimiento, equipos fuera de operación normal y reinspecciones pendientes.
+ */
+
 import { ClipboardList, RotateCcw, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Badge } from "#/shared/components/Badge";
 import type { DashboardSummary } from "../../domain/models/DashboardSummary";
 import styles from "../styles/dashboard.module.css";
 
+/**
+ * Rejilla de KPIs.
+ *
+ * @param props - `summary`.
+ * @returns Tarjetas con tono condicional según los valores (cumplimiento >= 80, alertas, reinspecciones).
+ */
 export function DashboardKpiGrid({ summary }: { summary: DashboardSummary }) {
   return (
     <div className={styles.kpiGrid}>
@@ -32,7 +42,7 @@ export function DashboardKpiGrid({ summary }: { summary: DashboardSummary }) {
         </div>
         <strong>{summary.compliance}%</strong>
         <span className={styles.kpiLabel}>Cumplimiento de tareas</span>
-        <p>Cálculo demostrativo sobre planes finales</p>
+        <p>Intervenciones cumplidas / intervenciones registradas</p>
       </div>
 
       <div className={styles.kpiCard}>
@@ -62,7 +72,7 @@ export function DashboardKpiGrid({ summary }: { summary: DashboardSummary }) {
         </div>
         <strong>{summary.openReinspections}</strong>
         <span className={styles.kpiLabel}>Reinspecciones pendientes</span>
-        <p>Solicitudes virtuales asociadas a planes</p>
+        <p>Reinspecciones en estado pendiente</p>
       </div>
     </div>
   );

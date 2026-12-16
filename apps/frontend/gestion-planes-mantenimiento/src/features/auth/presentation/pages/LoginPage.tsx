@@ -1,3 +1,7 @@
+/**
+ * Página pública `/login`: formulario de correo/contraseña con validación Zod, cuentas de demostración que autocompletan credenciales y mensajes de error.
+ */
+
 import { useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -56,6 +60,11 @@ const DEMO_ACCOUNTS: DemoAccount[] = [
   },
 ];
 
+/**
+ * Pantalla de inicio de sesión.
+ *
+ * @returns Formulario accesible con validación (`loginRequestSchema` + `validateForm`), alternancia de visibilidad de contraseña y botones de cuenta demo. Al enviar usa `useLogin`; al tener éxito muestra toast y navega a `/`. No persiste credenciales en el cliente.
+ */
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -211,7 +220,7 @@ export function LoginPage() {
             </div>
 
             <div className={styles.formMeta}>
-              <span>Sesión JWT · acceso 8 h</span>
+              <span>Sesión JWT · vigencia definida por el servidor</span>
               <span>Token de acceso</span>
             </div>
 

@@ -1,3 +1,7 @@
+/**
+ * Badges especializados que traducen valores de dominio (tipo de tarea, criticidad, estado de equipo, resultado de intervención y estado del plan) a etiquetas y tonos visuales.
+ */
+
 import {
   Activity,
   AlertTriangle,
@@ -52,6 +56,12 @@ const resultIcon: Record<InterventionResult, typeof CircleCheck> = {
   "no-ejecutada": CircleDashed,
 };
 
+/**
+ * Badge del tipo de tarea (`preventive`, `corrective`, `predictive`).
+ *
+ * @param props - `type`.
+ * @returns Etiqueta traducida con tono semántico.
+ */
 export function TaskTypeBadge({ type }: { type: TaskType }) {
   return (
     <Badge tone={typeTone[type]} dot>
@@ -60,6 +70,11 @@ export function TaskTypeBadge({ type }: { type: TaskType }) {
   );
 }
 
+/**
+ * Badge de criticidad (`low`, `medium`, `high`) con icono y tono asociados.
+ *
+ * @param props - `criticality`.
+ */
 export function CriticalityBadge({
   criticality,
 }: {
@@ -79,6 +94,11 @@ export function CriticalityBadge({
   );
 }
 
+/**
+ * Badge del estado operativo traducido al vocabulario de UI (`operative`, `in-risk`, `stoped`).
+ *
+ * @param props - `status`.
+ */
 export function EquipmentStatusBadge({ status }: { status: EquipmentStatus }) {
   return (
     <Badge tone={equipmentTone[status]} dot>
@@ -87,8 +107,16 @@ export function EquipmentStatusBadge({ status }: { status: EquipmentStatus }) {
   );
 }
 
+/**
+ * Alias de `EquipmentStatusBadge` para los componentes de sistemas y sensores.
+ */
 export const SystemStatusBadge = EquipmentStatusBadge;
 
+/**
+ * Badge del resultado de una intervención (`conforme`, `con-observaciones`, `no-ejecutada`) con icono y tono.
+ *
+ * @param props - `result`.
+ */
 export function InterventionResultBadge({
   result,
 }: {
@@ -103,6 +131,11 @@ export function InterventionResultBadge({
   );
 }
 
+/**
+ * Badge del estado de un plan de mantenimiento según `PLAN_STATUS_TONES` y `PLAN_STATUS_LABELS`.
+ *
+ * @param props - `status`.
+ */
 export function PlanStatusBadge({ status }: { status: PlanStatus }) {
   return (
     <Badge tone={PLAN_STATUS_TONES[status]} dot={status === "en-ejecucion"}>

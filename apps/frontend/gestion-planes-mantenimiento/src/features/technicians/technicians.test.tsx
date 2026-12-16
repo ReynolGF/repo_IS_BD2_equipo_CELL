@@ -529,6 +529,46 @@ describe("TechnicianService", () => {
     );
   });
 
+  it("sincroniza autorizaciones por línea con permisos independientes", async () => {
+    const backend = createBackend();
+    backend.plans = [];
+    backend.tasksByLine = {};
+    const { service, http } = createTechnicianService(backend);
+    const updated = await service.updateTechnician({
+      id: "10",
+      authorizations: [
+        { lineId: "1", canGenerate: true, canValidate: true },
+        { lineId: "2", canGenerate: true, canValidate: true },
+        { lineId: "3", canGenerate: true, canValidate: false },
+      ],
+    });
+    // Línea 1 ya tenía ambos permisos: no se reescribe.
+    expect(http.put).not.toHaveBeenCalledWith(
+      "/lines/1/authorizations/10",
+      expect.anything(),
+      true,
+    );
+    // Línea 2 actualiza generación.
+    expect(http.put).toHaveBeenCalledWith(
+      "/lines/2/authorizations/10",
+      { can_generate: true, can_validate: true },
+      true,
+    );
+    // Línea 3 se añade solo con generación.
+    expect(http.put).toHaveBeenCalledWith(
+      "/lines/3/authorizations/10",
+      { can_generate: true, can_validate: false },
+      true,
+    );
+    expect(updated.lineIds.sort()).toEqual(["1", "2", "3"]);
+    expect(updated.authorizations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ lineId: "2", canGenerate: true, canValidate: true }),
+        expect.objectContaining({ lineId: "3", canGenerate: true, canValidate: false }),
+      ]),
+    );
+  });
+
   it("actualiza datos y sincroniza autorizaciones: añade, actualiza y elimina", async () => {
     const backend = createBackend();
     backend.plans = [];
@@ -670,9 +710,15 @@ describe("TechnicianFormModal", () => {
     await user.type(screen.getByLabelText(/Correo electrónico/), "n@x.co");
     await user.type(screen.getByLabelText(/Especialidad/), "Mecánica");
     await user.type(screen.getByLabelText(/Contraseña/), "secreta123");
-    await user.click(screen.getByRole("checkbox", { name: /Línea 1/ }));
-    await user.click(screen.getByRole("checkbox", { name: "Puede generar planes" }));
-    await user.click(screen.getByRole("checkbox", { name: "Puede validar planes" }));
+    await user.click(
+      screen.getByRole("checkbox", { name: "Autorizar Línea 1" }),
+    );
+    await user.click(
+      screen.getByRole("checkbox", { name: "Generar en Línea 1" }),
+    );
+    await user.click(
+      screen.getByRole("checkbox", { name: "Validar en Línea 1" }),
+    );
     await user.click(screen.getByRole("button", { name: "Crear técnico" }));
     expect(
       await screen.findByText(
@@ -682,7 +728,7 @@ describe("TechnicianFormModal", () => {
     expect(createSpy).not.toHaveBeenCalled();
   });
 
-  it("crea técnico con líneas y permisos seleccionados", async () => {
+  it("crea técnico con permisos independientes por línea", async () => {
     const createSpy = vi
       .spyOn(technicianUseCases, "createTechnician")
       .mockResolvedValue(makeTechnician());
@@ -696,8 +742,18 @@ describe("TechnicianFormModal", () => {
     await user.type(screen.getByLabelText(/Correo electrónico/), "n@x.co");
     await user.type(screen.getByLabelText(/Especialidad/), "Eléctrica");
     await user.type(screen.getByLabelText(/Contraseña/), "secreta123");
-    await user.click(screen.getByRole("checkbox", { name: /Línea 2/ }));
-    await user.click(screen.getByRole("checkbox", { name: "Puede validar planes" }));
+    await user.click(
+      screen.getByRole("checkbox", { name: "Autorizar Línea 1" }),
+    );
+    await user.click(
+      screen.getByRole("checkbox", { name: "Generar en Línea 1" }),
+    );
+    await user.click(
+      screen.getByRole("checkbox", { name: "Autorizar Línea 2" }),
+    );
+    await user.click(
+      screen.getByRole("checkbox", { name: "Validar en Línea 2" }),
+    );
     await user.click(screen.getByRole("button", { name: "Crear técnico" }));
     await waitFor(() =>
       expect(createSpy).toHaveBeenCalledWith({
@@ -705,9 +761,10 @@ describe("TechnicianFormModal", () => {
         email: "n@x.co",
         specialty: "Eléctrica",
         password: "secreta123",
-        lineIds: ["2"],
-        canGenerate: true,
-        canValidate: false,
+        authorizations: [
+          { lineId: "1", canGenerate: false, canValidate: true },
+          { lineId: "2", canGenerate: true, canValidate: false },
+        ],
       }),
     );
     expect(useToastStore.getState().toasts[0]).toMatchObject({
@@ -723,6 +780,14 @@ describe("TechnicianFormModal", () => {
       email: "laura@x.co",
       specialty: "Mecánica",
       lineIds: ["1"],
+      authorizations: [
+        {
+          lineId: "1",
+          lineName: "Línea 1",
+          canGenerate: true,
+          canValidate: true,
+        },
+      ],
       canGenerate: true,
       canValidate: true,
       isActive: true,
@@ -744,9 +809,9 @@ describe("TechnicianFormModal", () => {
       email: "laura@x.co",
       specialty: "Mecánica",
       isActive: false,
-      lineIds: ["1"],
-      canGenerate: true,
-      canValidate: true,
+      authorizations: [
+        { lineId: "1", canGenerate: true, canValidate: true },
+      ],
     });
   });
 });
@@ -764,6 +829,7 @@ describe("TechnicianDetailModal", () => {
       makeTechnician({
         name: "Laura Detalle",
         lineNames: ["Línea 1"],
+        authorizations: [],
         canGenerate: true,
         canValidate: false,
         activePlans: null,
@@ -782,7 +848,13 @@ describe("TechnicianDetailModal", () => {
 
   it("muestra Sin permisos cuando ambos están desactivados", async () => {
     vi.spyOn(technicianUseCases, "getTechnician").mockResolvedValue(
-      makeTechnician({ canGenerate: false, canValidate: false, lineNames: [] }),
+      makeTechnician({
+        authorizations: [],
+        lineIds: [],
+        canGenerate: false,
+        canValidate: false,
+        lineNames: [],
+      }),
     );
     renderWithProviders(
       <TechnicianDetailModal technicianId="10" onClose={() => {}} />,

@@ -655,11 +655,12 @@ describe("SensorService", () => {
     );
     expect(bySystem.map((item) => item.systemId)).toEqual(["10"]);
 
+    // El sistema 10 pertenece a las líneas 1 y 2: el filtro por línea usa todos sus line_ids.
     const byLine = await service.getHistory(
       { range: "24h", metric: "vibration", lineId: "2" },
       { allLines: true, lineIds: [] },
     );
-    expect(byLine.map((item) => item.systemId)).toEqual(["11"]);
+    expect(byLine.map((item) => item.systemId)).toEqual(["10", "11"]);
   });
 
   it("getHistory devuelve vacío si no hay sistemas visibles o lecturas válidas", async () => {

@@ -1,3 +1,7 @@
+/**
+ * Página `/` (Panel de operación): compone hero, KPIs, gráficos, planes prioritarios, alertas de equipos, líneas, intervenciones recientes y franja inferior a partir de `useDashboardSummary`.
+ */
+
 import { useState } from "react";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import {
@@ -26,6 +30,11 @@ import { useDashboardGreeting } from "../hooks/useDashboardGreeting";
 import { useDashboardSummary } from "../hooks/useDashboardSummary";
 import styles from "../styles/dashboard.module.css";
 
+/**
+ * Página del panel.
+ *
+ * Gestiona los estados de carga y error, abre `SystemDetailModal` y `LineDetailModal` al pulsar alertas o líneas, y muestra una nota con la fórmula de cumplimiento y el alcance de líneas del rol.
+ */
 export function DashboardPage() {
   const { user } = useAuthorization();
   const summaryQuery = useDashboardSummary();
@@ -90,10 +99,11 @@ export function DashboardPage() {
       <DashboardBottomStrip summary={summary} />
 
       <Note>
-        Los indicadores de cumplimiento y la distribución del ciclo de planes
-        son demostrativos. Las fórmulas oficiales, la categoría del tablero y
-        los estados del ciclo deben validarse con el dominio antes de usarse
-        como cifras de gestión.
+        El cumplimiento se calcula como intervenciones con resultado conforme
+        sobre las intervenciones registradas; el resto de indicadores se
+        derivan de los planes, líneas e intervenciones visibles para tu rol
+        (admin y jefe: todas las líneas; técnico y operario: solo las de su
+        alcance).
       </Note>
 
       <SystemDetailModal

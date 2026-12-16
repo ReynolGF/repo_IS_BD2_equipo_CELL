@@ -1,3 +1,7 @@
+/**
+ * Barra de progreso accesible con valor limitado a 0-100 y tonos de color.
+ */
+
 import styles from "#/shared/styles/components.module.css";
 
 interface ProgressBarProps {
@@ -13,6 +17,12 @@ const toneStyles: Record<NonNullable<ProgressBarProps["tone"]>, string> = {
   danger: "var(--danger)",
 };
 
+/**
+ * Barra de progreso.
+ *
+ * @param props - `value` (0-100), `label` accesible y `tone` (`brand`, `success`, `warning`, `danger`).
+ * @returns Un `div` con `role="progressbar"` y `aria-valuenow` redondeado.
+ */
 export function ProgressBar({
   value,
   label,

@@ -1,6 +1,13 @@
+/**
+ * Store externo (fuera de React) que conserva hasta 60 puntos en vivo por filtro para dibujar las gráficas de `LiveMonitoringPanel`.
+ */
+
 import type { SensorMetric } from "#/shared/types/domain";
 import type { LiveSensorSnapshot } from "../../domain/entities/sensorSeries";
 
+/**
+ * Punto del buffer en vivo: instante, clave de filtro y valores por métrica.
+ */
 export interface LiveChartPoint {
   timestamp: Date;
   filterKey: string;
@@ -59,4 +66,9 @@ class LiveHistoryStore {
   }
 }
 
+/**
+ * Instancia única de `LiveHistoryStore`.
+ *
+ * `record(filterKey, systemId, snapshot)` agrega un punto si cambia el instante; si cambia el filtro reinicia el buffer. Notifica a los suscriptores (`useSyncExternalStore`). Máximo 60 puntos.
+ */
 export const liveHistoryStore = new LiveHistoryStore();

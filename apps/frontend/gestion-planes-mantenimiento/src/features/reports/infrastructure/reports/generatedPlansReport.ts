@@ -1,3 +1,7 @@
+/**
+ * Cálculo del reporte 01: consulta `line-plans` por línea y `lines-comparison` para equilibrio y sistemas; filtra por fecha de creación en cliente.
+ */
+
 import type {
   GeneratedPlanReport,
   GeneratedPlanReportRow,
@@ -94,11 +98,27 @@ function mapGeneratedPlans(
   };
 }
 
+/**
+ * Construye el reporte de planes generados.
+ *
+ * @param gateway - `ReportGateway`.
+ * @param filter - Filtro (`lineId`, `days`).
+ * @returns Filas con código, estado, criticidad, parámetros, equilibrio y sistemas; gráfico de planes por línea y resumen. El periodo `days` y los sistemas/equilibrio se resuelven en el cliente.
+ */
+/**
+ * Construye el reporte 01 de planes generados.
+ *
+ * Resuelve las líneas visibles para el rol (acotadas a `filter.lineIds` cuando la sesión es
+ * de técnico u operario), consulta `line-plans` por línea y `lines-comparison` para equilibrio
+ * y sistemas cubiertos, y filtra por fecha de creación en el cliente.
+ */
 export async function getGeneratedPlansReport(
   gateway: ReportGateway,
   filter: ReportFilter,
 ): Promise<GeneratedPlanReport> {
-  const lines = await gateway.resolveLines(filter.lineId);
+  const lines = filter.lineIds
+    ? await gateway.resolveLines(filter.lineId, filter.lineIds)
+    : await gateway.resolveLines(filter.lineId);
   if (lines.length === 0) return mapGeneratedPlans([], null, filter);
 
   const comparisonQuery = filter.lineId ? { id_line: filter.lineId } : {};

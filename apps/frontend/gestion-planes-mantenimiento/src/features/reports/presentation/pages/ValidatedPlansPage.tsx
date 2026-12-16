@@ -1,3 +1,7 @@
+/**
+ * Página `/reports/validated-plans`: resumen, gráfico de validaciones por revisor, filtro local por revisor y tabla de validaciones con enlace al plan.
+ */
+
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Badge } from "#/shared/components/Badge";
@@ -55,6 +59,11 @@ function countByReviewer(rows: ValidatedPlanReportRow[]) {
   }));
 }
 
+/**
+ * Reporte 03 (planes validados).
+ *
+ * Aplica un filtro local adicional por revisor y adapta el contexto PDF a las filas filtradas; enlaza cada plan a `/plans/$planId`.
+ */
 export function ValidatedPlansPage() {
   const [reviewer, setReviewer] = useState("");
   const {
@@ -175,7 +184,7 @@ export function ValidatedPlansPage() {
       reportLabel="Reporte 03 · Validaciones"
       title="Planes validados por revisor"
       description="Consulta qué planes validó cada revisor, cuándo y con qué observaciones quedaron en el expediente."
-      disclaimer="Datos tomados del reporte de planes validados por técnico del backend para cada revisor. El código del plan se deriva como PM-AAAA-NNN; la fecha de creación, el creador y la criticidad se completan desde el listado de planes. El filtro por línea y por período se aplica en el cliente sobre la línea y la fecha de validación."
+      disclaimer="Datos tomados de las validaciones registradas en el detalle de cada plan accesible para tu rol (el backend acota las líneas visibles: admin y jefe todas; técnico sus líneas autorizadas; operario sus planes asignados). El código del plan se deriva como PM-AAAA-NNN; el filtro por línea y por período se aplica en el cliente sobre la línea y la fecha de validación."
       loadingLabel="Calculando validaciones."
       errorMessage="No fue posible recuperar los planes validados."
       filterControls={
@@ -224,7 +233,7 @@ export function ValidatedPlansPage() {
           <ReportChartCard
             title="Validaciones por revisor"
             subtitle="Distribución de validaciones en la ventana."
-            action={<Badge tone="neutral">Aprobaciones</Badge>}
+            action={<Badge tone="neutral">Validaciones</Badge>}
           >
             <HorizontalBarSummary
               data={chartData}

@@ -1,3 +1,7 @@
+/**
+ * Control segmentado genérico para alternar entre opciones excluyentes (por ejemplo, vista tablero/tabla o métrica de sensores).
+ */
+
 import type { ReactNode } from "react";
 import styles from "#/shared/styles/components.module.css";
 
@@ -14,6 +18,12 @@ interface SegmentedProps<T extends string> {
   label: string;
 }
 
+/**
+ * Grupo de botones exclusivos.
+ *
+ * @param props - `value`, `options` (`value`, `label`, `icon`), `onChange` y `label` accesible del grupo.
+ * @returns Un `div role="group"` con botones `aria-pressed`.
+ */
 export function Segmented<T extends string>({
   value,
   options,

@@ -1,3 +1,7 @@
+/**
+ * Hook que calcula una sola vez el saludo según la hora y la fecha de hoy para el panel.
+ */
+
 import { useState } from "react";
 import { formatDate } from "#/shared/utils/formatDate";
 

@@ -596,29 +596,6 @@
   color: var(--text-muted);
 }
 
-.topbarUser {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-left: 4px;
-}
-
-.topbarUser div {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-
-.topbarUser strong {
-  font-size: 0.72rem;
-  color: var(--text);
-}
-
-.topbarUser span {
-  font-size: 0.61rem;
-  color: var(--text-muted);
-}
-
 .main {
   flex: 1;
   padding: 10px clamp(18px, 2.6vw, 34px) 48px;

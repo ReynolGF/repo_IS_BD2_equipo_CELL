@@ -1,3 +1,7 @@
+/**
+ * Vista del operario: selector de planes asignados, cabecera del plan, lista de tareas con selección, formulario de intervención e historial de intervenciones.
+ */
+
 import { Check, ChevronRight } from "lucide-react";
 import { Badge } from "#/shared/components/Badge";
 import { CriticalityBadge, TaskTypeBadge } from "#/shared/components/DomainBadge";

@@ -1,3 +1,7 @@
+/**
+ * Casos de uso de planes: listado, detalle, generación, validación, revisión y asignación, validando cada comando con Zod.
+ */
+
 import { validateSchema } from "#/shared/validations/validateSchema";
 import type { Plan } from "../domain/entities/plan";
 import type { PlanRepository } from "../domain/repositories/PlanRepository";
@@ -12,6 +16,12 @@ import {
   type ValidatePlanDto,
 } from "./schemas/plan.schemas";
 
+/**
+ * Crea los casos de uso de planes.
+ *
+ * @param repository - `PlanRepository`.
+ * @returns `getPlans`, `getPlan`, `generatePlan`, `validatePlan`, `reviewPlan` y `assignPlan`. Cada operación de escritura valida su DTO con el esquema Zod correspondiente antes de llamar al repositorio.
+ */
 export function createPlanUseCases(repository: PlanRepository) {
   return {
     getPlans: (): Promise<Plan[]> => repository.getAllPlans(),

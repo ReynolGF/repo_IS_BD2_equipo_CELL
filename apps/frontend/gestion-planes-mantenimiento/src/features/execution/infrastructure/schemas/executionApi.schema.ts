@@ -1,3 +1,7 @@
+/**
+ * Esquemas Zod de líneas, planes, asignaciones, intervenciones, reinspecciones y planes del operario.
+ */
+
 import { z } from "zod";
 import {
   criticalitySchema,
@@ -5,12 +9,18 @@ import {
   taskTypeSchema,
 } from "#/shared/validations/api.schemas";
 
+/**
+ * Línea de la API con proceso productivo.
+ */
 export const lineReadSchema = z.object({
   id_line: z.number().int(),
   name: z.string(),
   production_process: z.string(),
 });
 
+/**
+ * Resumen de plan de la API.
+ */
 export const planReadSchema = z.object({
   id_plan: z.number().int(),
   creation_date: z.string(),
@@ -57,6 +67,9 @@ const planRevisionSchema = z.object({
   manager_name: z.string(),
 });
 
+/**
+ * Detalle de plan con tareas, conteos, validaciones y revisiones.
+ */
 export const planDetailSchema = planReadSchema.extend({
   tasks: z.array(planTaskSchema),
   actual_type_counts: z.record(z.string(), z.number().int()),
@@ -72,6 +85,9 @@ const assignmentSchema = z.object({
   id_plan: z.number().int(),
 });
 
+/**
+ * Lista de asignaciones de un plan.
+ */
 export const assignmentListSchema = z.array(assignmentSchema);
 
 const interventionResultSchema = z.enum([
@@ -80,6 +96,9 @@ const interventionResultSchema = z.enum([
   "unfulfilled",
 ]);
 
+/**
+ * Intervención de la API.
+ */
 export const interventionSchema = z.object({
   id_intervention: z.number().int(),
   occurred_at: z.string(),
@@ -92,8 +111,14 @@ export const interventionSchema = z.object({
   operator_name: z.string(),
 });
 
+/**
+ * Lista de intervenciones.
+ */
 export const interventionListSchema = z.array(interventionSchema);
 
+/**
+ * Reinspección de la API.
+ */
 export const reinspectionSchema = z.object({
   id_reinspection: z.number().int(),
   request_date: z.string(),
@@ -113,6 +138,9 @@ export const reinspectionSchema = z.object({
   resolver_technician_name: z.string().nullable(),
 });
 
+/**
+ * Planes del operario agrupados por línea.
+ */
 export const operatorLinePlansSchema = z.array(
   z.object({
     line: lineReadSchema,

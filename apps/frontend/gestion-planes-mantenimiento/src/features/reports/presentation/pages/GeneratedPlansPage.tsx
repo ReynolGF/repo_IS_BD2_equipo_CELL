@@ -1,3 +1,7 @@
+/**
+ * Página `/reports/generated-plans`: resumen, gráfico de planes por línea y tabla de planes generados con equilibrio y sistemas; orden de tabla sincronizado con la exportación PDF.
+ */
+
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
@@ -14,6 +18,11 @@ import { useReportPage } from "../hooks/useReportPage";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
 
+/**
+ * Reporte 01 (planes generados).
+ *
+ * Usa `useReportPage` con la estrategia `generated-plans`; deshabilita la exportación si no hay líneas visibles o la consulta está pendiente.
+ */
 export function GeneratedPlansPage() {
   const {
     filters,

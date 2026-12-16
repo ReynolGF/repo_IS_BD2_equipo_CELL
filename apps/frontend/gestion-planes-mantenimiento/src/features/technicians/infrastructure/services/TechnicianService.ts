@@ -1,8 +1,13 @@
+/**
+ * Implementación de `TechnicianRepository`: CRUD de usuarios técnicos vía `/users`, gestión de autorizaciones por línea (`/lines/{id}/authorizations/{id}`) y cálculo de planes activos y tareas creadas.
+ */
+
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
 import type { Technician } from "../../domain/models/Technician";
 import type {
   CreateTechnicianCommand,
+  TechnicianAuthorizationInput,
   TechnicianRepository,
   UpdateTechnicianCommand,
 } from "../../domain/repositories/TechnicianRepository";
@@ -19,6 +24,15 @@ import {
 
 const ACTIVE_PLAN_STATUSES = new Set(["approved", "in_execution"]);
 
+/**
+ * Servicio de técnicos.
+ *
+ * - `getAllTechnicians()`: `GET /users?occupation=technician&limit=200`, líneas, planes (`/plans?limit=200`), tareas por línea (`/lines/{id}/tasks?limit=200`) y autorizaciones por técnico (`/technicians/{id}/authorizations`).
+ * - `createTechnician()`: `POST /users` y crea autorizaciones con `PUT /lines/{id}/authorizations/{id_technician}` (permisos por línea si se envían `authorizations`; si no, la forma abreviada `lineIds` + `canGenerate`/`canValidate`).
+ * - `updateTechnician()`: `PATCH /users/{id_user}` y sincroniza autorizaciones por línea (añade, actualiza o elimina según `authorizations`, o según `lineIds` + permisos booleanos en la forma abreviada).
+ * - `deleteTechnician()`: baja lógica con `PATCH /users/{id_user}` `{ is_active: false }`.
+ * - `getTechnicianById()`: filtra la lista completa devuelta por `getAllTechnicians()`.
+ */
 export class TechnicianService
   extends BaseHttpService
   implements TechnicianRepository
@@ -41,7 +55,12 @@ export class TechnicianService
       },
       technicianUserSchema,
     );
-    if (technician.lineIds && technician.lineIds.length > 0) {
+    if (technician.authorizations !== undefined) {
+      await this.updateAuthorizationEntries(
+        created.id_technician,
+        technician.authorizations,
+      );
+    } else if (technician.lineIds && technician.lineIds.length > 0) {
       await this.updateAuthorizations(
         created.id_technician,
         technician.lineIds,
@@ -79,7 +98,12 @@ export class TechnicianService
       technicianUserSchema,
     );
 
-    if (technician.lineIds !== undefined) {
+    if (technician.authorizations !== undefined) {
+      await this.syncAuthorizationEntries(
+        user.id_technician,
+        technician.authorizations,
+      );
+    } else if (technician.lineIds !== undefined) {
       await this.syncAuthorizations(
         user.id_technician,
         technician.lineIds,
@@ -234,35 +258,58 @@ export class TechnicianService
     );
   }
 
-  private async syncAuthorizations(
+  private async updateAuthorizationEntries(
     idTechnician: number,
-    lineIds: string[],
-    canGenerate: boolean,
-    canValidate: boolean,
+    entries: TechnicianAuthorizationInput[],
+  ): Promise<void> {
+    await Promise.all(
+      entries.map(async (entry) => {
+        await this.putValidated(
+          `/lines/${entry.lineId}/authorizations/${idTechnician}`,
+          {
+            can_generate: entry.canGenerate,
+            can_validate: entry.canValidate,
+          },
+          technicianAuthorizationSchema,
+        );
+      }),
+    );
+  }
+
+  /**
+   * Sincroniza autorizaciones por línea: añade las nuevas, actualiza solo las que cambiaron
+   * de permisos y elimina las que ya no están en el destino.
+   */
+  private async syncAuthorizationEntries(
+    idTechnician: number,
+    entries: TechnicianAuthorizationInput[],
   ): Promise<void> {
     const current = await this.loadAuthorizations(idTechnician);
     const currentById = new Map(
       current.map((item) => [String(item.id_line), item]),
     );
-    const targetIds = new Set(lineIds);
+    const targetIds = new Set(entries.map((entry) => entry.lineId));
 
-    const toAdd = lineIds.filter((id) => !currentById.has(id));
-    const toUpdate = lineIds.filter((id) => {
-      const existing = currentById.get(id);
+    const toAdd = entries.filter((entry) => !currentById.has(entry.lineId));
+    const toUpdate = entries.filter((entry) => {
+      const existing = currentById.get(entry.lineId);
       return (
         existing !== undefined &&
-        (existing.can_generate !== canGenerate ||
-          existing.can_validate !== canValidate)
+        (existing.can_generate !== entry.canGenerate ||
+          existing.can_validate !== entry.canValidate)
       );
     });
     const toRemove = current
       .map((item) => String(item.id_line))
       .filter((id) => !targetIds.has(id));
 
-    const putAuthorization = (lineId: string) =>
+    const putAuthorization = (entry: TechnicianAuthorizationInput) =>
       this.putValidated(
-        `/lines/${lineId}/authorizations/${idTechnician}`,
-        { can_generate: canGenerate, can_validate: canValidate },
+        `/lines/${entry.lineId}/authorizations/${idTechnician}`,
+        {
+          can_generate: entry.canGenerate,
+          can_validate: entry.canValidate,
+        },
         technicianAuthorizationSchema,
       );
 
@@ -275,5 +322,21 @@ export class TechnicianService
         ),
       ),
     ]);
+  }
+
+  private async syncAuthorizations(
+    idTechnician: number,
+    lineIds: string[],
+    canGenerate: boolean,
+    canValidate: boolean,
+  ): Promise<void> {
+    await this.syncAuthorizationEntries(
+      idTechnician,
+      lineIds.map((lineId) => ({
+        lineId,
+        canGenerate,
+        canValidate,
+      })),
+    );
   }
 }

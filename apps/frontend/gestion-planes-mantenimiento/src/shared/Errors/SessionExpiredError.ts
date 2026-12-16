@@ -1,3 +1,7 @@
+/**
+ * Error de aplicación emitido por `HttpClient` cuando una petición autenticada recibe 401; la sesión local ya fue limpiada en ese momento.
+ */
+
 import { AppError } from "./AppError";
 
 /** La sesión dejó de ser válida (token ausente, vencido o rechazado por la API). */

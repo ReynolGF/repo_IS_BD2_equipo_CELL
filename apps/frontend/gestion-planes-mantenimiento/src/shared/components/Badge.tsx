@@ -1,3 +1,7 @@
+/**
+ * Etiqueta visual reutilizable con tonos semánticos (`BadgeTone`) usada por todos los badges de dominio y estados.
+ */
+
 import type { ReactNode } from "react";
 import type { BadgeTone } from "#/shared/types/ui";
 import styles from "#/shared/styles/components.module.css";
@@ -19,6 +23,12 @@ interface BadgeProps {
   className?: string;
 }
 
+/**
+ * Etiqueta de estado o categoría.
+ *
+ * @param props - `children`, `tone` (tono visual, por defecto `neutral`), `dot` (punto indicador) y `className`.
+ * @returns Un `<span>` con las clases del tono seleccionado.
+ */
 export function Badge({
   children,
   tone = "neutral",

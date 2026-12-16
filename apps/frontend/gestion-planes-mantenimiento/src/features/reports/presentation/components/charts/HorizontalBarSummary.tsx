@@ -1,3 +1,7 @@
+/**
+ * Resumen de barras horizontales con valor numérico y descripción por fila, usado en reportes de planes y validaciones.
+ */
+
 import styles from "../../styles/report-charts.module.css";
 import type { ReportBarDatum } from "./chartTypes";
 

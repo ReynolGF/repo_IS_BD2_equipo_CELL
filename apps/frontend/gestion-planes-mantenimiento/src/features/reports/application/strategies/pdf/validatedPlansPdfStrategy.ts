@@ -1,3 +1,7 @@
+/**
+ * Estrategia del reporte 03: una petición `validated-plans` por cada revisor distinto presente en las filas visibles.
+ */
+
 import type { PdfStrategyFor } from "./ReportPdfStrategy";
 import { pdfSortParams } from "./pdfSortParams";
 

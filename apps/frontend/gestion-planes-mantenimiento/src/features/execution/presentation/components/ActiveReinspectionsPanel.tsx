@@ -1,3 +1,7 @@
+/**
+ * Panel de reinspecciones abiertas de los planes visibles para jefes, técnicos y administradores, con acción para registrar resultado.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, RotateCcw } from "lucide-react";
 import { Badge } from "#/shared/components/Badge";
@@ -17,15 +21,18 @@ import styles from "../styles/execution.module.css";
 interface ActiveReinspectionsPanelProps {
   plans: ExecutionPlan[];
   canResolveReinspection: boolean;
-  userName: string | undefined;
   onResolve: (plan: ExecutionPlan, reinspection: ExecutionReinspection) => void;
 }
 
-/** Solicitudes de reinspección que requieren atención técnica. */
+/**
+ * Solicitudes de reinspección pendientes que requieren atención técnica.
+ *
+ * Cualquier técnico con permiso de resolución ve el botón (el backend comprueba que esté
+ * autorizado en la línea del plan), aunque la solicitud tenga un técnico de apoyo asignado.
+ */
 export function ActiveReinspectionsPanel({
   plans,
   canResolveReinspection,
-  userName,
   onResolve,
 }: ActiveReinspectionsPanelProps) {
   return (
@@ -68,9 +75,7 @@ export function ActiveReinspectionsPanel({
                 </div>
                 <div className={styles.reinspectionActions}>
                   {canResolveReinspection &&
-                  canReinspectionAction("resolve", reinspection.status) &&
-                  (!reinspection.supportTechnicianName ||
-                    reinspection.supportTechnicianName === userName) ? (
+                  canReinspectionAction("resolve", reinspection.status) ? (
                     <Button
                       variant="subtle"
                       size="small"

@@ -1,3 +1,7 @@
+/**
+ * Clase base abstracta para servicios de infraestructura: expone `HttpClient` y helpers que validan la respuesta con Zod (`getValidated`, `postValidated`, `patchValidated`, `putValidated`, `getBlob`, `deleteRequest`).
+ */
+
 import type { AxiosResponse } from "axios";
 import type { ZodType, z } from "zod";
 import { validateSchema } from "#/shared/validations/validateSchema";

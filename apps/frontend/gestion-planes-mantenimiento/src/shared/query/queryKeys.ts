@@ -11,12 +11,18 @@ export const dashboardKeys = {
     ["dashboard", "summary", role, lines, operatorId ?? ""] as const,
 };
 
+/**
+ * Claves de caché de líneas (`all`, `list`, `detail`).
+ */
 export const lineKeys = {
   all: ["lines"] as const,
   list: () => ["lines", "list"] as const,
   detail: (id: string) => ["lines", "detail", id] as const,
 };
 
+/**
+ * Claves de caché de sistemas/equipos; la lista incluye `includeCriticality` para separar consultas con y sin criticidad.
+ */
 export const systemKeys = {
   all: ["systems"] as const,
   list: (includeCriticality: boolean) =>
@@ -24,40 +30,61 @@ export const systemKeys = {
   detail: (id: string) => ["systems", "detail", id] as const,
 };
 
+/**
+ * Claves de caché del catálogo de tareas.
+ */
 export const taskKeys = {
   all: ["tasks"] as const,
   list: () => ["tasks", "list"] as const,
   detail: (id: string) => ["tasks", "detail", id] as const,
 };
 
+/**
+ * Claves de caché de operarios.
+ */
 export const operatorKeys = {
   all: ["operators"] as const,
   list: () => ["operators", "list"] as const,
   detail: (id: string) => ["operators", "detail", id] as const,
 };
 
+/**
+ * Claves de caché de técnicos.
+ */
 export const technicianKeys = {
   all: ["technicians"] as const,
   list: () => ["technicians", "list"] as const,
   detail: (id: string) => ["technicians", "detail", id] as const,
 };
 
+/**
+ * Claves de caché de turnos.
+ */
 export const shiftKeys = {
   all: ["shifts"] as const,
 };
 
+/**
+ * Claves de caché de planes.
+ */
 export const planKeys = {
   all: ["plans"] as const,
   list: () => ["plans", "list"] as const,
   detail: (id: string) => ["plans", "detail", id] as const,
 };
 
+/**
+ * Alcance de sesión (rol, operario y líneas) usado para separar las claves de caché de ejecución y evitar mezclar datos entre usuarios.
+ */
 export interface ExecutionKeyScope {
   role?: string;
   operatorId?: string;
   lineIds?: string[];
 }
 
+/**
+ * Claves de caché de ejecución: lista, resumen del operario, intervenciones por plan, técnicos de apoyo y reinspecciones.
+ */
 export const executionKeys = {
   all: ["execution"] as const,
   list: (scope: ExecutionKeyScope | null) =>
@@ -129,6 +156,9 @@ function reportKey<F>(kind: ReportKey, filter: F) {
   return ["reports", kind, filter] as const;
 }
 
+/**
+ * Claves de caché de los seis reportes; cada una incluye el filtro (`lineId`, `days`).
+ */
 export const reportKeys = {
   all: ["reports"] as const,
   generatedPlans: <F>(filter: F) => reportKey("generated-plans", filter),
@@ -140,6 +170,9 @@ export const reportKeys = {
     reportKey("criticality-reinspection", filter),
 };
 
+/**
+ * Claves de caché de las consultas en vivo e históricas de sensores.
+ */
 export const sensorKeys = {
   all: ["sensors"] as const,
   live: <Q, S>(query: Q, scope: S) => ["sensors", "live", query, scope] as const,
@@ -147,6 +180,9 @@ export const sensorKeys = {
     ["sensors", "history", query, scope] as const,
 };
 
+/**
+ * Claves de caché de lecturas crudas, rechazadas, estadísticas y estado operativo de sensores.
+ */
 export const sensorReadingKeys = {
   all: ["sensor-readings"] as const,
   statusAll: ["sensor-readings", "status"] as const,

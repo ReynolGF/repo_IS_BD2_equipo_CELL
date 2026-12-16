@@ -1,5 +1,10 @@
+/**
+ * Modal de detalle de un equipo con descripción, estado, criticidad, líneas, actualización y acceso a lecturas de sensores.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
+import { canReadSensors } from "#/shared/domain/auth/accessSpecs";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import {
   CriticalityBadge,
@@ -18,12 +23,17 @@ interface SystemDetailModalProps {
   onClose: () => void;
 }
 
+/**
+ * Detalle de sistema/equipo cargado con `useSystem`.
+ *
+ * @param props - `systemId` (null cierra) y `onClose`.
+ */
 export function SystemDetailModal({
   systemId,
   onClose,
 }: SystemDetailModalProps) {
   const query = useSystem(systemId ?? undefined);
-  const { hasPermission } = useAuthorization();
+  const { can } = useAuthorization();
   const system = query.data;
 
   const items: DetailItem[] = system
@@ -63,7 +73,7 @@ export function SystemDetailModal({
     : [];
 
   const footer =
-    system && hasPermission("sensors.view") ? (
+    system && can(canReadSensors) ? (
       <Link
         to="/sensors"
         search={{

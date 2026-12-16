@@ -1,3 +1,7 @@
+/**
+ * Esquemas Zod de páginas, detalle, intervenciones y asignaciones de planes.
+ */
+
 import { z } from "zod";
 import {
   criticalitySchema,
@@ -52,8 +56,14 @@ const planSummarySchema = z.object({
   id_origin_revision: z.number().int().nullable(),
 });
 
+/**
+ * Página de planes (`GET /plans`).
+ */
 export const planPageSchema = pageSchema(planSummarySchema);
 
+/**
+ * Detalle de plan con tareas, conteos reales, validaciones y revisiones.
+ */
 export const planDetailSchema = planSummarySchema.extend({
   tasks: z.array(planTaskSchema),
   actual_type_counts: z.record(z.string(), z.number().int()),
@@ -74,8 +84,14 @@ const planInterventionSchema = z.object({
   operator_name: z.string(),
 });
 
+/**
+ * Lista de intervenciones de un plan.
+ */
 export const planInterventionListSchema = z.array(planInterventionSchema);
 
+/**
+ * Asignación de plan a operario.
+ */
 export const planAssignmentSchema = z.object({
   id_operator: z.number().int(),
   operator_name: z.string(),
@@ -83,4 +99,7 @@ export const planAssignmentSchema = z.object({
   id_plan: z.number().int(),
 });
 
+/**
+ * Lista de asignaciones de un plan.
+ */
 export const planAssignmentListSchema = z.array(planAssignmentSchema);

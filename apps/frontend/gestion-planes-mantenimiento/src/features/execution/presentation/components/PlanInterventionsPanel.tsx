@@ -1,3 +1,7 @@
+/**
+ * Panel con el historial de intervenciones del plan y, para el operario, acción para solicitar reinspección de sus propias intervenciones.
+ */
+
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { isOperator } from "#/shared/domain/auth/accessSpecs";
@@ -23,6 +27,12 @@ interface PlanInterventionsPanelProps {
   allowReinspectionRequest?: boolean;
 }
 
+/**
+ * Historial de intervenciones.
+ *
+ * @param props - `planId`, `planCode` opcional y `allowReinspectionRequest`.
+ * La acción de reinspección solo aparece si `allowReinspectionRequest`, el usuario es operario con `operatorId` y la intervención es suya (`row.operatorId === user.operatorId`).
+ */
 export function PlanInterventionsPanel({
   planId,
   planCode,

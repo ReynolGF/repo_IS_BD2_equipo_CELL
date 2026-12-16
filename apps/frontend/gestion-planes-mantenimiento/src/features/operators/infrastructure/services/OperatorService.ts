@@ -1,3 +1,7 @@
+/**
+ * Implementación de `OperatorRepository`: CRUD de usuarios operarios vía `/users`, sincronización de líneas por `/lines/{id}/operators/{id}` y cálculo de métricas de cumplimiento, planes activos y reinspecciones.
+ */
+
 import { ApiError } from "#/shared/errors/ApiError";
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
@@ -37,6 +41,17 @@ type OperatorPlan = ReturnType<
 
 const ACTIVE_PLAN_STATUSES = new Set(["approved", "in_execution"]);
 
+/**
+ * Servicio de operarios.
+ *
+ * - `getAllOperators()`: para admin lista `/users?occupation=operator&limit=200`; si recibe 403 (jefe) reconstruye los operarios desde `/lines?limit=200` + `/lines/{id}/operators`. Luego consulta planes (`/plans?limit=200`), asignaciones por plan, detalle e intervenciones de los planes asignados y `GET /reinspections?limit=200` para calcular `assignedPlans`, `compliance` y `reinspections`.
+ * - `createOperator()`: `POST /users` con `occupation: "operator"` y asigna líneas con `PUT /lines/{id}/operators/{id_operator}`.
+ * - `updateOperator()`: busca el usuario en `/users`, aplica `PATCH /users/{id_user}` y sincroniza líneas (añade/quita).
+ * - `deleteOperator()`: baja lógica con `PATCH /users/{id_user}` `{ is_active: false }`.
+ * - `getOperatorById()`: filtra la lista completa devuelta por `getAllOperators()`.
+ *
+ * Efectos: múltiples peticiones N+1, límite de 200 en listados y primera página de reinspecciones.
+ */
 export class OperatorService
   extends BaseHttpService
   implements OperatorRepository

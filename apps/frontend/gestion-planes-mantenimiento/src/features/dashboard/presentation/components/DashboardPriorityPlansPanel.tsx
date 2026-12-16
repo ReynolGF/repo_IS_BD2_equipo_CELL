@@ -1,3 +1,7 @@
+/**
+ * Panel de planes que requieren atención (validados, aprobados o en ejecución); enlaza al detalle del plan o a ejecución según el permiso `plans.view`.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
@@ -11,6 +15,12 @@ interface DashboardPriorityPlansPanelProps {
   plans: DashboardPriorityPlan[];
 }
 
+/**
+ * Lista de planes prioritarios con avance y estado.
+ *
+ * @param props - `plans`.
+ * Para roles sin `plans.view` enlaza a `/execution?plan=...` en lugar del detalle del plan.
+ */
 export function DashboardPriorityPlansPanel({
   plans,
 }: DashboardPriorityPlansPanelProps) {

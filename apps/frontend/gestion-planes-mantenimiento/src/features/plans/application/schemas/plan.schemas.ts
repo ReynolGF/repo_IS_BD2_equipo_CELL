@@ -1,6 +1,13 @@
+/**
+ * Esquemas Zod de generación, validación, revisión y asignación de planes, incluidas las reglas de porcentajes, cobertura y criterios de rechazo.
+ */
+
 import { z } from "zod";
 import { isoDateSchema, positiveIntString } from "#/shared/validations/common.schemas";
 
+/**
+ * Esquema Zod de identificador positivo de plan serializado como texto.
+ */
 export const planIdSchema = positiveIntString(
   "El identificador del plan no es válido.",
 );
@@ -19,6 +26,11 @@ function roundedSum(values: number[]): number {
   return values.reduce((sum, value) => sum + Math.round(value), 0);
 }
 
+/**
+ * Esquema de generación de plan.
+ *
+ * Valida porcentajes 0-100 cuya suma redondeada esté entre 99 y 101, cobertura ≥ 1 y ≤ total de tareas, total entre 1 y 500, `taskIds` sin duplicados y estrategia `proximity` o `most_critical`.
+ */
 export const generatePlanSchema = z
   .object({
     lineId: positiveIntString("Selecciona una línea de producción válida."),
@@ -83,6 +95,9 @@ export const generatePlanSchema = z
     }
   });
 
+/**
+ * Esquema de validación de plan (`planId`, `observations` opcional de hasta 1000 caracteres).
+ */
 export const validatePlanSchema = z
   .object({
     planId: planIdSchema,
@@ -90,6 +105,11 @@ export const validatePlanSchema = z
   })
   .strict();
 
+/**
+ * Esquema de revisión del jefe.
+ *
+ * `decision` es `aprobar` o `rechazar`; al rechazar exige `newGenerationCriteria` y al aprobar lo prohíbe.
+ */
 export const reviewPlanSchema = z
   .object({
     planId: planIdSchema,
@@ -122,6 +142,9 @@ export const reviewPlanSchema = z
     }
   });
 
+/**
+ * Esquema de asignación individual (`planId`, `operatorId`, `assignmentDate` ISO `YYYY-MM-DD`).
+ */
 export const assignPlanSchema = z
   .object({
     planId: planIdSchema,
@@ -130,6 +153,9 @@ export const assignPlanSchema = z
   })
   .strict();
 
+/**
+ * Esquema del formulario de asignación múltiple (`planId` y lista no vacía de `operatorIds`).
+ */
 export const assignPlanFormSchema = z
   .object({
     planId: planIdSchema,
@@ -139,7 +165,19 @@ export const assignPlanFormSchema = z
   })
   .strict();
 
+/**
+ * Datos validados para generar un plan.
+ */
 export type GeneratePlanDto = z.infer<typeof generatePlanSchema>;
+/**
+ * Datos validados para validar un plan.
+ */
 export type ValidatePlanDto = z.infer<typeof validatePlanSchema>;
+/**
+ * Datos validados para revisar un plan.
+ */
 export type ReviewPlanDto = z.infer<typeof reviewPlanSchema>;
+/**
+ * Datos validados para asignar un plan a un operario.
+ */
 export type AssignPlanDto = z.infer<typeof assignPlanSchema>;

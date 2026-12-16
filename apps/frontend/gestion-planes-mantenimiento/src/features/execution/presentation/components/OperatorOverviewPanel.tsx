@@ -1,3 +1,7 @@
+/**
+ * Panel de resumen del operario con sus líneas y planes asignados; cada plan navega a su selección en la página de ejecución.
+ */
+
 import { Badge } from "#/shared/components/Badge";
 import type {
   OperatorLine,

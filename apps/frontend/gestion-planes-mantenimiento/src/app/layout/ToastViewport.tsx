@@ -1,3 +1,7 @@
+/**
+ * Región accesible (`aria-live`) donde se renderizan los toasts del `toastStore`. Se monta una sola vez en `main.tsx`, fuera del router.
+ */
+
 import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 import { Button } from "#/shared/components/Button";
 import styles from "#/shared/styles/components.module.css";
@@ -16,6 +20,11 @@ const toneIcon: Record<ToastTone, typeof Info> = {
   info: Info,
 };
 
+/**
+ * Contenedor global de toasts.
+ *
+ * Lee `toasts` y `dismiss` del `useToastStore`; muestra icono y tono según `success`, `error` o `info` y usa `role="alert"` para errores.
+ */
 export function ToastViewport() {
   const toasts = useToastStore((state) => state.toasts);
   const dismiss = useToastStore((state) => state.dismiss);

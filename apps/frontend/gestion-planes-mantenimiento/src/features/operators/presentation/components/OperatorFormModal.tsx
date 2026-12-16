@@ -1,3 +1,7 @@
+/**
+ * Modal de alta/edición de operario con datos de cuenta, edad, turno, líneas asignadas y cuenta activa.
+ */
+
 import { Loader2, Save } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -35,6 +39,12 @@ function isShiftValue(value: string): value is ShiftValue {
   return SHIFT_OPTIONS.some((option) => option.value === value);
 }
 
+/**
+ * Formulario modal de operario.
+ *
+ * @param props - `open`, `operator` (null para crear) y `onClose`.
+ * Valida con `createOperatorSchema`/`updateOperatorSchema`; en edición deja la contraseña vacía para no cambiarla y sincroniza `lineIds` e `isActive`.
+ */
 export function OperatorFormModal({
   open,
   operator,

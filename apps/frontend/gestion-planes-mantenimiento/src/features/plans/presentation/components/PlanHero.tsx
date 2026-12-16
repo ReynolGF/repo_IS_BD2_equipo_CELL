@@ -1,3 +1,7 @@
+/**
+ * Bloque hero del detalle de plan con línea, estado, avance, tareas registradas, fecha de creación y operarios (si el rol puede verlos).
+ */
+
 import { CalendarDays, Layers3, ListChecks, UserRound } from "lucide-react";
 import { PlanStatusBadge } from "#/shared/components/DomainBadge";
 import { ProgressBar } from "#/shared/components/ProgressBar";
@@ -11,6 +15,11 @@ interface PlanHeroProps {
   canViewAssignments: boolean;
 }
 
+/**
+ * Cabecera del plan.
+ *
+ * @param props - `plan`, `completedTasks` y `canViewAssignments`.
+ */
 export function PlanHero({
   plan,
   completedTasks,

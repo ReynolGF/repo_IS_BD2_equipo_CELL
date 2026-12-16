@@ -1,3 +1,7 @@
+/**
+ * Utilidades de validación con Zod: `validateSchema` (lanza `ValidationError`), `validateForm` (devuelve errores por campo), `fieldError` y el mapa de errores de formulario.
+ */
+
 import type { z } from "zod";
 import { ValidationError } from "../errors/ValidationError";
 

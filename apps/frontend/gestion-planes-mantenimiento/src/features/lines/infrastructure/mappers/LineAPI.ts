@@ -1,3 +1,7 @@
+/**
+ * Mapper de la respuesta de `/lines` al modelo `Line` de dominio; traduce `production_process` a `process` y los estados operativos del backend a `EquipmentStatus`.
+ */
+
 import type { Line } from "../../domain/models/Line";
 
 /** Equipo tal como lo devuelve el backend dentro de una línea. */

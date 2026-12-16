@@ -1,9 +1,19 @@
+/**
+ * Panel que muestra la mezcla solicitada de tipos de tarea, la cobertura porcentual y el total pedido.
+ */
+
 import { Percent } from "lucide-react";
 import { formatPercent } from "#/shared/utils/formatPercent";
 import type { Plan } from "../../domain/entities/plan";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/planes.module.css";
 
+/**
+ * Panel de parámetros persistidos del plan.
+ *
+ * @param props - `plan`.
+ * Presenta la cobertura como porcentaje (`plan.parameters.systemCoverage`).
+ */
 export function PlanParametersPanel({ plan }: { plan: Plan }) {
   const { parameters } = plan;
   return (

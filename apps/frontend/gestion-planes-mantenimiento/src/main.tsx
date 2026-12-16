@@ -1,3 +1,7 @@
+/**
+ * Punto de entrada del frontend: crea la raíz de React sobre `#app`, monta `QueryClientProvider` con el `queryClient` global, `RouterProvider` con el router de TanStack y `ToastViewport` fuera del router.
+ */
+
 import ReactDOM from "react-dom/client";
 import { RouterProvider } from "@tanstack/react-router";
 import { QueryClientProvider } from "@tanstack/react-query";

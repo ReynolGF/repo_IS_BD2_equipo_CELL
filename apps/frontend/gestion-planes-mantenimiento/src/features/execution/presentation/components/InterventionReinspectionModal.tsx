@@ -1,3 +1,7 @@
+/**
+ * Modal para que el operario solicite una reinspección de su intervención, con motivo obligatorio y técnico de apoyo opcional.
+ */
+
 import { Loader2, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -26,6 +30,12 @@ interface InterventionReinspectionModalProps {
   onClose: () => void;
 }
 
+/**
+ * Solicitud de reinspección.
+ *
+ * @param props - `open`, `planId`, `intervention` y `onClose`.
+ * Carga candidatos con `useSupportTechnicians(planId)` y envía la solicitud con `useRequestInterventionReinspection`.
+ */
 export function InterventionReinspectionModal({
   open,
   planId,

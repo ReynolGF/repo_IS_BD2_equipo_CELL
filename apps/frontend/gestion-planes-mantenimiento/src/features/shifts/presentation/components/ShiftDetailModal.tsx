@@ -1,3 +1,7 @@
+/**
+ * Modal de detalle de turno con líneas, operarios, cumplimiento promedio, planes activos y reinspecciones.
+ */
+
 import { Avatar } from "#/shared/components/Avatar";
 import { DetailList } from "#/shared/components/DetailList";
 import type { DetailItem } from "#/shared/components/DetailList";
@@ -12,6 +16,11 @@ interface ShiftDetailModalProps {
   onClose: () => void;
 }
 
+/**
+ * Detalle de un turno ya calculado.
+ *
+ * @param props - `shift` (null cierra) y `onClose`.
+ */
 export function ShiftDetailModal({ shift, onClose }: ShiftDetailModalProps) {
   const items: DetailItem[] = shift
     ? [

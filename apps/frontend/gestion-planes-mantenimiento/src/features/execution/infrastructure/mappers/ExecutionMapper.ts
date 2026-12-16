@@ -1,3 +1,7 @@
+/**
+ * Mappers de ejecución: convierten planes, intervenciones, reinspecciones y planes del operario de la API a entidades de dominio, y traducen resultados de intervención entre ambos vocabularios.
+ */
+
 import {
   INTERVENTION_RESULT_FROM_API,
   INTERVENTION_RESULT_TO_API,
@@ -28,6 +32,9 @@ import type {
   ReinspectionAPI,
 } from "./ExecutionAPI";
 
+/**
+ * Referencia ligera de un plan (id, código, línea) usada para enriquecer intervenciones y reinspecciones.
+ */
 export interface PlanReference {
   id: string;
   code: string;
@@ -35,12 +42,24 @@ export interface PlanReference {
   lineName: string;
 }
 
+/**
+ * Traduce un resultado de intervención de dominio al valor de la API.
+ *
+ * @param result - `conforme`, `con-observaciones` o `no-ejecutada`.
+ * @returns `fulfilled`, `partial` o `unfulfilled`.
+ */
 export function resultToBackend(
   result: InterventionResult,
 ): BackendInterventionResult {
   return INTERVENTION_RESULT_TO_API[result];
 }
 
+/**
+ * Traduce un resultado de intervención de la API al vocabulario de dominio.
+ *
+ * @param result - Valor devuelto por la API.
+ * @returns `conforme`, `con-observaciones` o `no-ejecutada`.
+ */
 export function resultFromBackend(
   result: BackendInterventionResult,
 ): InterventionResult {
@@ -70,6 +89,15 @@ function latestInterventions(
   return latest;
 }
 
+/**
+ * Mapper de ejecución.
+ *
+ * - `toExecutionPlan(plan, detailed, interventions, assignments, reinspections, operatorsFallback)`: construye `ExecutionPlan`; el estado se normaliza a `asignado`/`en-ejecucion`/`completado`; calcula el avance con la última intervención por tarea; asigna responsable solo si hay un operario; adjunta las reinspecciones del plan.
+ * - `toReinspection(api, planRef?)`: traduce la reinspección y etiqueta el resultado manual; sin `planRef` usa `Plan #id` y omite línea.
+ * - `toIntervention(api, planRef?)`: traduce una intervención.
+ * - `toOperatorPlans` y `toOperatorLines`: normalizan los planes y líneas del operario.
+ * - `supportTechniciansFromDetail(detail)`: propone como técnicos de apoyo a los creadores de tareas y validadores del plan.
+ */
 export class ExecutionMapper {
   static toPlanReference(plan: PlanReadAPI): PlanReference {
     return {

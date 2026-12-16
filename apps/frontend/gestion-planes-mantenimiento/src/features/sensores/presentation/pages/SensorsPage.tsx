@@ -1,17 +1,30 @@
-import { useMemo, useState } from "react";
+/**
+ * Página `/sensors`: monitoreo en vivo, histórico y estado operativo.
+ *
+ * Los roles con acceso a lecturas (técnico, jefe y administrador vía `canReadSensors`) ven la
+ * vista completa. El operario solo puede consultar el estado operativo en el backend, por lo
+ * que se le redirige a `/sensors/readings`, donde la vista muestra únicamente estado.
+ */
+
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Database, RefreshCw } from "lucide-react";
-import { canAccessLine } from "#/shared/domain/auth/accessSpecs";
+import { Database, Play, RefreshCw, Square } from "lucide-react";
+import {
+  canAccessLine,
+  canManageSensors,
+  canReadSensors,
+} from "#/shared/domain/auth/accessSpecs";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import {
   SystemDetailModal,
 } from "#/features/systems/presentation/components/SystemDetailModal";
 import { useSystems } from "#/features/systems/presentation/hooks/systemHooks";
+import type { System } from "#/features/systems/domain/models/System";
 import { Button } from "#/shared/components/Button";
+import { LoadingState } from "#/shared/components/LoadingState";
 import { Note } from "#/shared/components/Note";
 import { PageHeader } from "#/shared/components/PageHeader";
 import { ErrorState } from "#/shared/components/ErrorState";
-import { LoadingState } from "#/shared/components/LoadingState";
 import { SENSOR_METRIC_UNITS } from "../../domain/entities/sensorMetrics";
 import type { SensorSeries } from "../../domain/entities/sensorSeries";
 import { LiveMonitoringPanel } from "../components/LiveMonitoringPanel";
@@ -40,22 +53,50 @@ interface SensorsPageProps {
 
 const EMPTY_SERIES: SensorSeries[] = [];
 
-export function SensorsPage({ search, onSearchChange }: SensorsPageProps) {
+/** Pares (id, nombre) de líneas a las que pertenece un equipo, incluyendo su línea primaria. */
+function systemLinePairs(system: System): Array<readonly [string, string]> {
+  const pairs: Array<readonly [string, string]> = system.lineIds.map(
+    (id, index) => [id, system.lineNames[index] ?? id] as const,
+  );
+  if (system.lineId && !pairs.some(([id]) => id === system.lineId)) {
+    pairs.push([system.lineId, system.lineName] as const);
+  }
+  return pairs;
+}
+
+function SensorStatusRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    void navigate({ to: "/sensors/readings", replace: true });
+  }, [navigate]);
+  return <LoadingState label="Abriendo estado operativo de sensores." />;
+}
+
+export function SensorsPage(props: SensorsPageProps) {
+  const { can } = useAuthorization();
+  if (!can(canReadSensors)) return <SensorStatusRedirect />;
+  return <SensorsContent {...props} />;
+}
+
+function SensorsContent({ search, onSearchChange }: SensorsPageProps) {
   const navigate = useNavigate();
   const { user, can } = useAuthorization();
-  useSensorAutoSimulation();
+  const canSimulate = can(canManageSensors);
+  const [simulation, setSimulation] = useState(false);
+  useSensorAutoSimulation(simulation);
   const systemsQuery = useSystems(true, false);
   const [liveSystemId, setLiveSystemId] = useState("");
   const [detailSystemId, setDetailSystemId] = useState<string | null>(null);
 
   const allSystems = (systemsQuery.data ?? []).filter(
-    (item) => !user || can(canAccessLine(item.lineId)),
+    (item) => !user || systemLinePairs(item).some(([id]) => can(canAccessLine(id))),
   );
   const lineOptions = [
-    ...new Map(allSystems.map((item) => [item.lineId, item.lineName])).entries(),
+    ...new Map(allSystems.flatMap((item) => systemLinePairs(item))).entries(),
   ];
   const systemOptions = allSystems.filter(
-    (item) => !search.line || item.lineId === search.line,
+    (item) =>
+      !search.line || systemLinePairs(item).some(([id]) => id === search.line),
   );
   const effectiveLiveSystemId =
     systemOptions.find((item) => item.id === liveSystemId)?.id ??
@@ -90,7 +131,11 @@ export function SensorsPage({ search, onSearchChange }: SensorsPageProps) {
     ? formatRelative(liveQuery.data.timestamp)
     : "sin dato";
   const systemStatus = allSystems
-    .filter((item) => !search.line || item.lineId === search.line)
+    .filter(
+      (item) =>
+        !search.line ||
+        systemLinePairs(item).some(([id]) => id === search.line),
+    )
     .filter((item) => !search.system || item.id === search.system)
     .sort(
       (a, b) =>
@@ -121,7 +166,7 @@ export function SensorsPage({ search, onSearchChange }: SensorsPageProps) {
     : "Selecciona un sistema para monitorear";
 
   const updatedLabel = liveQuery.isFetching
-    ? "Sincronizando…"
+    ? "Sincronizando."
     : liveQuery.isError
       ? "Sin conexión en vivo"
       : `En vivo · ${liveTimestamp}`;
@@ -134,6 +179,21 @@ export function SensorsPage({ search, onSearchChange }: SensorsPageProps) {
         description="Monitorea temperatura, vibración y presión cada segundo. Consulta el histórico por horas o días y compara el comportamiento de tus sistemas."
         actions={
           <>
+            {canSimulate ? (
+              <Button
+                variant={simulation ? "danger" : "ghost"}
+                icon={
+                  simulation ? (
+                    <Square size={14} aria-hidden="true" />
+                  ) : (
+                    <Play size={15} aria-hidden="true" />
+                  )
+                }
+                onClick={() => setSimulation((active) => !active)}
+              >
+                {simulation ? "Detener simulación" : "Simular lecturas"}
+              </Button>
+            ) : null}
             <Button
               variant="secondary"
               icon={<Database size={16} aria-hidden="true" />}
@@ -196,7 +256,7 @@ export function SensorsPage({ search, onSearchChange }: SensorsPageProps) {
       />
 
       {historyQuery.isPending ? (
-        <LoadingState label="Cargando histórico de sensores…" />
+        <LoadingState label="Cargando histórico de sensores." />
       ) : null}
       {historyQuery.isError ? (
         <ErrorState
@@ -227,11 +287,12 @@ export function SensorsPage({ search, onSearchChange }: SensorsPageProps) {
       ) : null}
 
       <Note>
-        Las lecturas en vivo se actualizan cada segundo y se alimentan
-        automáticamente mientras la vista está abierta con un usuario técnico o
-        administrador. El histórico se calcula con las lecturas registradas en la
-        ventana elegida. Unidades, frecuencia de muestreo, retención y umbrales
-        oficiales deben confirmarse con el servicio de sensores.
+        Las lecturas en vivo se actualizan cada segundo. La simulación de lecturas es
+        opcional (botón «Simular lecturas», solo técnicos y administradores): al activarla
+        se envían lecturas simuladas reales al backend cada segundo para todos los
+        sistemas. El histórico se calcula con las lecturas registradas en la ventana
+        elegida. Unidades, frecuencia de muestreo, retención y umbrales oficiales deben
+        confirmarse con el servicio de sensores.
       </Note>
 
       <SystemDetailModal

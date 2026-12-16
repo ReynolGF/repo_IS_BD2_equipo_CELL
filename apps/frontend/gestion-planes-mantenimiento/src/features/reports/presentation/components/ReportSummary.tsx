@@ -1,3 +1,7 @@
+/**
+ * Rejilla de tarjetas de resumen (etiqueta, valor y ayuda) usada en la cabecera de cada reporte.
+ */
+
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
 
@@ -7,6 +11,11 @@ interface ReportSummaryItem {
   helper?: string;
 }
 
+/**
+ * Resumen de indicadores de reporte.
+ *
+ * @param props - `items` con `label`, `value` y `helper?`.
+ */
 export function ReportSummary({ items }: { items: ReportSummaryItem[] }) {
   return (
     <div className={styles.summaryGrid}>

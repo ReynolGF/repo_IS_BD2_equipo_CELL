@@ -1,3 +1,7 @@
+/**
+ * Panel con el historial de revisiones del jefe de planta y un aviso cuando el plan está rechazado.
+ */
+
 import { MessageSquareText } from "lucide-react";
 import { Badge } from "#/shared/components/Badge";
 import { formatDateTime } from "#/shared/utils/formatDateTime";
@@ -11,6 +15,11 @@ interface PlanReviewsPanelProps {
   planStatus: Plan["status"];
 }
 
+/**
+ * Historial de revisiones.
+ *
+ * @param props - `reviews`, `latestReview` y `planStatus`.
+ */
 export function PlanReviewsPanel({
   reviews,
   latestReview,

@@ -173,6 +173,14 @@ describe("ReportGateway.fetchReport y consultas", () => {
     expect(await gateway2.resolveLines("9")).toEqual([
       { id: "9", name: "9" },
     ]);
+    // Con alcance de líneas permitidas (técnico/operario) no se inventan líneas ajenas.
+    expect(await gateway2.resolveLines(undefined, ["2"])).toEqual([
+      { id: "2", name: "Línea 2" },
+    ]);
+    expect(await gateway2.resolveLines("9", ["2"])).toEqual([]);
+    expect(await gateway2.resolveLines("2", ["2"])).toEqual([
+      { id: "2", name: "Línea 2" },
+    ]);
   });
 
   it("toLoadedPlan normaliza estado y resuelve nombre de línea", async () => {
@@ -344,58 +352,27 @@ describe("ReportGateway.fetchReport y consultas", () => {
     expect(await gateway.loadAllReinspections()).toEqual([]);
   });
 
-  it("loadTechnicians deduplica, ordena por nombre y usa nombre de respaldo", async () => {
+  it("loadOperatorPlanSummaries consulta los planes asignados y deduplica por id", async () => {
     const { gateway, http } = createGateway((url) => {
-      if (url === "/users?occupation=technician&limit=200&offset=0") {
-        return page([
+      if (url === "/operators/me/plans") {
+        return [
           {
-            id_user: 1,
-            name: "Pedro",
-            occupation: "technician",
-            is_active: true,
-            id_technician: 11,
+            line: { id_line: 1, name: "Línea 1", production_process: "Envasado" },
+            plans: [
+              { assignment_date: "2026-06-01", plan: summary(7) },
+              { assignment_date: "2026-06-02", plan: summary(7) },
+            ],
           },
           {
-            id_user: 2,
-            name: "   ",
-            occupation: "technician",
-            is_active: true,
-            id_technician: 12,
+            line: { id_line: 2, name: "Línea 2", production_process: "Mezcla" },
+            plans: [{ assignment_date: "2026-06-03", plan: summary(8) }],
           },
-          {
-            id_user: 3,
-            name: "Ana",
-            occupation: "technician",
-            is_active: true,
-            id_technician: 10,
-          },
-          {
-            id_user: 4,
-            name: "Sin id",
-            occupation: "technician",
-            is_active: true,
-            id_technician: null,
-          },
-          {
-            id_user: 5,
-            name: "Ana duplicada",
-            occupation: "technician",
-            is_active: true,
-            id_technician: 10,
-          },
-        ]);
+        ];
       }
       throw new Error("URL inesperada");
     });
-    const technicians = await gateway.loadTechnicians();
-    expect(technicians).toEqual([
-      { id: "10", name: "Ana duplicada" },
-      { id: "11", name: "Pedro" },
-      { id: "12", name: "Técnico #12" },
-    ]);
-    expect(http.get).toHaveBeenCalledWith(
-      "/users?occupation=technician&limit=200&offset=0",
-      true,
-    );
+    const plans = await gateway.loadOperatorPlanSummaries();
+    expect(plans.map((plan) => plan.id_plan)).toEqual([7, 8]);
+    expect(http.get).toHaveBeenCalledWith("/operators/me/plans", true);
   });
 });

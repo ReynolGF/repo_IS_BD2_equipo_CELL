@@ -1,3 +1,7 @@
+/**
+ * Panel de líneas visibles con número de equipos, alertas, planes activos y cumplimiento; cada tarjeta abre el detalle de la línea.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Factory } from "lucide-react";
 import { Badge } from "#/shared/components/Badge";
@@ -11,6 +15,11 @@ interface DashboardLinesPanelProps {
   onSelectLine: (lineId: string) => void;
 }
 
+/**
+ * Lista de líneas con progreso de cumplimiento.
+ *
+ * @param props - `lines` y `onSelectLine(id)`.
+ */
 export function DashboardLinesPanel({
   lines,
   onSelectLine,
@@ -61,7 +70,7 @@ export function DashboardLinesPanel({
                 </Badge>
               </div>
               <div className={styles.lineProgress}>
-                <span>Cumplimiento demo</span>
+                <span>Cumplimiento</span>
                 <strong>{line.compliance}%</strong>
               </div>
               <ProgressBar

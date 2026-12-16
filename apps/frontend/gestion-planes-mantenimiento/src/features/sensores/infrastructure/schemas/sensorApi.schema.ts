@@ -1,3 +1,7 @@
+/**
+ * Esquemas Zod de sistemas, líneas y lecturas usados por `SensorService`.
+ */
+
 import { z } from "zod";
 import { pageSchema } from "#/shared/validations/api.schemas";
 
@@ -7,6 +11,9 @@ const sensorSystemSchema = z.object({
   line_ids: z.array(z.number().int()),
 });
 
+/**
+ * Página de equipos con `line_ids` (`GET /equipment`).
+ */
 export const sensorSystemPageSchema = pageSchema(sensorSystemSchema);
 
 const sensorLineSchema = z.object({
@@ -14,6 +21,9 @@ const sensorLineSchema = z.object({
   name: z.string(),
 });
 
+/**
+ * Página de líneas (`GET /lines`).
+ */
 export const sensorLinePageSchema = pageSchema(sensorLineSchema);
 
 const sensorReadingSchema = z.object({
@@ -22,4 +32,7 @@ const sensorReadingSchema = z.object({
   value: z.number(),
 });
 
+/**
+ * Página de lecturas de un equipo.
+ */
 export const sensorReadingPageSchema = pageSchema(sensorReadingSchema);

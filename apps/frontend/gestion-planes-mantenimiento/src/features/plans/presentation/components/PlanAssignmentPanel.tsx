@@ -1,3 +1,7 @@
+/**
+ * Panel lateral del plan con los operarios asignados y el botón para abrir la asignación.
+ */
+
 import { UserCheck } from "lucide-react";
 import { Avatar } from "#/shared/components/Avatar";
 import { Badge } from "#/shared/components/Badge";
@@ -13,6 +17,13 @@ interface PlanAssignmentPanelProps {
   onAssign: () => void;
 }
 
+/**
+ * Resumen de asignaciones del plan.
+ *
+ * @param props - `plan`, `canAssignPlan` y `onAssign`.
+ * El backend asigna el plan completo a cada operario (no reparte tareas individuales), por lo
+ * que cada operario se muestra como asignado con su fecha y sin conteos de tareas inventados.
+ */
 export function PlanAssignmentPanel({
   plan,
   canAssignPlan,
@@ -41,14 +52,7 @@ export function PlanAssignmentPanel({
                   <strong>{operator.name}</strong>
                   <small>Asignado el {formatDate(operator.assignedAt)}</small>
                 </div>
-                <Badge tone="info">
-                  {
-                    plan.tasks.filter(
-                      (task) => task.assigneeId === operator.id,
-                    ).length
-                  }{" "}
-                  tareas
-                </Badge>
+                <Badge tone="info">Asignado</Badge>
               </li>
             ))}
           </ul>

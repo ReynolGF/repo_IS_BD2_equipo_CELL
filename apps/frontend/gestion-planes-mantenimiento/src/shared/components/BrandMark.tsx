@@ -1,3 +1,7 @@
+/**
+ * Logotipo textual y gráfico de MantenIA usado en login, shell y páginas de estado.
+ */
+
 import { Activity, Hexagon } from "lucide-react";
 import styles from "../styles/BrandMark.module.css";
 
@@ -5,6 +9,9 @@ interface BrandMarkProps {
   compact?: boolean;
 }
 
+/**
+ * Función de la marca de la aplicación (`BrandMark`).
+ */
 export function BrandMark({ compact = false }: BrandMarkProps) {
   return (
     <div className={styles.brand} aria-label="MantenIA">

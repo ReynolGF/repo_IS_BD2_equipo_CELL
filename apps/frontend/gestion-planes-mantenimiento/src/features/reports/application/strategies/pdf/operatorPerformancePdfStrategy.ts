@@ -1,3 +1,7 @@
+/**
+ * Estrategia del reporte 04: una petición `operator-performance` por cada plan distinto presente en las filas del reporte.
+ */
+
 import type { PdfStrategyFor } from "./ReportPdfStrategy";
 import { pdfSortParams } from "./pdfSortParams";
 

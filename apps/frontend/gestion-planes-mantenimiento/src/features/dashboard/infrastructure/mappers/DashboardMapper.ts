@@ -1,3 +1,7 @@
+/**
+ * Mapper que agrega respuestas del backend (planes, líneas, intervenciones y reinspecciones) en un `DashboardSummary`, ya que el backend no expone un endpoint de panel.
+ */
+
 import { INTERVENTION_RESULT_FROM_API } from "#/shared/domain/interventionResults";
 import {
   PLAN_STATUS_LABELS,
@@ -236,8 +240,8 @@ function buildRecentInterventions(
  * Agrega las respuestas del backend en el resumen del panel.
  *
  * El backend no expone un endpoint de panel, así que los indicadores se derivan de los planes,
- * líneas, intervenciones y reinspecciones. El cumplimiento es demostrativo: porcentaje de
- * intervenciones con resultado conforme sobre las registradas.
+ * líneas, intervenciones y reinspecciones. El cumplimiento sigue la regla del backend:
+ * porcentaje de intervenciones con resultado conforme (`fulfilled`) sobre las registradas.
  */
 export class DashboardMapper {
   static toDomain(source: DashboardSource): DashboardSummary {

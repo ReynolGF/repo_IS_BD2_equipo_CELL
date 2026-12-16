@@ -1,3 +1,7 @@
+/**
+ * Nota informativa para señalar alcance, decisiones pendientes o datos demostrativos dentro de una página.
+ */
+
 import { Info } from "lucide-react";
 import type { ReactNode } from "react";
 import styles from "#/shared/styles/components.module.css";

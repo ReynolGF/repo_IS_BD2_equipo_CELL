@@ -1,5 +1,14 @@
+/**
+ * Modelo de dominio de una tarea de mantenimiento con campos derivados o no soportados por el backend.
+ */
+
 import type { Criticality, TaskType } from "#/shared/types/domain";
 
+/**
+ * Tarea del catálogo.
+ *
+ * `title`, `duration` y `createdAt` son `null` porque el backend no los almacena; `usageCount` y `timesExecuted` se calculan en `TaskService` a partir de planes e intervenciones.
+ */
 export interface Task {
   /** El backend no guarda un título separado; se usa la descripción. */
   title: string | null;

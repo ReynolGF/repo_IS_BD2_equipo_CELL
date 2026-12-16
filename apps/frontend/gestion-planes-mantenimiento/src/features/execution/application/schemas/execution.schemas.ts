@@ -1,6 +1,13 @@
+/**
+ * Esquemas Zod para registrar intervenciones, solicitar reinspecciones y resolverlas.
+ */
+
 import { z } from "zod";
 import { positiveIntString } from "#/shared/validations/common.schemas";
 
+/**
+ * Esquema de intervención: `planId`, `taskId`, `result` (`conforme`/`con-observaciones`/`no-ejecutada`) y `notes` obligatorias (1-1000).
+ */
 export const recordInterventionSchema = z
   .object({
     planId: positiveIntString("El plan seleccionado no es válido."),
@@ -16,6 +23,9 @@ export const recordInterventionSchema = z
   })
   .strict();
 
+/**
+ * Esquema de solicitud de reinspección: `interventionId`, `reason` (8-1000) y `supportTechnicianId` opcional.
+ */
 export const requestInterventionReinspectionSchema = z
   .object({
     interventionId: positiveIntString(
@@ -32,6 +42,9 @@ export const requestInterventionReinspectionSchema = z
   })
   .strict();
 
+/**
+ * Esquema de resolución de reinspección: `reinspectionId` y `manualResult` (`confirmed`/`corrected`/`discarded`).
+ */
 export const resolveReinspectionSchema = z
   .object({
     reinspectionId: positiveIntString(
@@ -43,10 +56,19 @@ export const resolveReinspectionSchema = z
   })
   .strict();
 
+/**
+ * Datos validados para registrar una intervención.
+ */
 export type RecordInterventionDto = z.infer<typeof recordInterventionSchema>;
+/**
+ * Datos validados para solicitar una reinspección.
+ */
 export type RequestInterventionReinspectionDto = z.infer<
   typeof requestInterventionReinspectionSchema
 >;
+/**
+ * Datos validados para resolver una reinspección.
+ */
 export type ResolveReinspectionDto = z.infer<
   typeof resolveReinspectionSchema
 >;

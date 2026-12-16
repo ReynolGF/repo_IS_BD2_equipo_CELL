@@ -1,3 +1,7 @@
+/**
+ * Tabla de lecturas rechazadas por el backend para el sistema seleccionado (fecha de recepción, motivo y contenido original).
+ */
+
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";

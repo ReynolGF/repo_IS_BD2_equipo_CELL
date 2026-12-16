@@ -1,3 +1,7 @@
+/**
+ * Panel izquierdo de marca de la pantalla de inicio de sesión con mensajes y métricas estáticas de demostración.
+ */
+
 import { ClipboardCheck, Sparkles, Zap } from "lucide-react";
 import { BrandMark } from "#/shared/components/BrandMark";
 import styles from "../styles/auth.module.css";
@@ -29,9 +33,6 @@ export function LoginBrandPanel() {
     <section className={styles.brandPanel} aria-labelledby="login-brand-title">
       <div className={styles.brandTop}>
         <BrandMark />
-        <span className={styles.panelTag}>
-          <span aria-hidden="true">?</span> Planta Sur · Demo
-        </span>
       </div>
 
       <div className={styles.panelCopy}>
@@ -66,8 +67,8 @@ export function LoginBrandPanel() {
         </div>
         <p className={styles.panelSignature}>
           <strong>Proyecto academico de Ingenieria de Software 2026</strong>
-          Equipo Cell 5to semestre de Ciencias de la Computacion en la
-          Universidad de La Habana
+          Equipo Cell 3er año de Ciencias de la Computacion en la Universidad de
+          La Habana
         </p>
       </div>
     </section>

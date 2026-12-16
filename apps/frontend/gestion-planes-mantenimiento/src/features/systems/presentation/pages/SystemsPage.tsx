@@ -1,3 +1,7 @@
+/**
+ * Página `/systems`: catálogo de equipos en tarjetas con filtros locales (texto, línea, estado y criticidad), indicadores, detalle y CRUD para administradores.
+ */
+
 import {
   Activity,
   Boxes,
@@ -27,12 +31,31 @@ import { useDeleteSystem, useSystems } from "../hooks/systemHooks";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/systems.module.css";
 
+/** Pares (id, nombre) de líneas del equipo, incluyendo la línea primaria si no está en `lineIds`. */
+function systemLinePairs(system: System): Array<readonly [string, string]> {
+  const pairs: Array<readonly [string, string]> = system.lineIds.map(
+    (id, index) => [id, system.lineNames[index] ?? id] as const,
+  );
+  if (system.lineId && !pairs.some(([id]) => id === system.lineId)) {
+    pairs.push([system.lineId, system.lineName] as const);
+  }
+  return pairs;
+}
+
+/**
+ * Página de sistemas y equipos.
+ *
+ * Solo solicita criticidad y lecturas de sensores si el usuario cumple `canReadSensorCriticality`
+ * (técnico, jefe o administrador; el backend deniega lecturas al operario). Los filtros y métricas
+ * se calculan en el cliente sobre la lista de `/equipment?limit=200`. Ofrece alta/edición/baja con
+ * `systems.manage`.
+ */
 export function SystemsPage() {
   const { can, hasPermission } = useAuthorization();
   // El operario no puede consultar lecturas de sensores: no se pide la criticidad.
   const canReadCriticality = can(canReadSensorCriticality);
   const canManage = hasPermission("systems.manage");
-  const canViewSensors = hasPermission("sensors.view");
+  const canViewSensors = canReadCriticality;
   const systemsQuery = useSystems(true, canReadCriticality);
   const deleteSystem = useDeleteSystem();
   const dialogs = useCrudDialogs<System>({
@@ -49,7 +72,7 @@ export function SystemsPage() {
 
   const systems = systemsQuery.data ?? [];
   const lineOptions = [
-    ...new Map(systems.map((item) => [item.lineId, item.lineName])).entries(),
+    ...new Map(systems.flatMap((item) => systemLinePairs(item))).entries(),
   ];
   const hasCriticality =
     canReadCriticality && systems.some((item) => item.criticality !== null);
@@ -58,10 +81,13 @@ export function SystemsPage() {
   const filtered = systems.filter((item) => {
     const matchesSearch =
       !search ||
-      [item.name, item.lineName].join(" ").toLowerCase().includes(search);
+      [item.name, ...item.lineNames, item.lineName]
+        .join(" ")
+        .toLowerCase()
+        .includes(search);
     return (
       matchesSearch &&
-      (!line || item.lineId === line) &&
+      (!line || systemLinePairs(item).some(([id]) => id === line)) &&
       (!status || item.status === status) &&
       (!criticality || item.criticality === criticality)
     );

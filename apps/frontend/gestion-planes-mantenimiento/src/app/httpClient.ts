@@ -1,3 +1,7 @@
+/**
+ * Composición del cliente HTTP: instancia única de `HttpClient` conectada al almacenamiento de tokens en `sessionStorage`.
+ */
+
 import {
   sessionStorageTokenStorage,
 } from "#/shared/infrastructure/sessionStorageTokenStorage";

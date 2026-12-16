@@ -1,3 +1,7 @@
+/**
+ * Gateway HTTP de reportes: consulta `/reports/*` (JSON y PDF), pagina recursos auxiliares y resuelve líneas, planes, intervenciones, asignaciones, operarios, turnos, reinspecciones y técnicos.
+ */
+
 import type { z } from "zod";
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
@@ -17,7 +21,6 @@ import type {
   ReportPlanDetailAPI,
   ReportPlanSummaryAPI,
   ReportReinspectionAPI,
-  TechnicianUserAPI,
 } from "../mappers/ReportAPI";
 import {
   backendReportSchema,
@@ -25,11 +28,11 @@ import {
   reportAssignmentListSchema,
   reportInterventionListSchema,
   reportLinePageSchema,
+  reportOperatorLinePlansSchema,
   reportOperatorShiftSchema,
   reportPlanDetailSchema,
   reportPlanSummarySchema,
   reportReinspectionSchema,
-  reportTechnicianSchema,
 } from "../schemas/reportApi.schema";
 import {
   asString,
@@ -39,7 +42,6 @@ import {
   type LoadedPlan,
   type PlanInfo,
   type ShiftKey,
-  type TechnicianOption,
 } from "../reports/reportUtils";
 
 const REPORT_PDF_SLUGS: Record<ReportPdfKind, string> = {
@@ -158,11 +160,27 @@ export class ReportGateway extends BaseHttpService {
     }));
   }
 
-  async resolveLines(lineId: string | undefined): Promise<LineOption[]> {
-    const lines = await this.loadLines();
+  /**
+   * Resuelve las líneas visibles para el reporte.
+   *
+   * @param lineId - Línea seleccionada (opcional).
+   * @param allowedLineIds - Líneas permitidas para el rol (técnico/operario). Si se indica, se
+   * filtra el listado a esas líneas para no pedir reportes de líneas ajenas (el backend
+   * respondería 403). Si la línea pedida no está permitida, devuelve `[]`.
+   */
+  async resolveLines(
+    lineId: string | undefined,
+    allowedLineIds?: string[],
+  ): Promise<LineOption[]> {
+    let lines = await this.loadLines();
+    if (allowedLineIds) {
+      const allowed = new Set(allowedLineIds);
+      lines = lines.filter((line) => allowed.has(line.id));
+    }
     if (!lineId) return lines;
     const selected = lines.filter((line) => line.id === lineId);
-    return selected.length > 0 ? selected : [{ id: lineId, name: lineId }];
+    if (selected.length > 0) return selected;
+    return allowedLineIds ? [] : [{ id: lineId, name: lineId }];
   }
 
   toLoadedPlan(
@@ -186,6 +204,26 @@ export class ReportGateway extends BaseHttpService {
       "/plans",
       reportPlanSummarySchema,
     );
+  }
+
+  /**
+   * Planes asignados al operario autenticado (`GET /operators/me/plans`).
+   *
+   * El operario no tiene acceso a `GET /plans`; este endpoint devuelve sus planes agrupados
+   * por línea y permite calcular reportes con los planes que el backend le deja consultar.
+   */
+  async loadOperatorPlanSummaries(): Promise<ReportPlanSummaryAPI[]> {
+    const groups = await this.getValidated(
+      "/operators/me/plans",
+      reportOperatorLinePlansSchema,
+    );
+    const unique = new Map<string, ReportPlanSummaryAPI>();
+    for (const group of groups) {
+      for (const entry of group.plans) {
+        unique.set(String(entry.plan.id_plan), entry.plan);
+      }
+    }
+    return [...unique.values()];
   }
 
   async loadPlanInfoMap(): Promise<Map<string, PlanInfo>> {
@@ -296,24 +334,5 @@ export class ReportGateway extends BaseHttpService {
     } catch {
       return [];
     }
-  }
-
-  async loadTechnicians(): Promise<TechnicianOption[]> {
-    const users = await this.getAllPages<TechnicianUserAPI>(
-      "/users?occupation=technician",
-      reportTechnicianSchema,
-    );
-    const found = new Map<string, TechnicianOption>();
-    for (const user of users) {
-      if (user.id_technician == null) continue;
-      const id = String(user.id_technician);
-      found.set(id, {
-        id,
-        name: asString(user.name, `Técnico #${id}`),
-      });
-    }
-    return [...found.values()].sort((a, b) =>
-      a.name.localeCompare(b.name, "es"),
-    );
   }
 }

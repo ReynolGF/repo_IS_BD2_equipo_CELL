@@ -1,10 +1,25 @@
+/**
+ * Modelos de dominio de los seis reportes (planes generados, tareas ejecutadas, planes validados, desempeño de operarios, desempeño por plan y criticidad/reinspecciones), sus filas, gráficos y resúmenes.
+ */
+
 import type { Criticality, PlanStatus, TaskType } from "#/shared/types/domain";
 
+/**
+ * Periodos de análisis permitidos: 30, 90 o 365 días.
+ */
 export type ReportDays = 30 | 90 | 365;
 
+/**
+ * Filtro común de reportes: `lineId` opcional, `days` y alcance de líneas visibles.
+ *
+ * `lineIds` lo añade la capa de presentación para roles distintos de admin/jefe (técnico y
+ * operario): contiene los identificadores de las líneas que el backend le permite consultar
+ * (`lineIds` de la sesión). Si se omite, el backend aplica su propio alcance por rol.
+ */
 export interface ReportFilter {
   lineId?: string;
   days: ReportDays;
+  lineIds?: string[];
 }
 
 interface ReportChartDatum {
@@ -13,6 +28,9 @@ interface ReportChartDatum {
   color?: string;
 }
 
+/**
+ * Fila de plan generado con parámetros, estado, criticidad, equilibrio y sistemas cubiertos.
+ */
 export interface GeneratedPlanReportRow {
   id: string;
   code: string;
@@ -32,6 +50,9 @@ export interface GeneratedPlanReportRow {
   systems: string[];
 }
 
+/**
+ * Reporte 01: filas, gráfico por línea y resumen (`plans`, `tasks`, `lines`).
+ */
 export interface GeneratedPlanReport {
   rows: GeneratedPlanReportRow[];
   chart: ReportChartDatum[];
@@ -42,14 +63,23 @@ export interface GeneratedPlanReport {
   };
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`EquipmentSeverityCounts`).
+ */
 export type EquipmentSeverityCounts = Record<Criticality, number>;
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`EquipmentSeverityRow`).
+ */
 export interface EquipmentSeverityRow {
   name: string;
   lineName: string;
   counts: EquipmentSeverityCounts;
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`ExecutedTaskReportRow`).
+ */
 export interface ExecutedTaskReportRow {
   taskId: string;
   title: string;
@@ -65,6 +95,9 @@ export interface ExecutedTaskReportRow {
   complianceRate: number | null;
 }
 
+/**
+ * Reporte 02: ranking de tareas ejecutadas, ejecuciones por equipo/criticidad y resumen.
+ */
 export interface ExecutedTaskReport {
   rows: ExecutedTaskReportRow[];
   chart: ReportChartDatum[];
@@ -76,6 +109,9 @@ export interface ExecutedTaskReport {
   };
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`ValidatedPlanReportRow`).
+ */
 export interface ValidatedPlanReportRow {
   planId: string;
   planCode: string;
@@ -90,6 +126,9 @@ export interface ValidatedPlanReportRow {
   observations: string;
 }
 
+/**
+ * Reporte 03: validaciones por revisor con datos enriquecidos del plan y resumen.
+ */
 export interface ValidatedPlanReport {
   rows: ValidatedPlanReportRow[];
   chart: ReportChartDatum[];
@@ -107,11 +146,17 @@ interface OperatorSeverityDatum {
   rate: number;
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`OperatorSeverityGroup`).
+ */
 export interface OperatorSeverityGroup {
   criticality: Criticality;
   operators: OperatorSeverityDatum[];
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`OperatorSeverityRow`).
+ */
 export interface OperatorSeverityRow {
   planId: string;
   planCode: string;
@@ -128,6 +173,9 @@ export interface OperatorSeverityRow {
   taskCompliance: number | null;
 }
 
+/**
+ * Reporte 04: cumplimiento por plan/operario/criticidad, grupos por criticidad y resumen.
+ */
 export interface OperatorSeverityReport {
   rows: OperatorSeverityRow[];
   severityGroups: OperatorSeverityGroup[];
@@ -138,6 +186,9 @@ export interface OperatorSeverityReport {
   };
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`PlanPerformanceSystem`).
+ */
 export interface PlanPerformanceSystem {
   name: string;
   /** El backend no desglosa criticidad por sistema dentro de cada plan. */
@@ -154,6 +205,9 @@ interface PlanPerformanceSystemShare {
   value: number;
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`PlanPerformancePlan`).
+ */
 export interface PlanPerformancePlan {
   id: string;
   code: string;
@@ -171,6 +225,9 @@ export interface PlanPerformancePlan {
   systemShare: PlanPerformanceSystemShare[];
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`PlanPerformanceRow`).
+ */
 export interface PlanPerformanceRow {
   planId: string;
   planCode: string;
@@ -180,6 +237,9 @@ export interface PlanPerformanceRow {
   counts: EquipmentSeverityCounts | null;
 }
 
+/**
+ * Reporte 05: detalle por plan (sistemas, mezcla real, motivos de desequilibrio) y filas plan-sistema.
+ */
 export interface PlanPerformanceReport {
   plans: PlanPerformancePlan[];
   rows: PlanPerformanceRow[];
@@ -196,14 +256,23 @@ interface ComplianceBreakdown {
   rate: number;
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`LineReinspectionBullet`).
+ */
 export interface LineReinspectionBullet extends ComplianceBreakdown {
   criticality: Criticality;
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`LineReinspectionTaskType`).
+ */
 export interface LineReinspectionTaskType extends ComplianceBreakdown {
   type: TaskType;
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`ReinspectionTaskRow`).
+ */
 export interface ReinspectionTaskRow {
   taskId: string;
   title: string;
@@ -217,6 +286,9 @@ export interface ReinspectionTaskRow {
   nonCompliance: number;
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`ReinspectionGapRow`).
+ */
 export interface ReinspectionGapRow {
   operatorId: string;
   operatorName: string;
@@ -234,6 +306,9 @@ interface ReinspectionCorrelation {
   interpretation: string;
 }
 
+/**
+ * Tipo TypeScript que describe los modelos de dominio de reportes (`LineReinspectionSection`).
+ */
 export interface LineReinspectionSection extends ComplianceBreakdown {
   lineId: string;
   lineName: string;
@@ -244,6 +319,9 @@ export interface LineReinspectionSection extends ComplianceBreakdown {
   gaps: ReinspectionGapRow[];
 }
 
+/**
+ * Reporte 06: secciones por línea con correlación de Pearson, cumplimiento por criticidad/tipo, top 10 de incumplimiento y brecha de reinspección por turno.
+ */
 export interface CriticalityReinspectionReport {
   lines: LineReinspectionSection[];
   summary: {

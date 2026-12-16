@@ -1,3 +1,7 @@
+/**
+ * Adaptador de `TokenStorage` que guarda el JWT en `sessionStorage` bajo la clave `mantenia.jwt.access`; tolera entornos sin almacenamiento disponible.
+ */
+
 import type { TokenStorage } from "#/shared/ports/TokenStorage";
 
 const ACCESS_TOKEN_KEY = "mantenia.jwt.access";
@@ -29,4 +33,7 @@ export class SessionStorageTokenStorage implements TokenStorage {
   }
 }
 
+/**
+ * Instancia única de `SessionStorageTokenStorage` usada por `app/httpClient.ts`, `sessionStore` y `clearPrivateState`. El token vive solo mientras la pestaña sigue abierta.
+ */
 export const sessionStorageTokenStorage = new SessionStorageTokenStorage();

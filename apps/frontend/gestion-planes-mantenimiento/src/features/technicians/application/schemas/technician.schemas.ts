@@ -1,3 +1,7 @@
+/**
+ * Esquemas Zod de alta y edición de técnicos, con validación cruzada de autorizaciones por línea (si hay líneas, al menos un permiso).
+ */
+
 import { z } from "zod";
 import {
   emailSchema,
@@ -20,6 +24,42 @@ const specialtySchema = z
 const lineIdsSchema = z.array(
   positiveIntString("La línea seleccionada no es válida."),
 );
+
+/**
+ * Autorización por línea con permisos independientes (`can_generate`, `can_validate`), espejo
+ * del contrato `PUT /lines/{id}/authorizations/{id_technician}` del backend.
+ */
+const authorizationInputSchema = z
+  .object({
+    lineId: positiveIntString("La línea seleccionada no es válida."),
+    canGenerate: z.boolean(),
+    canValidate: z.boolean(),
+  })
+  .strict();
+
+const authorizationsSchema = z
+  .array(authorizationInputSchema)
+  .superRefine((items, ctx) => {
+    const seen = new Set<string>();
+    items.forEach((item, index) => {
+      if (!item.canGenerate && !item.canValidate) {
+        ctx.addIssue({
+          code: "custom",
+          path: [index, "canGenerate"],
+          message:
+            "Debe concederse al menos un permiso (generar o validar) al autorizar líneas.",
+        });
+      }
+      if (seen.has(item.lineId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [index, "lineId"],
+          message: "Hay líneas repetidas en las autorizaciones.",
+        });
+      }
+      seen.add(item.lineId);
+    });
+  });
 
 function checkAuthorizations(
   value: {
@@ -44,12 +84,16 @@ function checkAuthorizations(
   }
 }
 
+/**
+ * Esquema Zod de validación para los esquemas de técnico (`createTechnicianSchema`).
+ */
 export const createTechnicianSchema = z
   .object({
     name: technicianNameSchema,
     email: emailSchema,
     specialty: specialtySchema,
     password: passwordSchema,
+    authorizations: authorizationsSchema.optional(),
     lineIds: lineIdsSchema.optional(),
     canGenerate: z.boolean().optional(),
     canValidate: z.boolean().optional(),
@@ -57,6 +101,9 @@ export const createTechnicianSchema = z
   .strict()
   .superRefine(checkAuthorizations);
 
+/**
+ * Esquema Zod de validación para los esquemas de técnico (`updateTechnicianSchema`).
+ */
 export const updateTechnicianSchema = z
   .object({
     id: positiveIntString("El identificador del técnico no es válido."),
@@ -65,6 +112,7 @@ export const updateTechnicianSchema = z
     specialty: specialtySchema.optional(),
     password: passwordSchema.optional(),
     isActive: z.boolean().optional(),
+    authorizations: authorizationsSchema.optional(),
     lineIds: lineIdsSchema.optional(),
     canGenerate: z.boolean().optional(),
     canValidate: z.boolean().optional(),
@@ -78,6 +126,7 @@ export const updateTechnicianSchema = z
       value.specialty === undefined &&
       value.password === undefined &&
       value.isActive === undefined &&
+      value.authorizations === undefined &&
       value.lineIds === undefined
     ) {
       ctx.addIssue({
@@ -88,5 +137,11 @@ export const updateTechnicianSchema = z
     }
   });
 
+/**
+ * Datos validados para crear un técnico y sus autorizaciones.
+ */
 export type CreateTechnicianDto = z.infer<typeof createTechnicianSchema>;
+/**
+ * Datos validados para actualizar un técnico (incluye `isActive` y autorizaciones).
+ */
 export type UpdateTechnicianDto = z.infer<typeof updateTechnicianSchema>;

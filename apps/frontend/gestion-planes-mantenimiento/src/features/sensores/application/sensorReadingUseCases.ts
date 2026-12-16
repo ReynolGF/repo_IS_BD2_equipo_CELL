@@ -1,3 +1,7 @@
+/**
+ * Casos de uso de lecturas crudas, rechazadas, estadísticas, estado operativo e ingesta de lotes; validan identificadores y consultas con Zod.
+ */
+
 import { positiveIntString } from "#/shared/validations/common.schemas";
 import { validateSchema } from "#/shared/validations/validateSchema";
 import type {
@@ -25,6 +29,12 @@ import {
 
 const lineIdSchema = positiveIntString("La línea seleccionada no es válida.");
 
+/**
+ * Crea los casos de uso de lecturas y estado.
+ *
+ * @param repository - `SensorReadingsRepository`.
+ * @returns `listSystemReadings`, `listRejectedReadings`, `getSystemReadingStats`, `getLineReadingStats`, `getSystemOperationalStatus`, `listLineSystemStatus`, `updateSystemOperationalStatus` e `ingestReadings`; cada método valida ids y parámetros con los esquemas de `sensorReading.schema.ts` antes de delegar.
+ */
 export function createSensorReadingUseCases(
   repository: SensorReadingsRepository,
 ) {

@@ -1,3 +1,7 @@
+/**
+ * Casos de uso de reportes: validan el filtro común (`lineId?`, `days`) con Zod antes de delegar en `ReportRepository`; la exportación PDF delega sin validación adicional.
+ */
+
 import { validateSchema } from "#/shared/validations/validateSchema";
 import type { ReportPdfFile, ReportPdfOptions } from "../domain/entities/reportPdf";
 import type {
@@ -12,6 +16,12 @@ import type {
 import type { ReportRepository } from "../domain/repositories/ReportRepository";
 import { reportFilterSchema } from "./schemas/reportFilter.schema";
 
+/**
+ * Crea los casos de uso de reportes.
+ *
+ * @param repository - `ReportRepository`.
+ * @returns `getGeneratedPlans`, `getMostExecutedTasks`, `getValidatedPlans`, `getOperatorSeverity`, `getPlanPerformance`, `getCriticalityReinspection` (todas validan el filtro con `reportFilterSchema`) y `exportReportPdf`.
+ */
 export function createReportUseCases(repository: ReportRepository) {
   const validatedFilter = (filter: ReportFilter): ReportFilter =>
     validateSchema(reportFilterSchema, filter);

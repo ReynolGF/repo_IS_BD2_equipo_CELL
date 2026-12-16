@@ -1,3 +1,7 @@
+/**
+ * Fábrica `createCrudHooks` que genera hooks de TanStack Query (`useList`, `useDetail`, `useCreate`, `useUpdate`, `useRemove`) con claves e invalidaciones consistentes para un dominio CRUD.
+ */
+
 import {
   useMutation,
   useQuery,
@@ -7,6 +11,9 @@ import {
 } from "@tanstack/react-query";
 import { invalidateKeys } from "./invalidateKeys";
 
+/**
+ * Configuración de `createCrudHooks`: claves de caché (`all`, `list`, `detail`), operaciones del caso de uso y claves adicionales a invalidar tras cada mutación.
+ */
 export interface CrudHooksConfig<
   TEntity,
   TCreateDto,

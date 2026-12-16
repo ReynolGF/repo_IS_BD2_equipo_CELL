@@ -1,3 +1,7 @@
+/**
+ * Fuente única de la navegación lateral: secciones, rutas, etiquetas, iconos y permiso de UI requerido, además del título de documento por ruta.
+ */
+
 import {
   Activity,
   BarChart3,
@@ -13,6 +17,9 @@ import {
 } from "lucide-react";
 import type { Permission } from "#/shared/domain/auth/Permission";
 
+/**
+ * Unión de las rutas principales navegables que se muestran en la barra lateral y el mapa de títulos.
+ */
 export type RoutePath =
   | "/"
   | "/login"
@@ -27,8 +34,14 @@ export type RoutePath =
   | "/sensors"
   | "/reports";
 
+/**
+ * Identificadores de los contadores (badges) que puede mostrar una entrada de navegación.
+ */
 export type NavBadge = "pendingReview" | "openReinspections";
 
+/**
+ * Definición de una entrada de navegación: ruta, etiqueta, icono Lucide, permiso de UI y badge opcional.
+ */
 export interface NavRoute {
   to: RoutePath;
   label: string;
@@ -37,11 +50,17 @@ export interface NavRoute {
   badge?: NavBadge;
 }
 
+/**
+ * Agrupación de rutas de navegación bajo un nombre de sección.
+ */
 export interface NavSection {
   name: string;
   routes: readonly NavRoute[];
 }
 
+/**
+ * Secciones y rutas de la barra lateral: Operación, Gestión e Inteligencia. Cada ruta declara el permiso de UI con el que se filtra en `NavListSection` y en `CommandPaletteItem`.
+ */
 export const NAV_SECTIONS: readonly NavSection[] = [
   {
     name: "Operación",
@@ -147,6 +166,12 @@ function isRoutePath(pathname: string): pathname is RoutePath {
   return pathname in PATH_TITLES;
 }
 
+/**
+ * Devuelve el título legible de la página a partir del `pathname`.
+ *
+ * @param pathname - Ruta actual del router.
+ * @returns Título específico para subrutas conocidas (`/plans/:id`, `/execution/reinspections`, `/sensors/*`, `/reports/*`) o el título base de la ruta; `"MantenIA"` si no coincide.
+ */
 export function getPageTitle(pathname: string): string {
   if (pathname.startsWith("/plans/")) return "Detalle del plan";
   if (pathname === "/execution/reinspections") return "Reinspecciones";

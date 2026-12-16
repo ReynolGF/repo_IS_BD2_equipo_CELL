@@ -1,3 +1,7 @@
+/**
+ * Modal para que el jefe apruebe el plan o pida un plan nuevo con criterios obligatorios; valida con `reviewPlanSchema` y comprueba la transición con `canPlanAction`.
+ */
+
 import { CheckCircle2, Loader2, RotateCcw, XCircle } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -24,6 +28,12 @@ interface ReviewPlanModalProps {
 
 type Decision = "aprobar" | "rechazar";
 
+/**
+ * Revisión de plan (aprobar / pedir ajustes).
+ *
+ * @param props - `open`, `plan` y `onClose`.
+ * Usa `useReviewPlan`; al rechazar exige `newGenerationCriteria` (máximo 2000) y al aprobar lo excluye.
+ */
 export function ReviewPlanModal({ open, plan, onClose }: ReviewPlanModalProps) {
   if (!open) return null;
   return <ReviewPlanContent plan={plan} onClose={onClose} />;

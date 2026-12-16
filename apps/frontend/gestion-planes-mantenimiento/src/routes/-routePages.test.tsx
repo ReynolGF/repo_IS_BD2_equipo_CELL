@@ -153,6 +153,9 @@ describe("componentes de rutas", () => {
       metric: "vibration",
     };
     routerState.search = initialSearch;
+    useSessionStore.setState({
+      session: makeSession({ user: userForRole("boss") }),
+    });
     vi.spyOn(systemUseCases, "getSystems").mockResolvedValue([]);
     const user = userEvent.setup();
     renderWithClient(<SensorsRoutePage />);

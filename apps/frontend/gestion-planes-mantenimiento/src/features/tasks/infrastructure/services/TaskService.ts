@@ -1,3 +1,7 @@
+/**
+ * Implementación de `TaskRepository`: CRUD de tareas y enriquecimiento con línea, usos en planes y veces ejecutada.
+ */
+
 import { ApiError } from "#/shared/errors/ApiError";
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
@@ -23,6 +27,16 @@ interface TaskMetrics {
   executions: Map<number, number>;
 }
 
+/**
+ * Servicio de tareas.
+ *
+ * - `getAllTasks()`: lista las líneas visibles (`GET /lines?limit=200`), filtra por las líneas autorizadas del técnico (`GET /technicians/me/authorizations`, si falla no filtra) y consulta `GET /lines/{id}/tasks?limit=200` por línea, ignorando 403/404. No usa `GET /tasks` (que en el backend solo devuelve las tareas propias del técnico).
+ * - `loadMetrics()`: recorre `GET /plans?limit=200` y, por cada plan, `GET /plans/{id}` y `GET /plans/{id}/interventions` para contar usos y ejecuciones por tarea; si no hay acceso devuelve `null`.
+ * - `createTask`/`updateTask`: envían `id_equipment`, `criticality_level`, etc. y recargan la tarea con contexto.
+ * - `deleteTask`: `DELETE /tasks/{id}`.
+ *
+ * Efectos: numerosas peticiones por plan (N+1) y listados limitados a 200.
+ */
 export class TaskService extends BaseHttpService implements TaskRepository {
   constructor(http: HttpClient) {
     super(http);

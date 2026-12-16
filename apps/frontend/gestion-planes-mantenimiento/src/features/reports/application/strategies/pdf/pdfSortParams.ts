@@ -1,3 +1,7 @@
+/**
+ * Traduce el orden activo de la tabla visible (`sort.key`, `direction`) a los parámetros `sort_by`/`order` del backend.
+ */
+
 import type {
   ReportPdfOptions,
   ReportTableSort,

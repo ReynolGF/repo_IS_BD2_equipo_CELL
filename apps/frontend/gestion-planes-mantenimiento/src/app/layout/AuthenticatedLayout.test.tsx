@@ -57,7 +57,7 @@ describe("AuthenticatedLayout", () => {
     useSessionStore.setState({
       session: makeSession({ user: userForRole("technician") }),
     });
-    renderLayout("reports.view");
+    renderLayout("lines.manage");
     expect(
       await screen.findByText("Esta sección no está disponible para tu perfil"),
     ).toBeInTheDocument();

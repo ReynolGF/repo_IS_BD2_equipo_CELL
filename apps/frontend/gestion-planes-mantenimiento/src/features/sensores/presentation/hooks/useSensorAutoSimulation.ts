@@ -1,3 +1,8 @@
+/**
+ * Hook de simulación de lecturas de sensores (opt-in). Solo envía lecturas simuladas al backend
+ * cuando la persona usuaria lo activa explícitamente y su rol puede ingerir lecturas.
+ */
+
 import { useEffect, useMemo } from "react";
 import { canManageSensors } from "#/shared/domain/auth/accessSpecs";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
@@ -9,20 +14,28 @@ import {
 } from "../../domain/entities/sensorSimulation";
 
 /**
- * Envía lecturas simuladas al backend automáticamente mientras la vista de sensores está abierta.
- * Solo se ejecuta con los roles autorizados por la API para ingerir lecturas (técnico y admin).
+ * Envía lecturas simuladas al backend cada segundo mientras `enabled` sea verdadero y la
+ * persona usuaria pueda ingerir lecturas (técnico o administrador).
+ *
+ * Es una utilidad de demostración **opt-in**: por defecto está desactivada para no escribir
+ * datos simulados en MongoDB ni alterar el histórico real. Mientras está activa consulta los
+ * sistemas visibles con `useSystems(true, false)` y llama a la ingesta con un lote de
+ * temperatura, vibración y presión por sistema en cada tick, evitando solapamientos
+ * (`inFlight`) y limpiando el temporizador al desactivarse o desmontarse.
+ *
+ * @param enabled - Activa la simulación (por defecto `false`).
  */
-export function useSensorAutoSimulation() {
+export function useSensorAutoSimulation(enabled = false) {
   const { can } = useAuthorization();
-  const canIngest = can(canManageSensors);
-  const systemsQuery = useSystems(canIngest, false);
+  const active = enabled && can(canManageSensors);
+  const systemsQuery = useSystems(active, false);
   const systemIds = useMemo(
-    () => (systemsQuery.data ?? []).map((system) => system.id),
-    [systemsQuery.data],
+    () => (active ? (systemsQuery.data ?? []).map((system) => system.id) : []),
+    [active, systemsQuery.data],
   );
 
   useEffect(() => {
-    if (!canIngest || systemIds.length === 0) return;
+    if (!active || systemIds.length === 0) return;
 
     let cancelled = false;
     let timer: number | undefined;
@@ -57,5 +70,5 @@ export function useSensorAutoSimulation() {
       cancelled = true;
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [canIngest, systemIds]);
+  }, [active, systemIds]);
 }

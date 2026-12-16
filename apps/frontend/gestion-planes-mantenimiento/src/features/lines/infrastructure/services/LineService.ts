@@ -1,3 +1,7 @@
+/**
+ * Implementación de `LineRepository` contra la API: CRUD de líneas y enriquecimiento con planes activos y cumplimiento calculados a partir de `/plans` y `/plans/{id}/interventions`.
+ */
+
 import { ApiError } from "#/shared/errors/ApiError";
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
@@ -40,6 +44,15 @@ const INTERVENTION_PLAN_STATUSES = new Set([
   "completed",
 ]);
 
+/**
+ * Servicio de líneas.
+ *
+ * - `getAllLines()` y `getLineById()` consultan `/lines?limit=200` o `/lines/{id}` y calculan métricas con `loadLineStats()`.
+ * - `loadLineStats()` lista planes (`GET /plans?limit=200`; si responde 403 —operario— usa `GET /operators/me/plans`), cuenta planes `approved`/`in_execution` por línea y consulta las intervenciones de cada plan final (`approved`, `in_execution`, `completed`) para obtener el % de intervenciones `fulfilled`.
+ * - `createLine`, `updateLine` y `deleteLine` mapean al contrato (`production_process`) y validan la respuesta.
+ *
+ * Efectos: múltiples peticiones por plan (N+1) y listados limitados a 200 líneas/planes.
+ */
 export class LineService extends BaseHttpService implements LineRepository {
   constructor(http: HttpClient) {
     super(http);

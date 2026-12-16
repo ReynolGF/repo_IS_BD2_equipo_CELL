@@ -1,3 +1,7 @@
+/**
+ * Gráfico de barras horizontales agrupadas por equipo con tres barras (alta, media, baja) y eje superior compartido.
+ */
+
 import { CRITICALITY_LABELS } from "#/shared/types/domain";
 import { CRITICALITY_COLORS, CRITICALITY_DISPLAY_ORDER } from "./chartTheme";
 import type { EquipmentSeverityRow } from "./chartTypes";

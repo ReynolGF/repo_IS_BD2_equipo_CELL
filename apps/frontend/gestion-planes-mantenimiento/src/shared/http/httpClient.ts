@@ -1,3 +1,7 @@
+/**
+ * Cliente HTTP de la aplicación sobre Axios con inyección de token `Bearer`, traducción de errores y manejo global del 401.
+ */
+
 import { env } from "#/shared/config/env";
 
 import axios, { AxiosError } from "axios";
@@ -15,6 +19,9 @@ const client = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
+/**
+ * Opciones de construcción de `HttpClient`: almacenamiento de tokens y callback opcional al expirar la sesión (por defecto emite el evento `mantenia:session-expired`).
+ */
 export interface HttpClientOptions {
   tokenStorage: TokenStorage;
   /** Callback opcional al expirar la sesión; por defecto emite un evento global. */

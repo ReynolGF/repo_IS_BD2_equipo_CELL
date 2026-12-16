@@ -31,7 +31,7 @@ describe("useSensorAutoSimulation", () => {
     const ingestSpy = vi
       .spyOn(sensorReadingUseCases, "ingestReadings")
       .mockResolvedValue({ accepted: 3, duplicates: 0, rejected: 0 });
-    renderHookWithQuery(() => useSensorAutoSimulation());
+    renderHookWithQuery(() => useSensorAutoSimulation(true));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(50);
     });
@@ -61,6 +61,23 @@ describe("useSensorAutoSimulation", () => {
     expect(ingestSpy.mock.calls.length).toBe(afterSecond);
   });
 
+  it("está desactivada por defecto (opt-in): no consulta sistemas ni ingiere", async () => {
+    vi.useFakeTimers();
+    useSessionStore.setState({
+      session: makeSession({ user: userForRole("technician") }),
+    });
+    const systemsSpy = vi
+      .spyOn(systemUseCases, "getSystems")
+      .mockResolvedValue([makeSystem()]);
+    const ingestSpy = vi.spyOn(sensorReadingUseCases, "ingestReadings");
+    renderHookWithQuery(() => useSensorAutoSimulation());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2500);
+    });
+    expect(systemsSpy).not.toHaveBeenCalled();
+    expect(ingestSpy).not.toHaveBeenCalled();
+  });
+
   it("no envía lecturas si el rol no puede gestionar sensores", async () => {
     useSessionStore.setState({
       session: makeSession({ user: userForRole("boss") }),
@@ -69,7 +86,7 @@ describe("useSensorAutoSimulation", () => {
       .spyOn(systemUseCases, "getSystems")
       .mockResolvedValue([makeSystem()]);
     const ingestSpy = vi.spyOn(sensorReadingUseCases, "ingestReadings");
-    renderHookWithQuery(() => useSensorAutoSimulation());
+    renderHookWithQuery(() => useSensorAutoSimulation(true));
     expect(systemsSpy).not.toHaveBeenCalled();
     expect(ingestSpy).not.toHaveBeenCalled();
   });

@@ -1,3 +1,7 @@
+/**
+ * Página `/shifts`: tarjetas por turno con operarios, cumplimiento, planes activos y reinspecciones; sin CRUD porque el turno es un atributo del operario.
+ */
+
 import { CalendarClock, MoonStar, RotateCcw, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "#/shared/components/Avatar";
@@ -15,6 +19,11 @@ import { useShifts } from "../hooks/useShifts";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/shifts.module.css";
 
+/**
+ * Página de turnos y operarios asociados.
+ *
+ * Usa `useShifts`, búsqueda local por turno/operario/línea y `ShiftDetailModal`.
+ */
 export function ShiftsPage() {
   const shiftsQuery = useShifts();
   const [query, setQuery] = useState("");

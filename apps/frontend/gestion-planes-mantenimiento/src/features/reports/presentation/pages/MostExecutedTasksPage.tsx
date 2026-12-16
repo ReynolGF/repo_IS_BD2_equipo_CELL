@@ -1,3 +1,7 @@
+/**
+ * Página `/reports/most-executed-tasks`: resumen, gráfico de ejecuciones por equipo y criticidad y ranking de tareas ejecutadas.
+ */
+
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
@@ -13,6 +17,11 @@ import { useReportPage } from "../hooks/useReportPage";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
 
+/**
+ * Reporte 02 (tareas más ejecutadas).
+ *
+ * Usa `useReportPage` con la estrategia `most-executed-tasks` y `EquipmentSeverityChart`.
+ */
 export function MostExecutedTasksPage() {
   const {
     filters,
@@ -36,7 +45,7 @@ export function MostExecutedTasksPage() {
   });
 
   const disclaimer =
-    "Datos recalculados desde los planes, tareas e intervenciones del backend para el período seleccionado (intervenciones registradas en la ventana). Se muestran hasta 100 tareas por línea, con técnico creador, planes donde aparece la tarea y fecha de la última ejecución.";
+    "Datos recalculados desde los planes, tareas e intervenciones del backend para el período seleccionado (intervenciones registradas en la ventana). Se muestran hasta 100 tareas por línea, con técnico creador, planes donde aparece la tarea y fecha de la última ejecución. Para roles sin acceso al listado de planes (operario) se usa el reporte top-tasks del backend por cada línea visible, que no incluye creador, planes ni última ejecución.";
 
   const columns: Column<ExecutedTaskReportRow>[] = [
     {

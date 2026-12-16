@@ -1,3 +1,7 @@
+/**
+ * Estrategia del reporte 01: genera una petición `line-plans` por línea visible (o la seleccionada) con el orden mapeado.
+ */
+
 import type { PdfStrategyFor } from "./ReportPdfStrategy";
 import { pdfSortParams } from "./pdfSortParams";
 

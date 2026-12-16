@@ -1,3 +1,7 @@
+/**
+ * Utilidad que invalida en bloque varias familias de consultas de TanStack Query tras una mutación.
+ */
+
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
 /** Invalida en bloque varias familias de consultas tras una mutación. */

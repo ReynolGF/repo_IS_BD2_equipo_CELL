@@ -1,3 +1,7 @@
+/**
+ * Lectura y validación con Zod de las variables de entorno de Vite. Solo usa `VITE_API_URL` (por defecto `http://localhost:8000`).
+ */
+
 import { z } from "zod";
 
 const DEFAULT_API_URL = "http://localhost:8000";
@@ -42,4 +46,9 @@ function parseEnv(raw: { VITE_API_URL?: unknown }): AppEnv {
   return result.data;
 }
 
+/**
+ * Variables de entorno validadas del frontend.
+ *
+ * `VITE_API_URL` debe ser una URL `http(s)` válida o se usa `http://localhost:8000`. Si la variable existe con un valor inválido, el módulo lanza un `Error` durante la carga (falla temprana).
+ */
 export const env: AppEnv = parseEnv(import.meta.env);

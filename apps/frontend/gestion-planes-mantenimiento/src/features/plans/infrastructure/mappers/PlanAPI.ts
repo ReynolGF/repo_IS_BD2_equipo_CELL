@@ -1,5 +1,12 @@
+/**
+ * Interfaces de las respuestas de la API de planes, revisiones, validaciones, intervenciones y asignaciones.
+ */
+
 import type { Criticality, TaskType } from "#/shared/types/domain";
 
+/**
+ * Estados de plan que devuelve la API.
+ */
 export type PlanStatusAPI =
   | "generated"
   | "validated"
@@ -8,6 +15,9 @@ export type PlanStatusAPI =
   | "in_execution"
   | "completed";
 
+/**
+ * Tarea dentro del detalle de un plan.
+ */
 export interface PlanTaskAPI {
   id_task: number;
   description: string;
@@ -19,6 +29,9 @@ export interface PlanTaskAPI {
   creator_name: string;
 }
 
+/**
+ * Resumen de plan devuelto por `GET /plans`.
+ */
 export interface PlanSummaryAPI {
   id_plan: number;
   creation_date: string;
@@ -36,6 +49,9 @@ export interface PlanSummaryAPI {
   id_origin_revision: number | null;
 }
 
+/**
+ * Revisión del jefe devuelta en el detalle del plan.
+ */
 export interface PlanRevisionAPI {
   id_revision: number;
   revision_date: string;
@@ -46,6 +62,9 @@ export interface PlanRevisionAPI {
   manager_name: string;
 }
 
+/**
+ * Validación técnica devuelta en el detalle del plan.
+ */
 export interface PlanValidationAPI {
   id_validation: number;
   validation_date: string;
@@ -54,6 +73,9 @@ export interface PlanValidationAPI {
   technician_name: string;
 }
 
+/**
+ * Detalle completo del plan (incluye tareas, conteos reales, validaciones y revisiones).
+ */
 export interface PlanDetailAPI extends PlanSummaryAPI {
   tasks: PlanTaskAPI[];
   actual_type_counts: Record<string, number>;
@@ -62,6 +84,9 @@ export interface PlanDetailAPI extends PlanSummaryAPI {
   revisions: PlanRevisionAPI[];
 }
 
+/**
+ * Intervención de un plan.
+ */
 export interface PlanInterventionAPI {
   id_intervention: number;
   occurred_at: string;
@@ -74,6 +99,9 @@ export interface PlanInterventionAPI {
   operator_name: string;
 }
 
+/**
+ * Asignación de plan a operario.
+ */
 export interface PlanAssignmentAPI {
   id_operator: number;
   operator_name: string;

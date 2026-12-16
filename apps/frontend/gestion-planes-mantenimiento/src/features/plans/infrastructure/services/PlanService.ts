@@ -1,3 +1,7 @@
+/**
+ * Implementación de `PlanRepository` contra la API: listado enriquecido, detalle, generación, validación, revisión y asignación.
+ */
+
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
 import type { Plan } from "../../domain/entities/plan";
@@ -18,6 +22,16 @@ import {
   planPageSchema,
 } from "../schemas/planApi.schema";
 
+/**
+ * Servicio de planes.
+ *
+ * - `getAllPlans()`: `GET /plans?limit=200` y, por cada plan, `getPlanById` (detalle + intervenciones + asignaciones) — N+1 de tres peticiones por plan.
+ * - `generatePlan()`: `POST /plans/generate` (mapea a `id_line`, porcentajes, cobertura, total y opcionales `id_origin_revision`, `task_ids`, `strategy`) y recarga el detalle.
+ * - `validatePlan()`: `POST /plans/{id}/validate` con observaciones.
+ * - `reviewPlan()`: `POST /plans/{id}/review` mapeando `aprobar`→`approve` y `rechazar`→`request_new_plan`.
+ * - `assignPlan()`: `POST /plans/{id}/assignments` con `id_operator` y `assignment_date`.
+ * - `loadInterventions` y `loadAssignments` degradan a `[]`/`null` si el rol no tiene acceso (operario no ve asignaciones de plan, técnico tampoco).
+ */
 export class PlanService extends BaseHttpService implements PlanRepository {
   constructor(http: HttpClient) {
     super(http);
@@ -77,22 +91,35 @@ export class PlanService extends BaseHttpService implements PlanRepository {
   }
 
   async validatePlan(plan: ValidatePlanCommand): Promise<Plan> {
+    const payload: { observations?: string } = {};
+    if (plan.observations !== undefined) {
+      payload.observations = plan.observations;
+    }
     await this.postValidated(
       `/plans/${plan.planId}/validate`,
-      { observations: plan.observations },
+      payload,
       planDetailSchema,
     );
     return this.getPlanById(plan.planId);
   }
 
   async reviewPlan(plan: ReviewPlanCommand): Promise<Plan> {
+    const payload: {
+      decision: "approve" | "request_new_plan";
+      observations?: string;
+      new_generation_criteria?: string;
+    } = {
+      decision: plan.decision === "aprobar" ? "approve" : "request_new_plan",
+    };
+    if (plan.observations !== undefined) {
+      payload.observations = plan.observations;
+    }
+    if (plan.newGenerationCriteria !== undefined) {
+      payload.new_generation_criteria = plan.newGenerationCriteria;
+    }
     await this.postValidated(
       `/plans/${plan.planId}/review`,
-      {
-        decision: plan.decision === "aprobar" ? "approve" : "request_new_plan",
-        observations: plan.observations,
-        new_generation_criteria: plan.newGenerationCriteria,
-      },
+      payload,
       planDetailSchema,
     );
     return this.getPlanById(plan.planId);

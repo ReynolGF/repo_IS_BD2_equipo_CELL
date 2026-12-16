@@ -1,3 +1,7 @@
+/**
+ * Tablero kanban de planes: una columna por estado (`PLAN_STATUS_ORDER`) filtrada por el estado seleccionado.
+ */
+
 import { PLAN_STATUS_LABELS, type PlanStatus } from "#/shared/types/domain";
 import type { Plan } from "../../domain/entities/plan";
 import { PlanCard } from "./PlanCard";
@@ -19,6 +23,12 @@ interface PlanBoardProps {
   statusFilter: string;
 }
 
+/**
+ * Tablero de planes.
+ *
+ * @param props - `plans`, `statuses` y `statusFilter`.
+ * Renderiza `PlanCard` en la columna de su estado.
+ */
 export function PlanBoard({ plans, statuses, statusFilter }: PlanBoardProps) {
   return (
     <div className={styles.board} aria-label="Tablero de planes por estado">

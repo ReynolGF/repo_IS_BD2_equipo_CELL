@@ -1,3 +1,7 @@
+/**
+ * Página `/execution`: envuelve el contenido en `ExecutionProvider` y muestra la vista del operario o la vista general con tabla y reinspecciones activas según el rol.
+ */
+
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, RotateCcw } from "lucide-react";
@@ -28,6 +32,9 @@ import { ExecutionProvider } from "../state/ExecutionProvider";
 import { useExecutionDispatch, useExecutionState } from "../state/executionContext";
 import sharedStyles from "#/shared/styles/components.module.css";
 
+/**
+ * Search params de la página de ejecución (`plan`: id del plan seleccionado o vacío).
+ */
 export interface ExecutionSearch {
   plan: string;
 }
@@ -55,7 +62,7 @@ function ExecutionContent({ search, onSearchChange }: ExecutionPageProps) {
   const completeMutation = useCompletePlan();
   const navigate = useNavigate();
   const pushToast = useToastStore((state) => state.push);
-  const { user, can, hasPermission } = useAuthorization();
+  const { can, hasPermission } = useAuthorization();
   const { selectedTaskId, resolving } = useExecutionState();
   const dispatch = useExecutionDispatch();
 
@@ -191,7 +198,6 @@ function ExecutionContent({ search, onSearchChange }: ExecutionPageProps) {
               canResolveReinspection={hasPermission(
                 "execution.resolveReinspection",
               )}
-              userName={user?.name}
               onResolve={(plan, reinspection) =>
                 dispatch({ type: "resolving/started", plan, reinspection })
               }

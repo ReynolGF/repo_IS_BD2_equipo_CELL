@@ -1,3 +1,7 @@
+/**
+ * Estrategia del reporte 02: una petición `top-tasks` por línea con `limit=100` y orden mapeado.
+ */
+
 import type { PdfStrategyFor } from "./ReportPdfStrategy";
 import { pdfSortParams } from "./pdfSortParams";
 

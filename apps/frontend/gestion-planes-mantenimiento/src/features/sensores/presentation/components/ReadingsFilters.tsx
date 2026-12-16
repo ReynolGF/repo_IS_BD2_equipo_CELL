@@ -1,3 +1,7 @@
+/**
+ * Barra de filtros de lecturas: línea, sistema, tipo de sensor, granularidad de estadísticas e interruptor de tiempo real (1 s).
+ */
+
 import {
   RAW_SENSOR_LABELS,
   RAW_SENSOR_TYPES,

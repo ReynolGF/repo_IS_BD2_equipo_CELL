@@ -1,3 +1,7 @@
+/**
+ * Implementación de `ShiftRepository`: reconstruye los turnos consultando líneas, operarios de línea, usuarios operarios (solo admin) y calculando métricas desde planes, asignaciones, intervenciones y reinspecciones.
+ */
+
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
 import type { Shift } from "../../domain/models/Shift";

@@ -1,3 +1,7 @@
+/**
+ * Implementación de `SensorRepository`: arma series históricas y la instantánea en vivo consultando equipos, líneas y lecturas de la API.
+ */
+
 import type { SensorMetric } from "#/shared/types/domain";
 import { BaseHttpService } from "#/shared/http/BaseHttpService";
 import type { HttpClient } from "#/shared/http/httpClient";
@@ -38,6 +42,14 @@ const RANGE_MS: Record<SensorHistoryQuery["range"], number> = {
   "30d": 30 * 24 * 60 * 60 * 1000,
 };
 
+/**
+ * Servicio de series de sensores.
+ *
+ * - `getHistory(query, scope)`: carga sistemas (`/equipment?limit=200`) y líneas (`/lines?limit=200`), filtra por alcance (`scope.lineIds`), `systemId` y `lineId` (comparando solo la primera línea del equipo), consulta `GET /equipment/{id}/readings?sensor_type=&date_from=&limit=1000` por sistema y devuelve series ordenadas con al menos un punto.
+ * - `getLive(query)`: devuelve una instantánea vacía si no hay `systemId`; consulta `GET /equipment/{id}/readings?limit=100` y toma la lectura más reciente por tipo, calculando estado con `sensorMetricStatus`.
+ *
+ * Limitaciones: histórico truncado a 1000 lecturas por sistema y en vivo solo para un sistema por consulta.
+ */
 export class SensorService extends BaseHttpService implements SensorRepository {
   constructor(http: HttpClient) {
     super(http);
@@ -60,7 +72,7 @@ export class SensorService extends BaseHttpService implements SensorRepository {
       systems = systems.filter((system) => system.id === query.systemId);
     }
     if (query.lineId) {
-      systems = systems.filter((system) => system.lineId === query.lineId);
+      systems = systems.filter((system) => system.lineIds.includes(query.lineId!));
     }
     if (systems.length === 0) return [];
 

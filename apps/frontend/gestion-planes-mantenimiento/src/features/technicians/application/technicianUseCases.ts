@@ -1,3 +1,7 @@
+/**
+ * Casos de uso de técnicos: CRUD con validación Zod; la baja es lógica.
+ */
+
 import { validateSchema } from "#/shared/validations/validateSchema";
 import type { Technician } from "../domain/models/Technician";
 import type { TechnicianRepository } from "../domain/repositories/TechnicianRepository";
@@ -8,6 +12,12 @@ import {
   type UpdateTechnicianDto,
 } from "./schemas/technician.schemas";
 
+/**
+ * Crea los casos de uso de técnicos.
+ *
+ * @param repository - `TechnicianRepository`.
+ * @returns `getTechnicians`, `getTechnician`, `createTechnician`, `updateTechnician` y `deleteTechnician`.
+ */
 export function createTechnicianUseCases(repository: TechnicianRepository) {
   return {
     getTechnicians: (): Promise<Technician[]> =>

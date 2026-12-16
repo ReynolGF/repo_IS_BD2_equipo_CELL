@@ -1,5 +1,16 @@
+/**
+ * Bloque hero del panel con saludo, accesos rápidos según permisos, indicador de cumplimiento y mini tarjetas.
+ */
+
 import { Link } from "@tanstack/react-router";
-import { Activity, ArrowRight, CalendarDays, Factory, Sparkles } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  CalendarDays,
+  Factory,
+  Sparkles,
+} from "lucide-react";
+import { canReadSensors } from "#/shared/domain/auth/accessSpecs";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import type { DashboardSummary } from "../../domain/models/DashboardSummary";
 import styles from "../styles/dashboard.module.css";
@@ -11,32 +22,35 @@ interface DashboardHeroProps {
   todayLabel: string;
 }
 
+/**
+ * Cabecera del panel.
+ *
+ * @param props - `summary`, `firstName`, `greeting` y `todayLabel`.
+ * Muestra accesos a planes/ejecución y sensores según permisos y el alcance del rol (los roles sin lecturas de sensores ven el estado operativo) y un anillo SVG con `summary.compliance` (intervenciones cumplidas / registradas).
+ */
 export function DashboardHero({
   summary,
   firstName,
   greeting,
   todayLabel,
 }: DashboardHeroProps) {
-  const { hasPermission } = useAuthorization();
+  const { hasPermission, can } = useAuthorization();
   const canViewPlans = hasPermission("plans.view");
   const canGeneratePlans = hasPermission("plans.generate");
+  const canViewSensorReadings = can(canReadSensors);
   const canViewSensors = hasPermission("sensors.view");
 
   return (
     <section className={styles.hero}>
       <div className={styles.heroCopy}>
-        <span className={styles.heroEyebrow}>
-          <Sparkles size={13} aria-hidden="true" /> Panel de operación ·
-          Planta Sur
-        </span>
         <h1>
           {greeting}, {firstName}.
           <br />
           Tu planta, <span>en control</span>.
         </h1>
         <p>
-          Planes, ejecución y señales de los equipos en una sola lectura. Lo
-          que requiere tu atención está primero.
+          Planes, ejecución y señales de los equipos en una sola lectura. Lo que
+          requiere tu atención está primero.
         </p>
 
         <div className={styles.heroActions}>
@@ -58,7 +72,7 @@ export function DashboardHero({
               Ir a mis tareas <ArrowRight size={15} aria-hidden="true" />
             </Link>
           )}
-          {canViewSensors ? (
+          {canViewSensorReadings ? (
             <Link
               to="/sensors"
               search={{
@@ -71,14 +85,14 @@ export function DashboardHero({
             >
               <Activity size={15} aria-hidden="true" /> Ver sensores
             </Link>
+          ) : canViewSensors ? (
+            <Link to="/sensors/readings" className={styles.heroSecondary}>
+              <Activity size={15} aria-hidden="true" /> Ver estado operativo
+            </Link>
           ) : null}
         </div>
 
         <div className={styles.heroMeta}>
-          <span className={styles.heroLive}>
-            <span className={styles.liveDot} aria-hidden="true" /> Operación
-            conectada
-          </span>
           <span>
             <CalendarDays size={13} aria-hidden="true" /> {todayLabel}
           </span>
@@ -95,7 +109,7 @@ export function DashboardHero({
             viewBox="0 0 160 160"
             className={styles.orbSvg}
             role="img"
-            aria-label={`Cumplimiento demostrativo ${summary.compliance}%`}
+            aria-label={`Cumplimiento ${summary.compliance}%`}
           >
             <circle
               cx="80"
@@ -125,7 +139,7 @@ export function DashboardHero({
           </svg>
           <div className={styles.orbCenter}>
             <strong>{summary.compliance}%</strong>
-            <span>Cumplimiento demo</span>
+            <span>Cumplimiento</span>
           </div>
         </div>
         <div className={styles.heroMiniCards}>

@@ -1,3 +1,7 @@
+/**
+ * Página `/reports/plan-performance`: resumen, tarjetas por plan con gráficos y tabla de detalle por plan y sistema.
+ */
+
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
@@ -14,6 +18,11 @@ import { useReportPage } from "../hooks/useReportPage";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
 
+/**
+ * Reporte 05 (desempeño por plan).
+ *
+ * Usa `useReportPage` con la estrategia `plan-performance` y `PlanPerformance`.
+ */
 export function PlanPerformancePage() {
   const {
     filters,
@@ -31,7 +40,7 @@ export function PlanPerformancePage() {
   });
 
   const disclaimer =
-    "Datos tomados del reporte de comparación de planes y del detalle de cada plan. El código del plan se deriva como PM-AAAA-NNN y se muestra junto con el creador, la fecha de creación, los motivos de desequilibrio y el cruce de criticidad por sistema dentro de cada plan. El período filtra en el cliente por fecha de creación del plan.";
+    "Datos tomados del reporte de comparación de planes y del detalle de cada plan accesible para tu rol (el backend acota las líneas visibles). El código del plan se deriva como PM-AAAA-NNN y se muestra junto con el creador, la fecha de creación, los motivos de desequilibrio y el cruce de criticidad por sistema dentro de cada plan. Si tu rol no puede consultar el detalle de un plan (operario: solo sus planes asignados), se muestran los totales por sistema del reporte de comparación sin desglose de criticidad ni fecha de creación. El período filtra en el cliente por fecha de creación del plan.";
 
   const columns: Column<PlanPerformanceRow>[] = [
     {

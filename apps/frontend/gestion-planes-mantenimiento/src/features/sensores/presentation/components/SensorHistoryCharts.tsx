@@ -1,3 +1,7 @@
+/**
+ * Gráfico de área del histórico agregado por métrica y lista de estado operativo de hasta seis sistemas con sparklines.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import { Badge } from "#/shared/components/Badge";
@@ -35,6 +39,11 @@ interface SensorHistoryChartsProps {
   isFetching: boolean;
 }
 
+/**
+ * Histórico y estado de sistemas.
+ *
+ * @param props - `metric`, `range`, `chartTitle`, `unit`, `chartData`, `metricSeries`, `systemStatus` e `isFetching`.
+ */
 export function SensorHistoryCharts({
   metric,
   range,

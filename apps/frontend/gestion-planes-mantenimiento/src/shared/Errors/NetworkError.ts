@@ -1,3 +1,7 @@
+/**
+ * Error de aplicación cuando no hay respuesta del servidor (Axios sin `response`).
+ */
+
 import { AppError } from "./AppError";
 
 /** No fue posible conectar con el servidor. */

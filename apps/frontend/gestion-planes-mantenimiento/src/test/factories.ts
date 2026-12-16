@@ -148,6 +148,14 @@ export function makeTechnician(
     isActive: true,
     lineIds: ["1"],
     lineNames: ["Línea 1"],
+    authorizations: [
+      {
+        lineId: "1",
+        lineName: "Línea 1",
+        canGenerate: true,
+        canValidate: true,
+      },
+    ],
     canGenerate: true,
     canValidate: true,
     activePlans: 1,

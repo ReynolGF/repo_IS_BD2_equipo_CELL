@@ -1,3 +1,7 @@
+/**
+ * Error de aplicación cuando Axios reporta timeout (`ECONNABORTED`/`ETIMEDOUT`).
+ */
+
 import { AppError } from "./AppError";
 
 /** El servidor no respondió dentro del tiempo esperado. */

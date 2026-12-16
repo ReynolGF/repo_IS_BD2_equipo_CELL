@@ -1,3 +1,7 @@
+/**
+ * Página `/operators`: tabla de operarios con filtros por turno/línea, métricas, detalle, alta/edición y baja lógica para administradores.
+ */
+
 import {
   HardHat,
   Pencil,
@@ -31,6 +35,11 @@ import { useDeleteOperator, useOperators } from "../hooks/operatorHooks";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/operators.module.css";
 
+/**
+ * Página de operarios.
+ *
+ * Usa `useOperators` y `useCrudDialogs`; la acción "Dar de baja" ejecuta `deleteOperator` (desactivación) y el alta/edición se gestiona en `OperatorFormModal`. Los filtros son locales.
+ */
 export function OperatorsPage() {
   const operatorsQuery = useOperators();
   const { hasPermission } = useAuthorization();

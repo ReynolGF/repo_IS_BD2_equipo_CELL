@@ -25,7 +25,7 @@ describe("PermissionGate", () => {
       session: makeSession({ user: userForRole("technician") }),
     });
     renderWithRouter(
-      <PermissionGate permission="reports.view">
+      <PermissionGate permission="lines.manage">
         <p>Contenido restringido</p>
       </PermissionGate>,
     );

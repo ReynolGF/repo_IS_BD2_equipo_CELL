@@ -1,6 +1,13 @@
+/**
+ * Lista de definiciones (`<dl>`) para mostrar campos de un registro dentro de modales de detalle.
+ */
+
 import type { ReactNode } from "react";
 import styles from "#/shared/styles/components.module.css";
 
+/**
+ * Elemento de `DetailList`: etiqueta, valor React y opción `wide` para ocupar toda la fila.
+ */
 export interface DetailItem {
   label: string;
   value: ReactNode;

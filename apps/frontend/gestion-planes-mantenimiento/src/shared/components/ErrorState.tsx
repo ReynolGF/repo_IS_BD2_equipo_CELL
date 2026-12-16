@@ -1,7 +1,17 @@
+/**
+ * Estado de error reutilizable con mensaje y botón opcional de reintento; se usa en todas las vistas con consultas de datos.
+ */
+
 import { AlertCircle } from "lucide-react";
 import { Button } from "./Button";
 import styles from "#/shared/styles/components.module.css";
 
+/**
+ * Aviso de error de carga.
+ *
+ * @param props - `message` y `onRetry` opcional.
+ * @returns Un bloque con `role="alert"` y botón "Reintentar" si se proporciona `onRetry`.
+ */
 export function ErrorState({
   message,
   onRetry,

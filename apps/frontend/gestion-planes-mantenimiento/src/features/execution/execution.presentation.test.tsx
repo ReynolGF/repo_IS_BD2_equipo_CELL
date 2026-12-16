@@ -57,10 +57,12 @@ describe("etiquetas de ejecución", () => {
     });
     expect(REINSPECTION_STATUS_META.pendiente.tone).toBe("warning");
     expect(REINSPECTION_STATUS_META.atendida.tone).toBe("info");
-    expect(REINSPECTION_STATUS_META.cerrada.tone).toBe("success");
+    expect(Object.keys(REINSPECTION_STATUS_META)).toEqual([
+      "pendiente",
+      "atendida",
+    ]);
     expect(reinspectionTone("pendiente")).toBe("warning");
     expect(reinspectionTone("atendida")).toBe("info");
-    expect(reinspectionTone("cerrada")).toBe("success");
   });
 });
 
@@ -77,11 +79,6 @@ describe("ActiveReinspectionsPanel", () => {
           supportTechnicianName: "Apoyo",
         }),
         makeReinspection({
-          id: "3",
-          reason: "Cerrada",
-          status: "cerrada",
-        }),
-        makeReinspection({
           id: "4",
           reason: "Atendida con resultado",
           status: "atendida",
@@ -91,25 +88,24 @@ describe("ActiveReinspectionsPanel", () => {
     }),
   ];
 
-  it("muestra solo reinspecciones abiertas y permite resolver las propias o sin apoyo", async () => {
+  it("muestra solo reinspecciones pendientes y permite resolverlas aunque tengan apoyo", async () => {
     const onResolve = vi.fn();
     const user = userEvent.setup();
     renderWithProviders(
       <ActiveReinspectionsPanel
         plans={plans}
         canResolveReinspection
-        userName="Técnico"
         onResolve={onResolve}
       />,
       { path: "/execution" },
     );
     expect(await screen.findByText("Motivo visible")).toBeInTheDocument();
     expect(screen.getByText("Con apoyo")).toBeInTheDocument();
-    expect(screen.queryByText("Cerrada")).not.toBeInTheDocument();
-    expect(screen.getByText("Atendida con resultado")).toBeInTheDocument();
-    expect(screen.getByText("Resultado: Correcto")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Atendida con resultado"),
+    ).not.toBeInTheDocument();
     const buttons = screen.getAllByRole("button", { name: "Registrar resultado" });
-    expect(buttons).toHaveLength(1);
+    expect(buttons).toHaveLength(2);
     await user.click(buttons[0]!);
     expect(onResolve).toHaveBeenCalledWith(
       plans[0],
@@ -117,37 +113,25 @@ describe("ActiveReinspectionsPanel", () => {
     );
   });
 
-  it("muestra botón si el apoyo coincide con el usuario", async () => {
-    const onResolve = vi.fn();
-    renderWithProviders(
-      <ActiveReinspectionsPanel
-        plans={plans}
-        canResolveReinspection
-        userName="Apoyo"
-        onResolve={onResolve}
-      />,
-      { path: "/execution" },
-    );
-    expect(
-      await screen.findAllByRole("button", { name: "Registrar resultado" }),
-    ).toHaveLength(2);
-  });
-
   it("oculta botones sin permiso y muestra mensaje sin pendientes", async () => {
     const plansNoOpen = [
       makeExecutionPlan({
-        reinspections: [makeReinspection({ status: "cerrada" })],
+        reinspections: [
+          makeReinspection({ status: "atendida", result: "Correcto" }),
+        ],
       }),
     ];
     renderWithProviders(
       <ActiveReinspectionsPanel
         plans={plansNoOpen}
         canResolveReinspection={false}
-        userName="Técnico"
         onResolve={() => {}}
       />,
       { path: "/execution" },
     );
+    expect(
+      screen.queryByRole("button", { name: "Registrar resultado" }),
+    ).not.toBeInTheDocument();
     expect(
       await screen.findByText("No hay reinspecciones pendientes."),
     ).toBeInTheDocument();

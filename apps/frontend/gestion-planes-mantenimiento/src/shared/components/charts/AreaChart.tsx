@@ -1,3 +1,7 @@
+/**
+ * Gráfico de área SVG con ejes y resumen accesible para las series históricas y en vivo del panel y de sensores.
+ */
+
 import { useId } from "react";
 import styles from "./charts.module.css";
 

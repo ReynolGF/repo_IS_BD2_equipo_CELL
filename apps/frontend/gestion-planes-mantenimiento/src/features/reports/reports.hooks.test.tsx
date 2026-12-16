@@ -66,6 +66,34 @@ describe("useReportContext", () => {
     const disabled = renderHookWithQuery(() => useReportContext("1", 30));
     expect(disabled.result.current.enabled).toBe(false);
   });
+
+  it("acota el filtro con lineIds para técnico y operario, no para admin ni jefe", () => {
+    useSessionStore.setState({
+      session: makeSession({
+        user: userForRole("technician", { lineIds: ["1"] }),
+      }),
+    });
+    const technician = renderHookWithQuery(() => useReportContext("", 30));
+    expect(technician.result.current.filter).toEqual({
+      days: 30,
+      lineIds: ["1"],
+    });
+
+    useSessionStore.setState({
+      session: makeSession({ user: userForRole("operator", { lineIds: ["2"] }) }),
+    });
+    const operator = renderHookWithQuery(() => useReportContext("", 30));
+    expect(operator.result.current.filter).toEqual({
+      days: 30,
+      lineIds: ["2"],
+    });
+
+    useSessionStore.setState({
+      session: makeSession({ user: userForRole("boss", { lineIds: ["1", "2"] }) }),
+    });
+    const boss = renderHookWithQuery(() => useReportContext("", 30));
+    expect(boss.result.current.filter).toEqual({ days: 30 });
+  });
 });
 
 describe("useReportFilters", () => {
@@ -74,6 +102,23 @@ describe("useReportFilters", () => {
       makeLine({ id: "1", name: "Línea 1" }),
       makeLine({ id: "2", name: "Línea 2" }),
     ]);
+  });
+
+  it("limita las líneas disponibles al alcance de técnico u operario", async () => {
+    useSessionStore.setState({
+      session: makeSession({
+        user: userForRole("technician", { lineIds: ["2"] }),
+      }),
+    });
+    const { result } = renderHookWithQuery(() => useReportFilters());
+    await waitFor(() =>
+      expect(result.current.lineOptions).toEqual([["2", "Línea 2"]]),
+    );
+    act(() => result.current.update({ lineId: "1" }));
+    expect(result.current.lineId).toBe("");
+    act(() => result.current.update({ lineId: "2" }));
+    expect(result.current.lineId).toBe("2");
+    useSessionStore.setState({ session: null });
   });
 
   it("inicia con valores por defecto y carga las opciones de línea", async () => {

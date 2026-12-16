@@ -1,3 +1,7 @@
+/**
+ * Panel con las últimas intervenciones registradas, su operario, plan y resultado.
+ */
+
 import { Avatar } from "#/shared/components/Avatar";
 import { InterventionResultBadge } from "#/shared/components/DomainBadge";
 import sharedStyles from "#/shared/styles/components.module.css";
@@ -5,6 +9,11 @@ import { formatRelative } from "#/shared/utils/formatRelative";
 import type { DashboardIntervention } from "../../domain/models/DashboardSummary";
 import styles from "../styles/dashboard.module.css";
 
+/**
+ * Lista de intervenciones recientes.
+ *
+ * @param props - `interventions`.
+ */
 export function DashboardRecentInterventionsPanel({
   interventions,
 }: {

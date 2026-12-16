@@ -10,6 +10,9 @@ export type BackendReportKind =
   | "top-non-compliance"
   | "reinspection-vs-shift";
 
+/**
+ * Parámetros de consulta de reportes (`id_line`, `id_plan`, `id_technician`, `limit`, `only_final`, `sort_by`, `order`).
+ */
 export interface BackendReportQuery {
   id_line?: string;
   id_plan?: string;
@@ -33,6 +36,9 @@ interface BackendReportColumn {
   type: BackendReportColumnType;
 }
 
+/**
+ * Tabla genérica de un reporte del backend (columnas tipadas y filas).
+ */
 export interface BackendReportTable {
   name: string;
   title: string;
@@ -52,21 +58,15 @@ interface BackendReportChart {
   series: BackendReportChartSeries[];
 }
 
+/**
+ * Respuesta genérica de `/reports/*`: título, fecha, filtros, tablas y gráfico opcional.
+ */
 export interface BackendReport {
   title: string;
   generated_at: string;
   filters: Record<string, unknown>;
   tables: BackendReportTable[];
   chart: BackendReportChart | null;
-}
-
-/** Usuario técnico tal como lo devuelve ``GET /users?occupation=technician``. */
-export interface TechnicianUserAPI {
-  id_user: number;
-  name: string;
-  occupation: "technician";
-  is_active: boolean;
-  id_technician: number | null;
 }
 
 /** Plan resumido tal como lo devuelve ``GET /plans`` y ``GET /operators/me/plans``. */
@@ -81,6 +81,9 @@ export interface ReportPlanSummaryAPI {
   creator_name: string;
 }
 
+/**
+ * Tarea de plan usada para enriquecer reportes.
+ */
 export interface ReportPlanTaskAPI {
   id_task: number;
   description: string;
@@ -106,6 +109,9 @@ export interface ReportPlanDetailAPI extends ReportPlanSummaryAPI {
   validations: ReportPlanValidationAPI[];
 }
 
+/**
+ * Intervención usada para calcular métricas de reportes.
+ */
 export interface ReportInterventionAPI {
   id_intervention: number;
   occurred_at: string;
@@ -118,6 +124,9 @@ export interface ReportInterventionAPI {
   operator_name: string;
 }
 
+/**
+ * Asignación de plan a operario.
+ */
 export interface ReportAssignmentAPI {
   id_operator: number;
   operator_name: string;
@@ -125,6 +134,9 @@ export interface ReportAssignmentAPI {
   id_plan: number;
 }
 
+/**
+ * Operario de línea devuelto por `/lines/{id}/operators`.
+ */
 export interface LineOperatorAPI {
   id_operator: number;
   id_user: number;
@@ -133,6 +145,9 @@ export interface LineOperatorAPI {
   is_active: boolean;
 }
 
+/**
+ * Reinspección reducida usada por el reporte 06.
+ */
 export interface ReportReinspectionAPI {
   id_reinspection: number;
   request_date: string;

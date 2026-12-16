@@ -1,3 +1,7 @@
+/**
+ * Modal de alta/edición de tareas; carga los equipos con `useSystems(true, false)`, valida con Zod y usa `useCreateTask`/`useUpdateTask`.
+ */
+
 import { Loader2, Plus, Save } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -31,6 +35,12 @@ interface TaskFormModalProps {
 const TASK_TYPES: TaskType[] = ["preventive", "corrective", "predictive"];
 const CRITICALITIES: Criticality[] = ["low", "medium", "high"];
 
+/**
+ * Formulario modal de tarea.
+ *
+ * @param props - `open`, `task` opcional y `onClose`.
+ * El selector de sistema incluye todos los equipos visibles; el hint aclara que un técnico puede crear tareas sobre cualquier equipo, igual que el backend.
+ */
 export function TaskFormModal({ open, task, onClose }: TaskFormModalProps) {
   if (!open) return null;
   return <TaskFormContent task={task} onClose={onClose} />;
@@ -196,7 +206,7 @@ function TaskFormContent({
             required
             wide
             error={fieldErrors.systemId}
-            hint="Sólo se listan equipos de líneas autorizadas para tu perfil."
+            hint="Se listan todos los equipos registrados: el backend permite crear tareas sobre cualquier equipo."
           >
             <select
               id="task-equipment"

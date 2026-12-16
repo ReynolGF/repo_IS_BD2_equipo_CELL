@@ -1,3 +1,7 @@
+/**
+ * Componente 404 global (`notFoundComponent`) que muestra la ruta intentada y acciones para volver al panel o atrás.
+ */
+
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, Home, MapPinOff } from "lucide-react";
 import { StatusPage } from "../components/StatusPage";

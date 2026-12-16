@@ -1,3 +1,7 @@
+/**
+ * Hook de mutación para resolver una reinspección; invalida ejecución y reportes.
+ */
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import { executionKeys, reportKeys } from "#/shared/query/queryKeys";
@@ -5,6 +9,11 @@ import { invalidateKeys } from "#/shared/query/invalidateKeys";
 import type { ResolveReinspectionDto } from "../../application/schemas/execution.schemas";
 import { executionUseCases } from "../../composition";
 
+/**
+ * Mutación de resolución de reinspección.
+ *
+ * @returns Resultado de `useMutation`; usa `resolveReinspection(user, request)` e invalida `executionKeys.all` y `reportKeys.all`.
+ */
 export function useResolveReinspection() {
   const { user } = useAuthorization();
   const queryClient = useQueryClient();

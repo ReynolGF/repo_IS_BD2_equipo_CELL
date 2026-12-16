@@ -1,3 +1,7 @@
+/**
+ * Rejilla de checkboxes para seleccionar líneas de producción en formularios de técnicos y operarios.
+ */
+
 interface LineOption {
   id: string;
   name: string;

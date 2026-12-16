@@ -1,3 +1,7 @@
+/**
+ * Hook orquestador de la página `/sensors/readings`: sincroniza líneas y sistemas con el reducer, lanza consultas de lecturas, rechazadas, estadísticas y estado, y expone acciones de actualización de estado e ingesta.
+ */
+
 import { useEffect, useMemo } from "react";
 import { useToastStore } from "#/app/state/toastStore";
 import { canManageSensors, canReadSensors } from "#/shared/domain/auth/accessSpecs";
@@ -28,10 +32,13 @@ import { localDateTimeInput } from "../state/readingsReducer";
 /**
  * Consultas, sincronización y acciones de la página de lecturas. La página solo
  * se encarga de componer la interfaz con estos datos.
+ *
+ * @param simulationEnabled - Activa la simulación opt-in de lecturas (por defecto `false`).
+ * Solo tiene efecto con roles que pueden ingerir lecturas (técnico o administrador).
  */
-export function useReadingsWorkspace() {
+export function useReadingsWorkspace(simulationEnabled = false) {
   const { can } = useAuthorization();
-  useSensorAutoSimulation();
+  useSensorAutoSimulation(simulationEnabled);
   const pushToast = useToastStore((state) => state.push);
   const linesQuery = useLines();
   const systemsQuery = useSystems(true, false);
@@ -59,7 +66,10 @@ export function useReadingsWorkspace() {
   }, [lines, dispatch]);
 
   const lineSystems = useMemo(
-    () => systems.filter((item) => item.lineId === lineId),
+    () =>
+      systems.filter(
+        (item) => item.lineId === lineId || item.lineIds.includes(lineId),
+      ),
     [systems, lineId],
   );
   const lineSystemIds = useMemo(

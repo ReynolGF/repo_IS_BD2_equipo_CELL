@@ -736,6 +736,8 @@ describe("DashboardService", () => {
       lineIds: ["1"],
     });
     expect(summary.totalTasks).toBe(4);
+    // El panel acota las líneas al alcance del técnico (no muestra L2, ajena a sus líneas).
+    expect(summary.lines.map((line) => line.name)).toEqual(["L1"]);
     expect(
       first.http.get.mock.calls.some(([url]) => String(url) === "/lines/2/tasks?limit=1"),
     ).toBe(false);

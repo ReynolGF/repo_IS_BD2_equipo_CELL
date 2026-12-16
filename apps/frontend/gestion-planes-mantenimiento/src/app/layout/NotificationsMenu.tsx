@@ -1,3 +1,7 @@
+/**
+ * Menú desplegable de notificaciones que resume el panel (`useDashboardSummary`): planes pendientes de revisión, equipos en riesgo o detenidos y reinspecciones abiertas.
+ */
+
 import { Link } from "@tanstack/react-router";
 import {
   Bell,
@@ -15,6 +19,11 @@ import {
 import { formatRelative } from "#/shared/utils/formatRelative";
 import styles from "./AppShell.module.css";
 
+/**
+ * Botón y panel de notificaciones de la cabecera.
+ *
+ * Obtiene el resumen con `useDashboardSummary`, calcula el total de novedades y enlaza a las secciones correspondientes según permisos. Efectos secundarios: registra listeners de `mousedown` y `keydown` (Escape) mientras está abierto para cerrarlo.
+ */
 export function NotificationsMenu() {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);

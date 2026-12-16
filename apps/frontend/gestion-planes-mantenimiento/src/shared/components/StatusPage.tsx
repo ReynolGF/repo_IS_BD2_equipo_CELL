@@ -1,3 +1,7 @@
+/**
+ * Plantilla de página completa para estados de error y 404, con marca, código, diagnóstico y acciones.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { Activity, MapPin } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -23,6 +27,12 @@ interface StatusPageProps {
   compactCode?: boolean;
 }
 
+/**
+ * Página de estado.
+ *
+ * @param props - `code`, `codeCaption`, `badge`, `title`, `description`, `documentTitle`, `path`, `supportRef`, textos de diagnóstico, `icon`, `actions`, `variant` y `compactCode`.
+ * @returns La página con `<title>` propio y el panel de diagnóstico.
+ */
 export function StatusPage({
   code,
   codeCaption,

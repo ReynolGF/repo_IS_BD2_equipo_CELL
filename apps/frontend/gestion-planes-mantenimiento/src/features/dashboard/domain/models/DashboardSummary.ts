@@ -1,17 +1,30 @@
+/**
+ * Modelo de dominio del resumen agregado del panel: KPIs, actividad, ciclo de planes, planes prioritarios, alertas de equipos, intervenciones recientes y estado por línea.
+ */
+
 import type { EquipmentStatus, InterventionResult } from "#/shared/types/domain";
 import type { BadgeTone } from "#/shared/types/ui";
 
+/**
+ * Punto de la serie de actividad de intervenciones (etiqueta de día y cantidad).
+ */
 export interface DashboardActivityPoint {
   label: string;
   value: number;
 }
 
+/**
+ * Elemento del anillo de ciclo de planes (estado, cantidad y color).
+ */
 export interface DashboardPipelineItem {
   label: string;
   value: number;
   color: string;
 }
 
+/**
+ * Plan prioritario mostrado en el panel (código, línea, estado, avance, tareas y creador).
+ */
 export interface DashboardPriorityPlan {
   id: string;
   code: string;
@@ -23,6 +36,9 @@ export interface DashboardPriorityPlan {
   createdByName: string;
 }
 
+/**
+ * Equipo en riesgo o detenido mostrado como alerta; `code` queda en `null` porque el backend no expone código de equipo.
+ */
 export interface DashboardEquipmentAlert {
   id: string;
   name: string;
@@ -33,6 +49,9 @@ export interface DashboardEquipmentAlert {
   updatedAt: string;
 }
 
+/**
+ * Intervención reciente normalizada para el panel (operario, plan, tarea, resultado y fecha).
+ */
 export interface DashboardIntervention {
   id: string;
   operatorName: string;
@@ -42,6 +61,9 @@ export interface DashboardIntervention {
   createdAt: string;
 }
 
+/**
+ * Resumen por línea: equipos, equipos en riesgo, planes activos y cumplimiento de intervenciones.
+ */
 export interface DashboardLineStatus {
   id: string;
   name: string;
@@ -52,6 +74,11 @@ export interface DashboardLineStatus {
   compliance: number;
 }
 
+/**
+ * Resumen agregado que consume el panel.
+ *
+ * `compliance` es el porcentaje de intervenciones con resultado `fulfilled` sobre las registradas; `totalTasks` es `null` para operarios; el resto de indicadores se derivan en `DashboardMapper`.
+ */
 export interface DashboardSummary {
   activePlans: number;
   pendingReview: number;

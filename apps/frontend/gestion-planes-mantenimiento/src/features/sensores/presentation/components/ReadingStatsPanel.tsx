@@ -1,3 +1,7 @@
+/**
+ * Panel reutilizable para mostrar estadísticas agrupadas por sistema o por línea (sistema, sensor, periodo, cantidad, mín, máx y promedio).
+ */
+
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";

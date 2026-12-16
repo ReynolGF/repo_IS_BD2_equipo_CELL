@@ -1,81 +1,106 @@
-import { Loader2, UserCheck } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
-import { useAuthorization } from '#/features/auth'
-import { useOperators } from '#/features/operators/presentation/hooks/useOperators'
-import { Avatar } from '#/shared/components/Avatar'
-import { Button } from '#/shared/components/Button'
-import { Modal } from '#/shared/components/Modal'
-import { useToastStore } from '#/app/ToastStore'
-import { getErrorMessage } from '#/shared/utils/getErrorMessage'
-import type { Plan } from '../../domain/entities/plan'
-import { useAssignPlan } from '../hooks/useAssignPlan'
-import styles from '../styles/planes.module.css'
+import { Loader2, UserCheck } from "lucide-react";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { useToastStore } from "#/app/state/toastStore";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
+import { useOperators } from "#/features/operators/presentation/hooks/operatorHooks";
+import { Avatar } from "#/shared/components/Avatar";
+import { Button } from "#/shared/components/Button";
+import { Modal } from "#/shared/components/Modal";
+import { useFormErrors } from "#/shared/hooks/useFormErrors";
+import { getErrorMessage } from "#/shared/utils/getErrorMessage";
+import { validateForm } from "#/shared/validations/validateSchema";
+import { assignPlanFormSchema } from "../../application/schemas/plan.schemas";
+import type { Plan } from "../../domain/entities/plan";
+import { canPlanAction } from "../../domain/state/planWorkflow";
+import { useAssignPlan } from "../hooks/planHooks";
+import styles from "../styles/planes.module.css";
 
 interface AssignPlanModalProps {
-  open: boolean
-  plan: Plan | null
-  onClose: () => void
+  open: boolean;
+  plan: Plan | null;
+  onClose: () => void;
 }
 
 export function AssignPlanModal({ open, plan, onClose }: AssignPlanModalProps) {
-  const mutation = useAssignPlan()
-  const operatorsQuery = useOperators()
-  const { user } = useAuthorization()
-  const pushToast = useToastStore((state) => state.push)
-  const [selected, setSelected] = useState<string[]>([])
-  const [error, setError] = useState<string | null>(null)
+  if (!open) return null;
+  return <AssignPlanContent plan={plan} onClose={onClose} />;
+}
 
-  useEffect(() => {
-    if (!open) return
-    setSelected([])
-    setError(null)
-    mutation.reset()
-  }, [open, plan?.id])
+function AssignPlanContent({
+  plan,
+  onClose,
+}: {
+  plan: Plan | null;
+  onClose: () => void;
+}) {
+  const mutation = useAssignPlan();
+  const operatorsQuery = useOperators();
+  const { user, hasPermission } = useAuthorization();
+  const pushToast = useToastStore((state) => state.push);
+  const { fieldErrors, setFieldErrors, formError, setFormError, clearFieldError } =
+    useFormErrors();
+  const [selected, setSelected] = useState<string[]>([]);
 
-  const operators = operatorsQuery.data ?? []
+  const operators = operatorsQuery.data ?? [];
   const compatible = operators.filter((operator) =>
     plan ? operator.lineIds.includes(plan.lineId) : false,
-  )
+  );
   const incompatible = operators.filter(
     (operator) => plan && !operator.lineIds.includes(plan.lineId),
-  )
+  );
+  const errorMessage =
+    formError ?? (mutation.error ? getErrorMessage(mutation.error) : null);
 
   const toggle = (operatorId: string) => {
     setSelected((current) =>
       current.includes(operatorId)
         ? current.filter((id) => id !== operatorId)
         : [...current, operatorId],
-    )
-  }
+    );
+    clearFieldError("operatorIds");
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!plan) return
-    setError(null)
+    event.preventDefault();
+    if (!plan) return;
+    setFormError(null);
+    if (!canPlanAction("assign", plan, { user, hasPermission })) {
+      setFormError("El plan ya no está aprobado para asignación.");
+      return;
+    }
+    const validation = validateForm(assignPlanFormSchema, {
+      planId: plan.id,
+      operatorIds: selected,
+    });
+    if (!validation.success) {
+      setFieldErrors(validation.errors);
+      return;
+    }
+    setFieldErrors({});
     try {
-      const assignmentDate = new Date().toISOString().slice(0, 10)
-      for (const operatorId of selected) {
+      const assignmentDate = new Date().toISOString().slice(0, 10);
+      for (const operatorId of validation.data.operatorIds) {
         await mutation.mutateAsync({
-          planId: plan.id,
+          planId: validation.data.planId,
           operatorId,
           assignmentDate,
-        })
+        });
       }
       pushToast({
-        tone: 'success',
-        title: 'Plan asignado',
+        tone: "success",
+        title: "Plan asignado",
         description: `${plan.code} se distribuyó entre ${selected.length} operario(s).`,
-      })
-      onClose()
+      });
+      onClose();
     } catch (caught) {
-      setError(getErrorMessage(caught))
+      setFormError(getErrorMessage(caught));
     }
-  }
+  };
 
   return (
     <Modal
-      open={open}
+      open
       onClose={onClose}
       title="Asignar plan a operarios"
       description="Las tareas se distribuyen de forma equilibrada. La regla definitiva de asignación debe validarse con el dominio."
@@ -101,8 +126,8 @@ export function AssignPlanModal({ open, plan, onClose }: AssignPlanModalProps) {
             }
           >
             {mutation.isPending
-              ? 'Asignando…'
-              : `Asignar a ${selected.length || '—'}`}
+              ? "Asignando…"
+              : `Asignar a ${selected.length || "—"}`}
           </Button>
         </>
       }
@@ -112,6 +137,7 @@ export function AssignPlanModal({ open, plan, onClose }: AssignPlanModalProps) {
           id="assign-plan-form"
           className={styles.modalForm}
           onSubmit={handleSubmit}
+          noValidate
         >
           <div className={styles.reviewSummary}>
             <div>
@@ -123,7 +149,7 @@ export function AssignPlanModal({ open, plan, onClose }: AssignPlanModalProps) {
               </p>
             </div>
             <span className={styles.assignmentBadge}>
-              {user?.name ?? 'Administrador'} asigna
+              {user?.name ?? "Administrador"} asigna
             </span>
           </div>
 
@@ -146,15 +172,20 @@ export function AssignPlanModal({ open, plan, onClose }: AssignPlanModalProps) {
                     <strong>{operator.name}</strong>
                     <small>
                       {operator.shiftName} · cumplimiento {operator.compliance}%
-                      · {operator.assignedPlans}{' '}
+                      · {operator.assignedPlans}{" "}
                       {operator.assignedPlans === 1
-                        ? 'plan activo'
-                        : 'planes activos'}
+                        ? "plan activo"
+                        : "planes activos"}
                     </small>
                   </span>
                 </label>
               ))
             )}
+            {fieldErrors.operatorIds ? (
+              <p className="errorText" role="alert">
+                {fieldErrors.operatorIds}
+              </p>
+            ) : null}
           </div>
 
           {incompatible.length > 0 ? (
@@ -165,7 +196,7 @@ export function AssignPlanModal({ open, plan, onClose }: AssignPlanModalProps) {
               <ul>
                 {incompatible.map((operator) => (
                   <li key={operator.id}>
-                    {operator.name} · {operator.lineNames.join(', ')}
+                    {operator.name} · {operator.lineNames.join(", ")}
                   </li>
                 ))}
               </ul>
@@ -177,13 +208,13 @@ export function AssignPlanModal({ open, plan, onClose }: AssignPlanModalProps) {
             el backend permite reasignaciones, su política debe confirmarse.
           </p>
 
-          {error ? (
+          {errorMessage ? (
             <p className="errorText" role="alert">
-              {error}
+              {errorMessage}
             </p>
           ) : null}
         </form>
       ) : null}
     </Modal>
-  )
+  );
 }

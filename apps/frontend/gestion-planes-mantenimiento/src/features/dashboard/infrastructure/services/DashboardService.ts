@@ -1,19 +1,22 @@
-import type { LineAPI } from "#/features/lines/infrastructure/mappers/LineAPI";
-import { HttpClient } from "#/shared/http/httpClient";
+import { BaseHttpService } from "#/shared/http/BaseHttpService";
+import type { HttpClient } from "#/shared/http/httpClient";
 import type { DashboardSummary } from "../../domain/models/DashboardSummary";
 import type {
   DashboardRepository,
   DashboardScope,
 } from "../../domain/repositories/DashboardRepository";
-import type {
-  OperatorLinePlansAPI,
-  PageAPI,
-  PlanInterventionAPI,
-  PlanSummaryAPI,
-} from "../mappers/DashboardAPI";
 import { DashboardMapper } from "../mappers/DashboardMapper";
-
-const httpClient = new HttpClient();
+import {
+  authorizationListSchema,
+  dashboardInterventionListSchema,
+  dashboardLinePageSchema,
+  dashboardPlanPageSchema,
+  operatorLinePlansSchema,
+  totalPageSchema,
+  type DashboardInterventionAPI,
+  type DashboardLineAPI,
+  type DashboardPlanAPI,
+} from "../schemas/dashboardApi.schema";
 
 /** Planes de los que se consultan las intervenciones (los más recientes). */
 const INTERVENTION_PLAN_LIMIT = 30;
@@ -23,7 +26,14 @@ const INTERVENTION_STATUSES = new Set([
   "completed",
 ]);
 
-export class DashboardService implements DashboardRepository {
+export class DashboardService
+  extends BaseHttpService
+  implements DashboardRepository
+{
+  constructor(http: HttpClient) {
+    super(http);
+  }
+
   async getSummary(scope: DashboardScope): Promise<DashboardSummary> {
     const [plans, lines, openReinspections, totalTasks] = await Promise.all([
       this.loadPlans(scope),
@@ -46,53 +56,102 @@ export class DashboardService implements DashboardRepository {
    * El operario no tiene permiso sobre ``GET /plans``: usa ``GET /operators/me/plans``,
    * que devuelve los planes asignados agrupados por línea.
    */
-  private async loadPlans(scope: DashboardScope): Promise<PlanSummaryAPI[]> {
+  private async loadPlans(
+    scope: DashboardScope,
+  ): Promise<DashboardPlanAPI[]> {
     if (scope.role === "operator") {
-      const { data } = await httpClient.get<OperatorLinePlansAPI[]>(
+      const groups = await this.getValidated(
         "/operators/me/plans",
+        operatorLinePlansSchema,
       );
-      const unique = new Map<number, PlanSummaryAPI>();
-      for (const group of data) {
-        for (const item of group.plans)
+      const unique = new Map<number, DashboardPlanAPI>();
+      for (const group of groups) {
+        for (const item of group.plans) {
           unique.set(item.plan.id_plan, item.plan);
+        }
       }
       return [...unique.values()];
     }
-    const { data } =
-      await httpClient.get<PageAPI<PlanSummaryAPI>>("/plans?limit=200");
-    return data.items;
+    const page = await this.getValidated(
+      "/plans?limit=200",
+      dashboardPlanPageSchema,
+    );
+    return page.items;
   }
 
-  private async loadLines(): Promise<LineAPI[]> {
-    const { data } = await httpClient.get<PageAPI<LineAPI>>("/lines?limit=200");
-    return data.items;
+  private async loadLines(): Promise<DashboardLineAPI[]> {
+    const page = await this.getValidated(
+      "/lines?limit=200",
+      dashboardLinePageSchema,
+    );
+    return page.items;
   }
 
   private async loadOpenReinspections(): Promise<number> {
     try {
-      const { data } = await httpClient.get<PageAPI<unknown>>(
+      const page = await this.getValidated(
         "/reinspections?status=pending&limit=1",
+        totalPageSchema,
       );
-      return data.total;
+      return page.total;
     } catch {
       return 0;
     }
   }
 
-  /** ``GET /tasks`` lista las tareas del técnico autenticado; otros roles no tienen acceso. */
+  /**
+   * Total de tareas del catálogo visible.
+   *
+   * El operario no tiene acceso al catálogo (devuelve ``null`` y la UI oculta el indicador).
+   * Admin y jefe suman el total de ``GET /lines/{id}/tasks`` de todas las líneas; el técnico,
+   * solo las de sus líneas autorizadas.
+   */
   private async loadTotalTasks(scope: DashboardScope): Promise<number | null> {
-    if (scope.role !== "technician") return null;
+    if (scope.role === "operator") return null;
     try {
-      const { data } = await httpClient.get<PageAPI<unknown>>("/tasks?limit=1");
-      return data.total;
+      const linesPage = await this.getValidated(
+        "/lines?limit=200",
+        dashboardLinePageSchema,
+      );
+      let lineIds = linesPage.items.map((line) => line.id_line);
+
+      if (scope.role === "technician") {
+        try {
+          const authorizations = await this.getValidated(
+            "/technicians/me/authorizations",
+            authorizationListSchema,
+          );
+          const allowed = new Set(
+            authorizations.map((item) => item.id_line),
+          );
+          lineIds = lineIds.filter((id) => allowed.has(id));
+        } catch {
+          // Sin autorizaciones consultables se intenta cada línea y se omiten los 403.
+        }
+      }
+
+      const totals = await Promise.all(
+        lineIds.map(async (idLine) => {
+          try {
+            const page = await this.getValidated(
+              `/lines/${idLine}/tasks?limit=1`,
+              totalPageSchema,
+            );
+            return page.total;
+          } catch {
+            return 0;
+          }
+        }),
+      );
+      return totals.reduce((sum, value) => sum + value, 0);
     } catch {
       return null;
     }
   }
 
   private async loadInterventions(
-    plans: PlanSummaryAPI[],
-  ): Promise<Map<number, PlanInterventionAPI[]>> {
+    plans: DashboardPlanAPI[],
+  ): Promise<Map<number, DashboardInterventionAPI[]>> {
     const recent = plans
       .filter((plan) => INTERVENTION_STATUSES.has(plan.status))
       .sort(
@@ -104,17 +163,18 @@ export class DashboardService implements DashboardRepository {
 
     const results = await Promise.allSettled(
       recent.map((plan) =>
-        httpClient.get<PlanInterventionAPI[]>(
+        this.getValidated(
           `/plans/${plan.id_plan}/interventions`,
+          dashboardInterventionListSchema,
         ),
       ),
     );
 
-    const byPlan = new Map<number, PlanInterventionAPI[]>();
+    const byPlan = new Map<number, DashboardInterventionAPI[]>();
     results.forEach((result, index) => {
       const plan = recent[index];
       if (plan && result.status === "fulfilled") {
-        byPlan.set(plan.id_plan, result.value.data);
+        byPlan.set(plan.id_plan, result.value);
       }
     });
     return byPlan;

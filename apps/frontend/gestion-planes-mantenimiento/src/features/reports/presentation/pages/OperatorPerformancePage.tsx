@@ -3,25 +3,36 @@ import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
 import { CriticalityBadge } from "#/shared/components/DomainBadge";
 import { ProgressBar } from "#/shared/components/ProgressBar";
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-} from "#/shared/components/States";
+import { EmptyState } from "#/shared/components/EmptyState";
 import { formatNumber } from "#/shared/utils/formatNumber";
 import type { OperatorSeverityRow } from "../../domain/entities/reports";
-import { OperatorComplianceChart } from "../components/charts";
-import { ReportLayout } from "../components/ReportLayout";
+import { OperatorComplianceChart } from "../components/charts/OperatorComplianceChart";
+import { ReportPageTemplate } from "../components/ReportPageTemplate";
 import { ReportSummary } from "../components/ReportSummary";
-import { useOperatorSeverityReport } from "../hooks/useOperatorSeverityReport";
-import { useReportFilters } from "../hooks/useReportFilters";
+import { useOperatorSeverityReport } from "../hooks/reportHooks";
+import { useReportPage } from "../hooks/useReportPage";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
 
 export function OperatorPerformancePage() {
-  const filters = useReportFilters();
-  const reportQuery = useOperatorSeverityReport(filters.lineId, filters.days);
-  const report = reportQuery.data;
+  const {
+    filters,
+    reportQuery,
+    report,
+    setTableSort,
+    isExporting,
+    exportDisabled,
+    handleExportPdf,
+  } = useReportPage({
+    kind: "operator-performance",
+    useReport: useOperatorSeverityReport,
+    initialSort: { key: "compliance", direction: "desc" },
+    buildPdfContext: ({ report: currentReport, sort }) => ({
+      report: currentReport,
+      sort,
+    }),
+  });
+
   const disclaimer =
     "Datos recalculados desde los planes, tareas e intervenciones del backend para el período seleccionado. El cumplimiento principal es intervenciones cumplidas / intervenciones registradas; la columna de tareas cumplidas es tareas distintas con intervención cumplida / tareas del plan. También se muestran operarios asignados sin intervenciones en la ventana.";
 
@@ -90,7 +101,7 @@ export function OperatorPerformancePage() {
       width: "190px",
       render: (row) =>
         row.taskCompliance === null ? (
-          <span className="hint">No disponible</span>
+          <span className="hint">—</span>
         ) : (
           <div className={styles.complianceCell}>
             <ProgressBar
@@ -104,35 +115,30 @@ export function OperatorPerformancePage() {
     },
   ];
 
-  const globalCompliance = report
-    ? report.summary.assigned > 0
-      ? Math.round((report.summary.completed / report.summary.assigned) * 100)
-      : 0
-    : 0;
-
   return (
-    <ReportLayout
+    <ReportPageTemplate
+      filters={filters}
+      reportQuery={reportQuery}
+      report={report}
+      onExportPdf={handleExportPdf}
+      isExporting={isExporting}
+      exportDisabled={exportDisabled}
       reportLabel="Reporte 04 · Desempeño"
       title="Desempeño de los operarios"
       description="Compara la tasa de cumplimiento de cada operario según la criticidad de las intervenciones en los planes del alcance."
-      lineId={filters.lineId}
-      days={filters.days}
-      lineOptions={filters.lineOptions}
-      onFilterChange={filters.update}
       disclaimer={disclaimer}
+      loadingLabel="Calculando desempeño."
+      errorMessage="No fue posible calcular el desempeño de los operarios."
     >
-      {reportQuery.isPending ? (
-        <LoadingState label="Calculando desempeño." />
-      ) : null}
-      {reportQuery.isError ? (
-        <ErrorState
-          message="No fue posible calcular el desempeño de los operarios."
-          onRetry={() => void reportQuery.refetch()}
-        />
-      ) : null}
+      {(report) => {
+        const globalCompliance =
+          report.summary.assigned > 0
+            ? Math.round(
+                (report.summary.completed / report.summary.assigned) * 100,
+              )
+            : 0;
 
-      {report ? (
-        report.rows.length > 0 ? (
+        return report.rows.length > 0 ? (
           <>
             <ReportSummary
               items={[
@@ -193,6 +199,7 @@ export function OperatorPerformancePage() {
                   }
                   caption="Desempeño de operarios por plan y criticidad"
                   initialSort={{ key: "compliance", direction: "desc" }}
+                  onSortChange={setTableSort}
                   emptyMessage="No hay intervenciones de operarios en el alcance."
                 />
               </div>
@@ -205,8 +212,8 @@ export function OperatorPerformancePage() {
               description="No hay planes con intervenciones de operarios para los filtros actuales."
             />
           </div>
-        )
-      ) : null}
-    </ReportLayout>
+        );
+      }}
+    </ReportPageTemplate>
   );
 }

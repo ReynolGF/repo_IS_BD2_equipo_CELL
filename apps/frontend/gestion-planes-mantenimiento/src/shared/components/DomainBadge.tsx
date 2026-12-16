@@ -6,19 +6,21 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { Badge } from "./Badge";
-import type { BadgeTone } from "./Badge";
 import {
   CRITICALITY_LABELS,
   EQUIPMENT_STATUS_LABELS,
   INTERVENTION_RESULT_LABELS,
+  PLAN_STATUS_LABELS,
   TASK_TYPE_LABELS,
 } from "#/shared/types/domain";
 import type {
   Criticality,
   EquipmentStatus,
   InterventionResult,
+  PlanStatus,
   TaskType,
 } from "#/shared/types/domain";
+import { PLAN_STATUS_TONES, type BadgeTone } from "#/shared/types/ui";
 
 const typeTone: Record<TaskType, BadgeTone> = {
   preventive: "primary",
@@ -63,15 +65,15 @@ export function CriticalityBadge({
 }: {
   criticality: Criticality;
 }) {
+  const Icon =
+    criticality === "high"
+      ? ShieldAlert
+      : criticality === "medium"
+        ? AlertTriangle
+        : Activity;
   return (
     <Badge tone={criticalityTone[criticality]}>
-      {criticality === "high" ? (
-        <ShieldAlert size={12} aria-hidden="true" />
-      ) : criticality === "medium" ? (
-        <AlertTriangle size={12} aria-hidden="true" />
-      ) : (
-        <Activity size={12} aria-hidden="true" />
-      )}
+      <Icon size={12} aria-hidden="true" />
       {CRITICALITY_LABELS[criticality]}
     </Badge>
   );
@@ -97,6 +99,14 @@ export function InterventionResultBadge({
     <Badge tone={resultTone[result]}>
       <Icon size={12} aria-hidden="true" />
       {INTERVENTION_RESULT_LABELS[result]}
+    </Badge>
+  );
+}
+
+export function PlanStatusBadge({ status }: { status: PlanStatus }) {
+  return (
+    <Badge tone={PLAN_STATUS_TONES[status]} dot={status === "en-ejecucion"}>
+      {PLAN_STATUS_LABELS[status]}
     </Badge>
   );
 }

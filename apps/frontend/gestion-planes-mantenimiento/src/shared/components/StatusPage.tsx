@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { BrandMark } from "./BrandMark";
 import styles from "../styles/StatusPage.module.css";
 
-export interface StatusPageProps {
+interface StatusPageProps {
   code: string;
   codeCaption: string;
   badge: string;

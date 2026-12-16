@@ -1,5 +1,6 @@
 import { Modal } from "#/shared/components/Modal";
-import { ErrorState, LoadingState } from "#/shared/components/States";
+import { ErrorState } from "#/shared/components/ErrorState";
+import { LoadingState } from "#/shared/components/LoadingState";
 import { formatDateTime } from "#/shared/utils/formatDateTime";
 import { useCompatReinspection } from "../hooks/useCompatReinspection";
 import styles from "../styles/execution.module.css";

@@ -1,10 +1,6 @@
-﻿import type { SensorMetric } from "#/shared/types/domain";
-import { HttpClient } from "#/shared/http/httpClient";
-import { validateSchema } from "#/shared/validations/validateSchema";
-import {
-  liveSensorQuerySchema,
-  sensorHistoryQuerySchema,
-} from "../../application/schemas/sensorSeries.schema";
+import type { SensorMetric } from "#/shared/types/domain";
+import { BaseHttpService } from "#/shared/http/BaseHttpService";
+import type { HttpClient } from "#/shared/http/httpClient";
 import {
   SENSOR_METRIC_THRESHOLDS,
   SENSOR_METRIC_UNITS,
@@ -20,32 +16,11 @@ import type {
   SensorSeries,
 } from "../../domain/entities/sensorSeries";
 import type { SensorRepository } from "../../domain/repositories/sensorRepository";
-
-const httpClient = new HttpClient();
-
-interface Page<T> {
-  items: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-interface SystemAPI {
-  id_equipment: number;
-  name: string;
-  line_ids: number[];
-}
-
-interface LineAPI {
-  id_line: number;
-  name: string;
-}
-
-interface ReadingAPI {
-  sensor_type: SensorMetric;
-  measured_at: string;
-  value: number;
-}
+import {
+  sensorLinePageSchema,
+  sensorReadingPageSchema,
+  sensorSystemPageSchema,
+} from "../schemas/sensorApi.schema";
 
 interface SystemReference {
   id: string;
@@ -63,13 +38,16 @@ const RANGE_MS: Record<SensorHistoryQuery["range"], number> = {
   "30d": 30 * 24 * 60 * 60 * 1000,
 };
 
-export class SensorService implements SensorRepository {
+export class SensorService extends BaseHttpService implements SensorRepository {
+  constructor(http: HttpClient) {
+    super(http);
+  }
+
   async getHistory(
     query: SensorHistoryQuery,
     scope: SensorScope,
   ): Promise<SensorSeries[]> {
-    const parsed = validateSchema(sensorHistoryQuerySchema, query);
-    const metric = parsed.metric;
+    const metric = query.metric;
     if (!metric) return [];
 
     let systems = await this.loadSystemReferences();
@@ -78,17 +56,15 @@ export class SensorService implements SensorRepository {
         system.lineIds.some((lineId) => scope.lineIds.includes(lineId)),
       );
     }
-    if (parsed.systemId) {
-      systems = systems.filter((system) => system.id === parsed.systemId);
+    if (query.systemId) {
+      systems = systems.filter((system) => system.id === query.systemId);
     }
-    if (parsed.lineId) {
-      systems = systems.filter((system) => system.lineId === parsed.lineId);
+    if (query.lineId) {
+      systems = systems.filter((system) => system.lineId === query.lineId);
     }
     if (systems.length === 0) return [];
 
-    const dateFrom = new Date(
-      Date.now() - RANGE_MS[parsed.range],
-    ).toISOString();
+    const dateFrom = new Date(Date.now() - RANGE_MS[query.range]).toISOString();
     const results = await Promise.all(
       systems.map(async (system) => {
         const readings = await this.fetchReadings(system.id, {
@@ -127,13 +103,12 @@ export class SensorService implements SensorRepository {
   }
 
   async getLive(query: LiveSensorQuery): Promise<LiveSensorSnapshot> {
-    const parsed = validateSchema(liveSensorQuerySchema, query);
-    if (!parsed.systemId) {
+    if (!query.systemId) {
       return { timestamp: new Date(), systems: [] };
     }
 
-    const readings = await this.fetchReadings(parsed.systemId, { limit: 100 });
-    const latest = new Map<SensorMetric, ReadingAPI>();
+    const readings = await this.fetchReadings(query.systemId, { limit: 100 });
+    const latest = new Map<SensorMetric, (typeof readings)[number]>();
     for (const reading of readings) {
       const measuredAt = new Date(reading.measured_at).getTime();
       if (Number.isNaN(measuredAt)) continue;
@@ -149,7 +124,7 @@ export class SensorService implements SensorRepository {
       const updatedAt = new Date(reading.measured_at);
       latestMoment = Math.max(latestMoment, updatedAt.getTime());
       metrics[metric] = {
-        seriesId: `${parsed.systemId}:${metric}`,
+        seriesId: `${query.systemId}:${metric}`,
         value: reading.value,
         unit: SENSOR_METRIC_UNITS[metric],
         threshold: SENSOR_METRIC_THRESHOLDS[metric],
@@ -160,33 +135,30 @@ export class SensorService implements SensorRepository {
 
     return {
       timestamp: latestMoment > 0 ? new Date(latestMoment) : new Date(),
-      systems: [{ systemId: parsed.systemId, metrics }],
+      systems: [{ systemId: query.systemId, metrics }],
     };
   }
 
   private async fetchReadings(
     systemId: string,
-    options: {
-      sensorType?: SensorMetric;
-      dateFrom?: string;
-      limit?: number;
-    },
-  ): Promise<ReadingAPI[]> {
+    options: { sensorType?: SensorMetric; dateFrom?: string; limit?: number },
+  ) {
     const params = new URLSearchParams();
     if (options.sensorType) params.set("sensor_type", options.sensorType);
     if (options.dateFrom) params.set("date_from", options.dateFrom);
     params.set("limit", String(options.limit ?? 1000));
     const suffix = params.toString();
-    const { data } = await httpClient.get<Page<ReadingAPI>>(
+    const page = await this.getValidated(
       `/equipment/${encodeURIComponent(systemId)}/readings${suffix ? `?${suffix}` : ""}`,
+      sensorReadingPageSchema,
     );
-    return data.items;
+    return page.items;
   }
 
   private async loadSystemReferences(): Promise<SystemReference[]> {
-    const [{ data: systemsPage }, { data: linesPage }] = await Promise.all([
-      httpClient.get<Page<SystemAPI>>("/equipment?limit=200"),
-      httpClient.get<Page<LineAPI>>("/lines?limit=200"),
+    const [systemsPage, linesPage] = await Promise.all([
+      this.getValidated("/equipment?limit=200", sensorSystemPageSchema),
+      this.getValidated("/lines?limit=200", sensorLinePageSchema),
     ]);
     const lineNames = new Map(
       linesPage.items.map((line) => [String(line.id_line), line.name]),

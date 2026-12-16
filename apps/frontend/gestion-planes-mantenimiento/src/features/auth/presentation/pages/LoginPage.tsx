@@ -9,19 +9,18 @@ import {
   LockKeyhole,
   Mail,
   ShieldCheck,
-  Sparkles,
   Wrench,
-  Zap,
 } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { LucideIcon } from "lucide-react";
-
-import { BrandMark } from "#/shared/components/BrandMark";
+import { useToastStore } from "#/app/state/toastStore";
 import { getErrorMessage } from "#/shared/utils/getErrorMessage";
+import { validateForm } from "#/shared/validations/validateSchema";
+import { loginRequestSchema } from "../../application/dto/LoginRequestDto";
+import { LoginBrandPanel } from "../components/LoginBrandPanel";
 import { useLogin } from "../hooks/useLogin";
 import styles from "../styles/auth.module.css";
-import { useToastStore } from "#/app/ToastStore";
 
 interface DemoAccount {
   label: string;
@@ -30,7 +29,7 @@ interface DemoAccount {
   icon: LucideIcon;
 }
 
-const demoAccounts: DemoAccount[] = [
+const DEMO_ACCOUNTS: DemoAccount[] = [
   {
     label: "Administrador",
     email: "admin@plantasur.demo",
@@ -61,14 +60,30 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const login = useLogin();
   const navigate = useNavigate();
   const pushToast = useToastStore((state) => state.push);
 
+  const clearFieldError = (field: "email" | "password") => {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const validation = validateForm(loginRequestSchema, { email, password });
+    if (!validation.success) {
+      setFieldErrors(validation.errors);
+      return;
+    }
+    setFieldErrors({});
     try {
-      await login.mutateAsync({ email, password });
+      await login.mutateAsync(validation.data);
       pushToast({
         tone: "success",
         title: "Sesión iniciada",
@@ -83,94 +98,18 @@ export function LoginPage() {
   const selectDemoAccount = (account: DemoAccount) => {
     setEmail(account.email);
     setPassword("demo1234");
+    setFieldErrors({});
     login.reset();
   };
 
   return (
     <main className={styles.page}>
-      <section
-        className={styles.brandPanel}
-        aria-labelledby="login-brand-title"
-      >
-        <div className={styles.brandTop}>
-          <BrandMark />
-          <span className={styles.panelTag}>
-            <span aria-hidden="true">●</span> Planta Sur · Demo
-          </span>
-        </div>
-
-        <div className={styles.panelCopy}>
-          <h2 id="login-brand-title">
-            Planes que se generan solos.
-            <br />
-            Operación que <span>no se detiene</span>.
-          </h2>
-          <p>
-            Un solo lugar para tareas, planes, ejecución, sensores y reportes.
-            Decisiones trazables desde la primera inspección hasta el cierre del
-            turno.
-          </p>
-          <ul className={styles.panelFeatures}>
-            <li className={styles.panelFeature}>
-              <span className={styles.featureIcon}>
-                <Sparkles size={15} aria-hidden="true" />
-              </span>
-              Generación automática de planes con parámetros persistidos y
-              trazables
-            </li>
-            <li className={styles.panelFeature}>
-              <span className={styles.featureIcon}>
-                <ClipboardCheck size={15} aria-hidden="true" />
-              </span>
-              Revisión, aprobación y asignación sin duplicar responsabilidades
-            </li>
-            <li className={styles.panelFeature}>
-              <span className={styles.featureIcon}>
-                <Zap size={15} aria-hidden="true" />
-              </span>
-              Estado operativo y lecturas de sensores disponibles para decidir a
-              tiempo
-            </li>
-          </ul>
-        </div>
-
-        <div className={styles.panelFooter}>
-          <div className={styles.panelMetrics}>
-            <div className={styles.panelMetric}>
-              <strong>6</strong>
-              <span>Reportes operativos</span>
-            </div>
-            <div className={styles.panelMetric}>
-              <strong>4</strong>
-              <span>Líneas monitoreadas</span>
-            </div>
-            <div className={styles.panelMetric}>
-              <strong>24/7</strong>
-              <span>Estado de equipos</span>
-            </div>
-          </div>
-          <p className={styles.panelSignature}>
-            <strong>Proyecto academico de Ingenieria de Software 2026</strong>
-            Equipo Cell 5to semestre de Ciencias de la Computacion en la
-            Universidad de La Habana
-          </p>
-        </div>
-      </section>
+      <LoginBrandPanel />
 
       <section className={styles.formPanel} aria-labelledby="login-title">
         <div className={styles.formCard}>
           <header className={styles.formHeading}>
-            <span
-              style={{
-                color: "var(--primary)",
-                fontSize: "0.68rem",
-                fontWeight: 700,
-                letterSpacing: "0.13em",
-                textTransform: "uppercase",
-              }}
-            >
-              Acceso seguro
-            </span>
+            <span className={styles.formEyebrow}>Acceso seguro</span>
             <h1 id="login-title">Bienvenido de nuevo</h1>
             <p>Ingresa con una cuenta autorizada para continuar.</p>
           </header>
@@ -194,11 +133,26 @@ export function LoginPage() {
                   autoComplete="username"
                   placeholder="correo@plantasur.demo"
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    clearFieldError("email");
+                  }}
                   required
-                  aria-invalid={Boolean(login.error)}
+                  aria-invalid={Boolean(fieldErrors.email || login.error)}
+                  aria-describedby={
+                    fieldErrors.email ? "login-email-error" : undefined
+                  }
                 />
               </div>
+              {fieldErrors.email ? (
+                <span
+                  id="login-email-error"
+                  className={`errorText ${styles.fieldErrorText}`}
+                  role="alert"
+                >
+                  {fieldErrors.email}
+                </span>
+              ) : null}
             </div>
 
             <div className="field">
@@ -219,9 +173,15 @@ export function LoginPage() {
                   autoComplete="current-password"
                   placeholder="Contraseña"
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    clearFieldError("password");
+                  }}
                   required
-                  aria-invalid={Boolean(login.error)}
+                  aria-invalid={Boolean(fieldErrors.password || login.error)}
+                  aria-describedby={
+                    fieldErrors.password ? "login-password-error" : undefined
+                  }
                 />
                 <button
                   type="button"
@@ -239,6 +199,15 @@ export function LoginPage() {
                   )}
                 </button>
               </div>
+              {fieldErrors.password ? (
+                <span
+                  id="login-password-error"
+                  className={`errorText ${styles.fieldErrorText}`}
+                  role="alert"
+                >
+                  {fieldErrors.password}
+                </span>
+              ) : null}
             </div>
 
             <div className={styles.formMeta}>
@@ -257,23 +226,11 @@ export function LoginPage() {
               type="submit"
               className={styles.submit}
               disabled={login.isPending}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 8,
-                border: "none",
-                background: "var(--primary)",
-                color: "var(--text-on-primary)",
-                fontWeight: 650,
-                cursor: login.isPending ? "wait" : "pointer",
-                boxShadow: "var(--shadow-primary)",
-              }}
             >
               {login.isPending ? (
                 <Loader2 size={18} className="spin" aria-hidden="true" />
               ) : null}
-              {login.isPending ? "Verificando…" : "Iniciar sesión"}
+              {login.isPending ? "Verificando." : "Iniciar sesión"}
               {login.isPending ? null : (
                 <ArrowRight size={17} aria-hidden="true" />
               )}
@@ -285,7 +242,7 @@ export function LoginPage() {
               Selecciona un perfil para autocompletar
             </p>
             <div className={styles.demoGrid}>
-              {demoAccounts.map((account) => {
+              {DEMO_ACCOUNTS.map((account) => {
                 const Icon = account.icon;
                 return (
                   <button

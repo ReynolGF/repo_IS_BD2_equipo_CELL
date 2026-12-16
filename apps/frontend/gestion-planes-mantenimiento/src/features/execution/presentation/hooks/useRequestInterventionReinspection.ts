@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuthorization } from "#/features/auth";
-import type { RequestInterventionReinspectionDto } from "../../application/dto/ExecutionDto";
-import { requestInterventionReinspection } from "../..";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
+import { executionKeys, reportKeys } from "#/shared/query/queryKeys";
+import { invalidateKeys } from "#/shared/query/invalidateKeys";
+import type { RequestInterventionReinspectionDto } from "../../application/schemas/execution.schemas";
+import { executionUseCases } from "../../composition";
 
 export function useRequestInterventionReinspection() {
   const { user } = useAuthorization();
@@ -9,11 +11,9 @@ export function useRequestInterventionReinspection() {
   return useMutation({
     mutationFn: (request: RequestInterventionReinspectionDto) => {
       if (!user) throw new Error("La sesión no está disponible.");
-      return requestInterventionReinspection.execute(user, request);
+      return executionUseCases.requestInterventionReinspection(user, request);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["execution"] });
-      void queryClient.invalidateQueries({ queryKey: ["reports"] });
-    },
+    onSuccess: () =>
+      invalidateKeys(queryClient, [executionKeys.all, reportKeys.all]),
   });
 }

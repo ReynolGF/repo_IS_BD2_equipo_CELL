@@ -1,11 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { useAuthorization } from "#/features/auth";
-import { getDashboardSummary } from "../..";
-
-export const dashboardKeys = {
-  summary: (role: string, lines: string[], operatorId?: string) =>
-    ["dashboard", "summary", role, lines, operatorId ?? ""] as const,
-};
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
+import { dashboardKeys } from "#/shared/query/queryKeys";
+import { dashboardUseCases } from "../../composition";
 
 export const useDashboardSummary = () => {
   const { user } = useAuthorization();
@@ -15,8 +11,14 @@ export const useDashboardSummary = () => {
 
   return useQuery({
     queryKey: dashboardKeys.summary(role ?? "guest", lineIds, operatorId),
-    queryFn: () =>
-      getDashboardSummary.execute(role ?? "operator", lineIds, operatorId),
+    queryFn: () => {
+      if (!role) throw new Error("La sesión no está disponible.");
+      return dashboardUseCases.getSummary({
+        role,
+        lineIds,
+        ...(operatorId ? { operatorId } : {}),
+      });
+    },
     enabled: Boolean(role),
   });
 };

@@ -1,3 +1,11 @@
+import type { EquipmentStatus } from "#/shared/types/domain";
+
+export interface LineSystemSummary {
+  id: string;
+  name: string;
+  status: EquipmentStatus;
+}
+
 export interface Line {
   id: string;
   name: string;
@@ -5,15 +13,8 @@ export interface Line {
   equipment: LineSystemSummary[];
   equipmentCount: number;
   atRiskCount: number;
-  /** El backend no expone planes por línea; se muestra como no disponible. */
-  activePlans: number | null;
-  /** El backend no expone cumplimiento por línea; se muestra como no disponible. */
-  compliance: number | null;
+  /** Planes aprobados o en ejecución de la línea. */
+  activePlans: number;
+  /** Intervenciones cumplidas / intervenciones registradas en la línea (0 % si no hay). */
+  compliance: number;
 }
-export interface LineSystemSummary {
-  id: string;
-  name: string;
-  status: SystemStatus;
-}
-
-type SystemStatus = "operative" | "in-risk" | "stoped";

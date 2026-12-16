@@ -1,62 +1,87 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
-import { CriticalityBadge } from "#/shared/components/DomainBadge";
-import { ErrorState, LoadingState } from "#/shared/components/States";
-import {
-  PLAN_STATUS_LABELS,
-  PLAN_STATUS_TONES,
-} from "#/features/plans/domain/entities/plan";
+import { CriticalityBadge, PlanStatusBadge } from "#/shared/components/DomainBadge";
 import { formatDate } from "#/shared/utils/formatDate";
 import { formatDateTime } from "#/shared/utils/formatDateTime";
 import { formatNumber } from "#/shared/utils/formatNumber";
-import type { ValidatedPlanReportRow } from "../../domain/entities/reports";
-import { HorizontalBarSummary } from "../components/charts";
+import type {
+  ValidatedPlanReport,
+  ValidatedPlanReportRow,
+} from "../../domain/entities/reports";
+import { HorizontalBarSummary } from "../components/charts/HorizontalBarSummary";
 import { ReportChartCard } from "../components/ReportChartCard";
-import { ReportLayout } from "../components/ReportLayout";
+import { ReportPageTemplate } from "../components/ReportPageTemplate";
 import { ReportSummary } from "../components/ReportSummary";
-import { useReportFilters } from "../hooks/useReportFilters";
-import { useValidatedPlansReport } from "../hooks/useValidatedPlansReport";
+import { useReportPage } from "../hooks/useReportPage";
+import { useValidatedPlansReport } from "../hooks/reportHooks";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
 
-export function ValidatedPlansPage() {
-  const filters = useReportFilters();
-  const reportQuery = useValidatedPlansReport(filters.lineId, filters.days);
-  const report = reportQuery.data;
-  const [reviewer, setReviewer] = useState("");
+function getReviewers(report: ValidatedPlanReport | undefined): string[] {
+  return [...new Set((report?.rows ?? []).map((row) => row.reviewerName))].sort(
+    (a, b) => a.localeCompare(b, "es"),
+  );
+}
 
-  const reviewers = useMemo(
-    () =>
-      [...new Set((report?.rows ?? []).map((row) => row.reviewerName))].sort(
-        (a, b) => a.localeCompare(b, "es"),
+function resolveReviewer(
+  report: ValidatedPlanReport | undefined,
+  reviewer: string,
+): string {
+  return getReviewers(report).includes(reviewer) ? reviewer : "";
+}
+
+function filterRowsByReviewer(
+  report: ValidatedPlanReport | undefined,
+  reviewer: string,
+): ValidatedPlanReportRow[] {
+  const allRows = report?.rows ?? [];
+  return reviewer
+    ? allRows.filter((row) => row.reviewerName === reviewer)
+    : allRows;
+}
+
+function countByReviewer(rows: ValidatedPlanReportRow[]) {
+  const counts = new Map<string, number>();
+  rows.forEach((row) =>
+    counts.set(row.reviewerName, (counts.get(row.reviewerName) ?? 0) + 1),
+  );
+  return [...counts.entries()].map(([label, value]) => ({
+    label,
+    value,
+    detail: "planes validados",
+  }));
+}
+
+export function ValidatedPlansPage() {
+  const [reviewer, setReviewer] = useState("");
+  const {
+    filters,
+    reportQuery,
+    report,
+    setTableSort,
+    isExporting,
+    exportDisabled,
+    handleExportPdf,
+  } = useReportPage<"validated-plans", ValidatedPlanReport>({
+    kind: "validated-plans",
+    useReport: useValidatedPlansReport,
+    initialSort: { key: "date", direction: "desc" },
+    buildPdfContext: ({ report: currentReport, sort }) => ({
+      rows: filterRowsByReviewer(
+        currentReport,
+        resolveReviewer(currentReport, reviewer),
       ),
-    [report],
-  );
-  const activeReviewer =
-    reviewer && reviewers.includes(reviewer) ? reviewer : "";
-  const rows = useMemo(
-    () =>
-      activeReviewer
-        ? (report?.rows ?? []).filter(
-            (row) => row.reviewerName === activeReviewer,
-          )
-        : (report?.rows ?? []),
-    [report, activeReviewer],
-  );
-  const chartData = useMemo(() => {
-    const counts = new Map<string, number>();
-    rows.forEach((row) =>
-      counts.set(row.reviewerName, (counts.get(row.reviewerName) ?? 0) + 1),
-    );
-    return [...counts.entries()].map(([label, value]) => ({
-      label,
-      value,
-      detail: "planes validados",
-    }));
-  }, [rows]);
+      sort,
+    }),
+  });
+
+  const reviewers = getReviewers(report);
+  const activeReviewer = resolveReviewer(report, reviewer);
+  const rows = filterRowsByReviewer(report, activeReviewer);
+  const chartData = countByReviewer(rows);
 
   const columns: Column<ValidatedPlanReportRow>[] = [
     {
@@ -92,7 +117,7 @@ export function ValidatedPlansPage() {
         row.planCreatedByName ? (
           row.planCreatedByName
         ) : (
-          <span className={styles.strongCell}>No disponible</span>
+          <span className={styles.strongCell}>—</span>
         ),
     },
     {
@@ -104,7 +129,7 @@ export function ValidatedPlansPage() {
         row.planCriticality ? (
           <CriticalityBadge criticality={row.planCriticality} />
         ) : (
-          <span className={styles.strongCell}>No disponible</span>
+          <span className={styles.strongCell}>—</span>
         ),
     },
     {
@@ -134,22 +159,25 @@ export function ValidatedPlansPage() {
       accessor: (row) => row.planStatus,
       sortable: true,
       render: (row) => (
-        <Badge tone={PLAN_STATUS_TONES[row.planStatus]}>
-          {PLAN_STATUS_LABELS[row.planStatus]}
-        </Badge>
+        <PlanStatusBadge status={row.planStatus} />
       ),
     },
   ];
 
   return (
-    <ReportLayout
+    <ReportPageTemplate
+      filters={filters}
+      reportQuery={reportQuery}
+      report={report}
+      onExportPdf={handleExportPdf}
+      isExporting={isExporting}
+      exportDisabled={exportDisabled}
       reportLabel="Reporte 03 · Validaciones"
       title="Planes validados por revisor"
       description="Consulta qué planes validó cada revisor, cuándo y con qué observaciones quedaron en el expediente."
-      lineId={filters.lineId}
-      days={filters.days}
-      lineOptions={filters.lineOptions}
-      onFilterChange={filters.update}
+      disclaimer="Datos tomados del reporte de planes validados por técnico del backend para cada revisor. El código del plan se deriva como PM-AAAA-NNN; la fecha de creación, el creador y la criticidad se completan desde el listado de planes. El filtro por línea y por período se aplica en el cliente sobre la línea y la fecha de validación."
+      loadingLabel="Calculando validaciones."
+      errorMessage="No fue posible recuperar los planes validados."
       filterControls={
         <select
           className="select"
@@ -166,33 +194,22 @@ export function ValidatedPlansPage() {
           ))}
         </select>
       }
-      disclaimer="Datos tomados del reporte de planes validados por técnico del backend para cada revisor. El nombre del plan no existe en el backend; se muestra el código derivado PM-AAAA-NNN y, cuando el rol puede consultar planes, la fecha de creación, el creador y la criticidad. El filtro por línea y por período se aplica en el cliente sobre la línea y la fecha de validación."
     >
-      {reportQuery.isPending ? (
-        <LoadingState label="Calculando validaciones." />
-      ) : null}
-      {reportQuery.isError ? (
-        <ErrorState
-          message="No fue posible recuperar los planes validados."
-          onRetry={() => void reportQuery.refetch()}
-        />
-      ) : null}
-
-      {report ? (
+      {() => (
         <>
           <ReportSummary
             items={[
               {
                 label: "Planes validados",
-                value: formatNumber(report.summary.validated),
+                value: formatNumber(report?.summary.validated ?? 0),
               },
               {
                 label: "Revisores",
-                value: formatNumber(report.summary.reviewers),
+                value: formatNumber(report?.summary.reviewers ?? 0),
               },
               {
                 label: "Última validación",
-                value: report.summary.latest
+                value: report?.summary.latest
                   ? formatDateTime(report.summary.latest)
                   : "Sin datos",
               },
@@ -245,12 +262,13 @@ export function ValidatedPlansPage() {
                 }
                 caption="Planes validados por revisor"
                 initialSort={{ key: "date", direction: "desc" }}
+                onSortChange={setTableSort}
                 emptyMessage="No hay planes validados en el período y línea seleccionados."
               />
             </div>
           </section>
         </>
-      ) : null}
-    </ReportLayout>
+      )}
+    </ReportPageTemplate>
   );
 }

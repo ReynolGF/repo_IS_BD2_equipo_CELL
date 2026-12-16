@@ -1,6 +1,26 @@
 import type { Technician } from "../models/Technician";
-import type { CreateTechnicianCommand } from "./CreateTechnicianCommand";
-import type { UpdateTechnicianCommand } from "./UpdateTechnicianCommand";
+
+export interface CreateTechnicianCommand {
+  name: string;
+  email: string;
+  specialty: string;
+  password: string;
+  lineIds?: string[];
+  canGenerate?: boolean;
+  canValidate?: boolean;
+}
+
+export interface UpdateTechnicianCommand {
+  id: string;
+  name?: string;
+  email?: string;
+  specialty?: string;
+  password?: string;
+  isActive?: boolean;
+  lineIds?: string[];
+  canGenerate?: boolean;
+  canValidate?: boolean;
+}
 
 export interface TechnicianRepository {
   createTechnician(technician: CreateTechnicianCommand): Promise<Technician>;

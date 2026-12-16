@@ -1,48 +1,43 @@
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-} from "#/shared/components/States";
+import { EmptyState } from "#/shared/components/EmptyState";
 import { formatNumber } from "#/shared/utils/formatNumber";
-import { ReinspectionReport } from "../components/charts";
-import { ReportLayout } from "../components/ReportLayout";
+import { ReinspectionReport } from "../components/charts/ReinspectionReport";
+import { ReportPageTemplate } from "../components/ReportPageTemplate";
 import { ReportSummary } from "../components/ReportSummary";
-import { useCriticalityReinspectionReport } from "../hooks/useCriticalityReinspectionReport";
-import { useReportFilters } from "../hooks/useReportFilters";
+import { useCriticalityReinspectionReport } from "../hooks/reportHooks";
+import { useReportPage } from "../hooks/useReportPage";
 import sharedStyles from "#/shared/styles/components.module.css";
 
 export function CriticalityReinspectionsPage() {
-  const filters = useReportFilters();
-  const reportQuery = useCriticalityReinspectionReport(
-    filters.lineId,
-    filters.days,
-  );
-  const report = reportQuery.data;
-  const disclaimer =
-    "Datos recalculados desde los planes, tareas, intervenciones, reinspecciones y operarios de línea del backend para el período seleccionado. Incluye cumplimiento por criticidad, correlación de Pearson, cumplimiento por tipo de tarea, top 10 de incumplimiento y brecha de reinspección con la cantidad de operarios del turno.";
+  const {
+    filters,
+    reportQuery,
+    report,
+    isExporting,
+    exportDisabled,
+    handleExportPdf,
+  } = useReportPage({
+    kind: "criticality-reinspections",
+    useReport: useCriticalityReinspectionReport,
+    initialSort: { key: "line", direction: "asc" },
+    buildPdfContext: ({ lineId }) => ({ lineId }),
+  });
 
   return (
-    <ReportLayout
+    <ReportPageTemplate
+      filters={filters}
+      reportQuery={reportQuery}
+      report={report}
+      onExportPdf={handleExportPdf}
+      isExporting={isExporting}
+      exportDisabled={exportDisabled}
       reportLabel="Reporte 06 · Criticidad y reinspecciones"
       title="Criticidad, cumplimiento y reinspecciones"
       description="Cada línea resume el cumplimiento por criticidad, las tareas con mayor incumplimiento y la brecha de reinspección frente al promedio del turno."
-      lineId={filters.lineId}
-      days={filters.days}
-      lineOptions={filters.lineOptions}
-      onFilterChange={filters.update}
-      disclaimer={disclaimer}
+      disclaimer="Datos recalculados desde los planes, tareas, intervenciones, reinspecciones y operarios de línea del backend para el período seleccionado. Incluye cumplimiento por criticidad, correlación de Pearson, cumplimiento por tipo de tarea, top 10 de incumplimiento y brecha de reinspección con la cantidad de operarios del turno."
+      loadingLabel="Calculando criticidad y reinspecciones."
+      errorMessage="No fue posible calcular el reporte de reinspecciones."
     >
-      {reportQuery.isPending ? (
-        <LoadingState label="Calculando criticidad y reinspecciones." />
-      ) : null}
-      {reportQuery.isError ? (
-        <ErrorState
-          message="No fue posible calcular el reporte de reinspecciones."
-          onRetry={() => void reportQuery.refetch()}
-        />
-      ) : null}
-
-      {report ? (
+      {(report) =>
         report.lines.length > 0 ? (
           <>
             <ReportSummary
@@ -77,7 +72,7 @@ export function CriticalityReinspectionsPage() {
             />
           </div>
         )
-      ) : null}
-    </ReportLayout>
+      }
+    </ReportPageTemplate>
   );
 }

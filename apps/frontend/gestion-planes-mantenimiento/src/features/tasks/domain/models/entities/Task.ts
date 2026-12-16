@@ -1,5 +1,4 @@
-import type { MaintenanceType } from "../MaintenanceType";
-import type { Criticality } from "../Criticality";
+import type { Criticality, TaskType } from "#/shared/types/domain";
 
 export interface Task {
   /** El backend no guarda un título separado; se usa la descripción. */
@@ -10,7 +9,7 @@ export interface Task {
   systemName: string;
   lineId: string;
   lineName: string;
-  type: MaintenanceType;
+  type: TaskType;
   criticality: Criticality;
   createdById: string;
   createdByName: string;

@@ -1,20 +1,24 @@
-import type { Criticality, TaskType } from "#/shared/types/domain";
+import {
+  INTERVENTION_RESULT_FROM_API,
+  INTERVENTION_RESULT_TO_API,
+} from "#/shared/domain/interventionResults";
+import type { InterventionResult } from "#/shared/types/domain";
+import { formatPlanCode } from "#/shared/utils/formatPlanCode";
 import {
   MANUAL_RESULT_LABELS,
-  resultFromBackend,
-} from "../../application/dto/ExecutionDto";
-import type {
-  ExecutionIntervention,
-  ExecutionPlan,
-  ExecutionReinspection,
-  ExecutionStatus,
-  ExecutionTask,
-  OperatorLine,
-  OperatorLinePlans,
-  SupportTechnician,
+  type ExecutionIntervention,
+  type ExecutionPlan,
+  type ExecutionReinspection,
+  type ExecutionStatus,
+  type ExecutionTask,
+  type OperatorLine,
+  type OperatorLinePlans,
+  type SupportTechnician,
 } from "../../domain/entities/executionPlan";
 import type {
   AssignmentAPI,
+  BackendInterventionResult,
+  BackendPlanStatus,
   InterventionAPI,
   LineReadAPI,
   OperatorLinePlansAPI,
@@ -31,14 +35,19 @@ export interface PlanReference {
   lineName: string;
 }
 
-function makePlanCode(idPlan: number, creationDate: string): string {
-  const date = new Date(creationDate);
-  const year = date.getFullYear();
-  if (!Number.isFinite(year)) return `PM-${idPlan}`;
-  return `PM-${year}-${String(idPlan).padStart(3, "0")}`;
+export function resultToBackend(
+  result: InterventionResult,
+): BackendInterventionResult {
+  return INTERVENTION_RESULT_TO_API[result];
 }
 
-function toExecutionStatus(status: string): ExecutionStatus {
+export function resultFromBackend(
+  result: BackendInterventionResult,
+): InterventionResult {
+  return INTERVENTION_RESULT_FROM_API[result];
+}
+
+function toExecutionStatus(status: BackendPlanStatus): ExecutionStatus {
   if (status === "completed") return "completado";
   if (status === "in_execution") return "en-ejecucion";
   return "asignado";
@@ -65,7 +74,7 @@ export class ExecutionMapper {
   static toPlanReference(plan: PlanReadAPI): PlanReference {
     return {
       id: String(plan.id_plan),
-      code: makePlanCode(plan.id_plan, plan.creation_date),
+      code: formatPlanCode(plan.id_plan, plan.creation_date),
       lineId: String(plan.id_line),
       lineName: plan.line_name,
     };
@@ -99,8 +108,8 @@ export class ExecutionMapper {
           id: String(task.id_task),
           title: task.description,
           equipmentName: task.equipment_name,
-          type: task.type as TaskType,
-          criticality: task.criticality_level as Criticality,
+          type: task.type,
+          criticality: task.criticality_level,
           completed: Boolean(intervention),
           ...(soleAssignee
             ? {
@@ -159,9 +168,7 @@ export class ExecutionMapper {
       id: String(api.id_reinspection),
       planId: String(api.id_plan),
       planCode: planRef?.code ?? `Plan #${api.id_plan}`,
-      ...(planRef
-        ? { lineId: planRef.lineId, lineName: planRef.lineName }
-        : {}),
+      ...(planRef ? { lineId: planRef.lineId, lineName: planRef.lineName } : {}),
       taskId: String(api.id_task),
       taskTitle: api.task_description,
       operatorId: String(api.id_operator),
@@ -169,10 +176,7 @@ export class ExecutionMapper {
       reason: api.reason,
       status: api.status === "attended" ? "atendida" : "pendiente",
       ...(manualResult
-        ? {
-            manualResult,
-            result: MANUAL_RESULT_LABELS[manualResult],
-          }
+        ? { manualResult, result: MANUAL_RESULT_LABELS[manualResult] }
         : {}),
       ...(api.additional_technician_name
         ? { supportTechnicianName: api.additional_technician_name }

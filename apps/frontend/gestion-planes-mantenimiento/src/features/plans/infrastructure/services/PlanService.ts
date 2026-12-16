@@ -1,43 +1,38 @@
-import { HttpClient } from "#/shared/http/httpClient";
+import { BaseHttpService } from "#/shared/http/BaseHttpService";
+import type { HttpClient } from "#/shared/http/httpClient";
 import type { Plan } from "../../domain/entities/plan";
-import type { AssignPlanCommand } from "../../domain/repositories/AssignPlanCommand";
-import type { GeneratePlanCommand } from "../../domain/repositories/GeneratePlanCommand";
-import type { PlanRepository } from "../../domain/repositories/PlanRepository";
-import type { ReviewPlanCommand } from "../../domain/repositories/ReviewPlanCommand";
-import type { UpdatePlanCommand } from "../../domain/repositories/UpdatePlanCommand";
-import type { ValidatePlanCommand } from "../../domain/repositories/ValidatePlanCommand";
-import { PlanMapper } from "../mappers/PlanMapper";
 import type {
-  PlanAssignmentAPI,
-  PlanDetailAPI,
-  PlanInterventionAPI,
-  PlanSummaryAPI,
-} from "../mappers/PlanAPI";
+  AssignPlanCommand,
+  GeneratePlanCommand,
+  PlanRepository,
+  ReviewPlanCommand,
+  ValidatePlanCommand,
+} from "../../domain/repositories/PlanRepository";
+import { PlanMapper } from "../mappers/PlanMapper";
+import type { PlanInterventionAPI } from "../mappers/PlanAPI";
+import {
+  planAssignmentListSchema,
+  planAssignmentSchema,
+  planDetailSchema,
+  planInterventionListSchema,
+  planPageSchema,
+} from "../schemas/planApi.schema";
 
-const httpClient = new HttpClient();
+export class PlanService extends BaseHttpService implements PlanRepository {
+  constructor(http: HttpClient) {
+    super(http);
+  }
 
-interface Page<T> {
-  items: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-const NO_EDIT =
-  "El backend no expone edición ni eliminación de planes: solo generación y transiciones de estado (validar, revisar, asignar).";
-
-export class PlanService implements PlanRepository {
   async getAllPlans(): Promise<Plan[]> {
-    const { data } =
-      await httpClient.get<Page<PlanSummaryAPI>>("/plans?limit=200");
+    const page = await this.getValidated("/plans?limit=200", planPageSchema);
     return Promise.all(
-      data.items.map((plan) => this.getPlanById(String(plan.id_plan))),
+      page.items.map((plan) => this.getPlanById(String(plan.id_plan))),
     );
   }
 
   async getPlanById(planId: string): Promise<Plan> {
-    const [{ data: detail }, interventions, assignments] = await Promise.all([
-      httpClient.get<PlanDetailAPI>(`/plans/${planId}`),
+    const [detail, interventions, assignments] = await Promise.all([
+      this.getValidated(`/plans/${planId}`, planDetailSchema),
       this.loadInterventions(planId),
       this.loadAssignments(planId),
     ]);
@@ -73,69 +68,70 @@ export class PlanService implements PlanRepository {
     }
     if (plan.strategy) payload.strategy = plan.strategy;
 
-    const { data } = await httpClient.post<PlanDetailAPI>(
+    const created = await this.postValidated(
       "/plans/generate",
       payload,
+      planDetailSchema,
     );
-    return this.getPlanById(String(data.id_plan));
+    return this.getPlanById(String(created.id_plan));
   }
 
   async validatePlan(plan: ValidatePlanCommand): Promise<Plan> {
-    await httpClient.post<PlanDetailAPI>(`/plans/${plan.planId}/validate`, {
-      observations: plan.observations,
-    });
+    await this.postValidated(
+      `/plans/${plan.planId}/validate`,
+      { observations: plan.observations },
+      planDetailSchema,
+    );
     return this.getPlanById(plan.planId);
   }
 
   async reviewPlan(plan: ReviewPlanCommand): Promise<Plan> {
-    await httpClient.post<PlanDetailAPI>(`/plans/${plan.planId}/review`, {
-      decision: plan.decision === "aprobar" ? "approve" : "request_new_plan",
-      observations: plan.observations,
-      new_generation_criteria: plan.newGenerationCriteria,
-    });
+    await this.postValidated(
+      `/plans/${plan.planId}/review`,
+      {
+        decision: plan.decision === "aprobar" ? "approve" : "request_new_plan",
+        observations: plan.observations,
+        new_generation_criteria: plan.newGenerationCriteria,
+      },
+      planDetailSchema,
+    );
     return this.getPlanById(plan.planId);
   }
 
   async assignPlan(plan: AssignPlanCommand): Promise<Plan> {
-    await httpClient.post(`/plans/${plan.planId}/assignments`, {
-      id_operator: Number(plan.operatorId),
-      assignment_date: plan.assignmentDate,
-    });
+    await this.postValidated(
+      `/plans/${plan.planId}/assignments`,
+      {
+        id_operator: Number(plan.operatorId),
+        assignment_date: plan.assignmentDate,
+      },
+      planAssignmentSchema,
+    );
     return this.getPlanById(plan.planId);
-  }
-
-  async updatePlan(_plan: UpdatePlanCommand): Promise<Plan> {
-    throw new Error(NO_EDIT);
-  }
-
-  async deletePlan(_planId: string): Promise<void> {
-    throw new Error(NO_EDIT);
   }
 
   private async loadInterventions(
     planId: string,
   ): Promise<PlanInterventionAPI[]> {
     try {
-      const { data } = await httpClient.get<PlanInterventionAPI[]>(
+      return await this.getValidated(
         `/plans/${planId}/interventions`,
+        planInterventionListSchema,
       );
-      return data;
     } catch {
       // Sin acceso a intervenciones no se inventa avance: el plan queda con 0 tareas completadas.
       return [];
     }
   }
 
-  private async loadAssignments(
-    planId: string,
-  ): Promise<PlanAssignmentAPI[] | null> {
+  private async loadAssignments(planId: string) {
     try {
-      const { data } = await httpClient.get<PlanAssignmentAPI[]>(
+      return await this.getValidated(
         `/plans/${planId}/assignments`,
+        planAssignmentListSchema,
       );
-      return data;
     } catch {
-      // El técnico no puede consultar asignaciones; null evita inventar “asignado”.
+      // El técnico no puede consultar asignaciones; null evita inventar "asignado".
       return null;
     }
   }

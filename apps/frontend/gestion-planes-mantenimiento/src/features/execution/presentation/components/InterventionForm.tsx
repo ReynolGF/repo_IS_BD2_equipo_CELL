@@ -1,13 +1,7 @@
-import {
-  CheckCircle2,
-  CircleAlert,
-  CircleSlash2,
-  Loader2,
-  Save,
-} from "lucide-react";
+import { CheckCircle2, CircleAlert, CircleSlash2, Loader2, Save } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { useToastStore } from "#/app/ToastStore";
+import { useToastStore } from "#/app/state/toastStore";
 import { Button } from "#/shared/components/Button";
 import {
   CriticalityBadge,
@@ -18,10 +12,9 @@ import { INTERVENTION_RESULT_LABELS } from "#/shared/types/domain";
 import type { InterventionResult } from "#/shared/types/domain";
 import { formatDateTime } from "#/shared/utils/formatDateTime";
 import { getErrorMessage } from "#/shared/utils/getErrorMessage";
-import type {
-  ExecutionPlan,
-  ExecutionTask,
-} from "../../domain/entities/executionPlan";
+import { fieldError, validateForm } from "#/shared/validations/validateSchema";
+import { recordInterventionSchema } from "../../application/schemas/execution.schemas";
+import type { ExecutionPlan, ExecutionTask } from "../../domain/entities/executionPlan";
 import { useRecordIntervention } from "../hooks/useRecordIntervention";
 import styles from "../styles/execution.module.css";
 
@@ -62,6 +55,7 @@ export function InterventionForm({
   const pushToast = useToastStore((state) => state.push);
   const [result, setResult] = useState<InterventionResult>("conforme");
   const [notes, setNotes] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
 
   // El backend permite varias intervenciones por tarea (p. ej. parcial y luego cumplida).
@@ -69,16 +63,31 @@ export function InterventionForm({
     plan.status === "completado" ||
     (task.completed && task.result === "conforme");
 
+  const clearFieldError = (field: string) => {
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+    const validation = validateForm(recordInterventionSchema, {
+      planId: plan.id,
+      taskId: task.id,
+      result,
+      notes,
+    });
+    if (!validation.success) {
+      setFieldErrors(validation.errors);
+      return;
+    }
+    setFieldErrors({});
     try {
-      await mutation.mutateAsync({
-        planId: plan.id,
-        taskId: task.id,
-        result,
-        notes,
-      });
+      await mutation.mutateAsync(validation.data);
       pushToast({
         tone: "success",
         title: "Intervención registrada",
@@ -124,7 +133,11 @@ export function InterventionForm({
       ) : null}
 
       {!formDisabled ? (
-        <form className={styles.interventionForm} onSubmit={handleSubmit}>
+        <form
+          className={styles.interventionForm}
+          onSubmit={handleSubmit}
+          noValidate
+        >
           <fieldset className={styles.resultFieldset}>
             <legend className="label">Resultado de la intervención</legend>
             <div className={styles.resultOptions}>
@@ -140,7 +153,10 @@ export function InterventionForm({
                     ]
                       .filter(Boolean)
                       .join(" ")}
-                    onClick={() => setResult(option.value)}
+                    onClick={() => {
+                      setResult(option.value);
+                      clearFieldError("result");
+                    }}
                     aria-pressed={result === option.value}
                   >
                     <Icon size={17} aria-hidden="true" />
@@ -154,6 +170,11 @@ export function InterventionForm({
                 );
               })}
             </div>
+            {fieldError(fieldErrors, "result") ? (
+              <p className="errorText" role="alert">
+                {fieldError(fieldErrors, "result")}
+              </p>
+            ) : null}
           </fieldset>
 
           <div className="field">
@@ -164,14 +185,33 @@ export function InterventionForm({
               id="intervention-notes"
               className="textarea"
               value={notes}
-              onChange={(event) => setNotes(event.target.value)}
+              onChange={(event) => {
+                setNotes(event.target.value);
+                clearFieldError("notes");
+              }}
               placeholder="Registra el hallazgo, la acción realizada y el criterio de aceptación…"
               required
+              aria-invalid={Boolean(fieldError(fieldErrors, "notes"))}
+              aria-describedby={
+                fieldError(fieldErrors, "notes")
+                  ? "intervention-notes-error"
+                  : undefined
+              }
             />
-            <span className="hint">
-              Los datos del formulario se conservan si el servidor rechaza la
-              operación.
-            </span>
+            {fieldError(fieldErrors, "notes") ? (
+              <span
+                id="intervention-notes-error"
+                className="errorText"
+                role="alert"
+              >
+                {fieldError(fieldErrors, "notes")}
+              </span>
+            ) : (
+              <span className="hint">
+                Máximo 1000 caracteres. Los datos del formulario se conservan si
+                el servidor rechaza la operación.
+              </span>
+            )}
           </div>
 
           {error ? (

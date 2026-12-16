@@ -1,22 +1,22 @@
-import { Link } from '@tanstack/react-router'
-import { CalendarDays, ChevronRight, ListChecks, UserRound } from 'lucide-react'
-import type { CSSProperties } from 'react'
-import { Avatar } from '#/shared/components/Avatar'
-import { ProgressBar } from '#/shared/components/ProgressBar'
-import { formatDate } from '#/shared/utils/formatDate'
-import type { Plan } from '../../domain/entities/plan'
-import { PlanStatusBadge } from './PlanStatusBadge'
-import styles from '../styles/planes.module.css'
+import { Link } from "@tanstack/react-router";
+import { CalendarDays, ChevronRight, ListChecks, UserRound } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Avatar } from "#/shared/components/Avatar";
+import { PlanStatusBadge } from "#/shared/components/DomainBadge";
+import { ProgressBar } from "#/shared/components/ProgressBar";
+import { formatDate } from "#/shared/utils/formatDate";
+import type { Plan } from "../../domain/entities/plan";
+import styles from "../styles/planes.module.css";
 
-const statusAccent: Record<Plan['status'], string> = {
-  borrador: 'var(--text-muted)',
-  'pendiente-revision': 'var(--warning)',
-  aprobado: 'var(--success)',
-  asignado: 'var(--info)',
-  'en-ejecucion': 'var(--primary)',
-  completado: 'var(--success)',
-  rechazado: 'var(--danger)',
-}
+const STATUS_ACCENT: Record<Plan["status"], string> = {
+  borrador: "var(--text-muted)",
+  "pendiente-revision": "var(--warning)",
+  rechazado: "var(--danger)",
+  aprobado: "var(--success)",
+  asignado: "var(--info)",
+  "en-ejecucion": "var(--primary)",
+  completado: "var(--success)",
+};
 
 export function PlanCard({ plan }: { plan: Plan }) {
   return (
@@ -24,7 +24,7 @@ export function PlanCard({ plan }: { plan: Plan }) {
       to="/plans/$planId"
       params={{ planId: plan.id }}
       className={styles.planCard}
-      style={{ '--accent': statusAccent[plan.status] } as CSSProperties}
+      style={{ "--accent": STATUS_ACCENT[plan.status] } as CSSProperties}
     >
       <div className={styles.planCardTop}>
         <span className={styles.planCode}>{plan.code}</span>
@@ -83,5 +83,5 @@ export function PlanCard({ plan }: { plan: Plan }) {
         />
       </div>
     </Link>
-  )
+  );
 }

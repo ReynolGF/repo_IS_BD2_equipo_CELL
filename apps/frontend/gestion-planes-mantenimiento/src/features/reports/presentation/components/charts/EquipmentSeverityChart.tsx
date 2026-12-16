@@ -1,8 +1,5 @@
 import { CRITICALITY_LABELS } from "#/shared/types/domain";
-import {
-  CRITICALITY_COLORS,
-  CRITICALITY_DISPLAY_ORDER,
-} from "./chartTheme";
+import { CRITICALITY_COLORS, CRITICALITY_DISPLAY_ORDER } from "./chartTheme";
 import type { EquipmentSeverityRow } from "./chartTypes";
 import styles from "../../styles/report-charts.module.css";
 

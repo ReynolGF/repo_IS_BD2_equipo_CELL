@@ -40,7 +40,7 @@ const reports: ReportLink[] = [
     description:
       "Creador, fecha, parámetros, sistemas cubiertos y equilibrio de cada plan generado.",
     icon: ClipboardList,
-    pending: "Nombre del plan no existe en el backend; se deriva el código",
+    pending: "Código derivado PM-AAAA-NNN; equilibrio y sistemas desde el reporte de comparación",
     accent: "var(--primary)",
   },
   {
@@ -62,7 +62,7 @@ const reports: ReportLink[] = [
       "Fecha, observaciones y estado de los planes validados por cada revisor.",
     icon: BadgeCheck,
     pending:
-      "Nombre del plan no existe; código, creador y criticidad derivados de /plans",
+      "Código, creador y criticidad derivados del listado de planes",
     accent: "var(--success)",
   },
   {
@@ -106,7 +106,7 @@ export function ReportsIndexPage() {
       <PageHeader
         eyebrow="Analítica de mantenimiento"
         title="Reportes de mantenimiento"
-        description="Los seis reportes visuales están disponibles solo para administradores y consumen los endpoints de reportes del backend, con filtros, tablas y gráficos. Cuando un dato no está disponible en esos endpoints, la vista lo indica."
+        description="Los seis reportes visuales están disponibles solo para administradores y consumen los endpoints de reportes del backend, con filtros, tablas y gráficos."
       />
 
       <div className={styles.reportHero}>
@@ -159,10 +159,8 @@ export function ReportsIndexPage() {
         Los reportes están disponibles únicamente para administradores.
         Consumen los endpoints de reportes del backend (`/reports/*`) y
         completan algunos cruces consultando planes, detalles de plan,
-        intervenciones, reinspecciones y operarios por línea. Los datos que el
-        backend no guarda —como el nombre del plan, la duración o fecha de
-        creación de tareas— se señalan como no disponibles y no se rellenan con
-        valores inventados.
+        intervenciones, reinspecciones y operarios por línea. Todos los valores
+        mostrados se calculan con los datos registrados en el backend.
       </Note>
     </div>
   );

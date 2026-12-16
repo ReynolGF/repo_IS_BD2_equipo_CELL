@@ -1,28 +1,37 @@
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-} from "#/shared/components/States";
+import { EmptyState } from "#/shared/components/EmptyState";
 import { TASK_TYPE_LABELS } from "#/shared/types/domain";
 import { formatNumber } from "#/shared/utils/formatNumber";
 import type { PlanPerformanceRow } from "../../domain/entities/reports";
-import { PlanPerformance, SYSTEM_PIE_TONES } from "../components/charts";
-import { ReportLayout } from "../components/ReportLayout";
+import { PlanPerformance } from "../components/charts/PlanPerformance";
+import { SYSTEM_PIE_TONES } from "../components/charts/chartTheme";
+import { ReportPageTemplate } from "../components/ReportPageTemplate";
 import { ReportSummary } from "../components/ReportSummary";
-import { usePlanPerformanceReport } from "../hooks/usePlanPerformanceReport";
-import { useReportFilters } from "../hooks/useReportFilters";
+import { usePlanPerformanceReport } from "../hooks/reportHooks";
+import { useReportPage } from "../hooks/useReportPage";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
 
 export function PlanPerformancePage() {
-  const filters = useReportFilters();
-  const reportQuery = usePlanPerformanceReport(filters.lineId, filters.days);
-  const report = reportQuery.data;
+  const {
+    filters,
+    reportQuery,
+    report,
+    setTableSort,
+    isExporting,
+    exportDisabled,
+    handleExportPdf,
+  } = useReportPage({
+    kind: "plan-performance",
+    useReport: usePlanPerformanceReport,
+    initialSort: { key: "plan", direction: "asc" },
+    buildPdfContext: ({ lineId, sort }) => ({ lineId, sort }),
+  });
+
   const disclaimer =
-    "Datos tomados del reporte de comparación de planes y del detalle de cada plan. El nombre del plan no existe en el backend; se muestra el código derivado PM-AAAA-NNN, creador, fecha de creación, motivos de desequilibrio y el cruce de criticidad por sistema dentro de cada plan. El período filtra en el cliente por fecha de creación del plan.";
+    "Datos tomados del reporte de comparación de planes y del detalle de cada plan. El código del plan se deriva como PM-AAAA-NNN y se muestra junto con el creador, la fecha de creación, los motivos de desequilibrio y el cruce de criticidad por sistema dentro de cada plan. El período filtra en el cliente por fecha de creación del plan.";
 
   const columns: Column<PlanPerformanceRow>[] = [
     {
@@ -103,27 +112,21 @@ export function PlanPerformancePage() {
   ];
 
   return (
-    <ReportLayout
+    <ReportPageTemplate
+      filters={filters}
+      reportQuery={reportQuery}
+      report={report}
+      onExportPdf={handleExportPdf}
+      isExporting={isExporting}
+      exportDisabled={exportDisabled}
       reportLabel="Reporte 05 · Desempeño por plan"
       title="Desempeño por plan"
       description="Cada tarjeta resume un plan: línea, tareas por sistema, total y distribución real por tipo de mantenimiento y por sistema."
-      lineId={filters.lineId}
-      days={filters.days}
-      lineOptions={filters.lineOptions}
-      onFilterChange={filters.update}
       disclaimer={disclaimer}
+      loadingLabel="Calculando desempeño por plan."
+      errorMessage="No fue posible calcular el desempeño por plan."
     >
-      {reportQuery.isPending ? (
-        <LoadingState label="Calculando desempeño por plan." />
-      ) : null}
-      {reportQuery.isError ? (
-        <ErrorState
-          message="No fue posible calcular el desempeño por plan."
-          onRetry={() => void reportQuery.refetch()}
-        />
-      ) : null}
-
-      {report ? (
+      {(report) =>
         report.plans.length > 0 ? (
           <>
             <ReportSummary
@@ -187,6 +190,7 @@ export function PlanPerformancePage() {
                   getRowId={(row) => `${row.planId}-${row.systemName}`}
                   caption="Desempeño por plan y sistema"
                   initialSort={{ key: "plan", direction: "asc" }}
+                  onSortChange={setTableSort}
                   emptyMessage="No hay planes con tareas para los filtros seleccionados."
                 />
               </div>
@@ -200,7 +204,7 @@ export function PlanPerformancePage() {
             />
           </div>
         )
-      ) : null}
-    </ReportLayout>
+      }
+    </ReportPageTemplate>
   );
 }

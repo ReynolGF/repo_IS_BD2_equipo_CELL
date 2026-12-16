@@ -1,8 +1,4 @@
-import { Badge } from "#/shared/components/Badge";
-import {
-  PLAN_STATUS_LABELS,
-  PLAN_STATUS_TONES,
-} from "#/features/plans/domain/entities/plan";
+import { PlanStatusBadge } from "#/shared/components/DomainBadge";
 import { formatDate } from "#/shared/utils/formatDate";
 import { ReportPieChart } from "./ReportPieChart";
 import { SystemSeverityChart } from "./SystemSeverityChart";
@@ -42,9 +38,7 @@ export function PlanPerformance({ plans }: PlanPerformanceProps) {
                 {plan.name ? <span>{plan.name}</span> : null}
               </h3>
             </div>
-            <Badge tone={PLAN_STATUS_TONES[plan.status]}>
-              {PLAN_STATUS_LABELS[plan.status]}
-            </Badge>
+            <PlanStatusBadge status={plan.status} />
           </header>
 
           <div className={styles.planPerformanceMeta}>

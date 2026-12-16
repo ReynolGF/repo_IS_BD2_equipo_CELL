@@ -1,9 +1,39 @@
+import type { Criticality } from "#/shared/types/domain";
 import type { Plan } from "../entities/plan";
-import type { AssignPlanCommand } from "./AssignPlanCommand";
-import type { GeneratePlanCommand } from "./GeneratePlanCommand";
-import type { ReviewPlanCommand } from "./ReviewPlanCommand";
-import type { UpdatePlanCommand } from "./UpdatePlanCommand";
-import type { ValidatePlanCommand } from "./ValidatePlanCommand";
+
+export interface GeneratePlanCommand {
+  lineId: string;
+  criticality: Criticality;
+  preventivePercentage: number;
+  correctivePercentage: number;
+  predictivePercentage: number;
+  /** Número de sistemas/equipos que debe cubrir el plan. */
+  systemCoverage: number;
+  totalTaskCount: number;
+  originRevisionId?: string;
+  taskIds?: string[];
+  strategy?: "proximity" | "most_critical";
+}
+
+export interface ValidatePlanCommand {
+  planId: string;
+  observations?: string;
+}
+
+export interface ReviewPlanCommand {
+  planId: string;
+  decision: "aprobar" | "rechazar";
+  observations?: string;
+  /** Obligatorio cuando la decisión es ``rechazar``. */
+  newGenerationCriteria?: string;
+}
+
+export interface AssignPlanCommand {
+  planId: string;
+  operatorId: string;
+  /** Fecha en formato ISO ``YYYY-MM-DD``. */
+  assignmentDate: string;
+}
 
 export interface PlanRepository {
   getAllPlans(): Promise<Plan[]>;
@@ -12,8 +42,4 @@ export interface PlanRepository {
   validatePlan(plan: ValidatePlanCommand): Promise<Plan>;
   reviewPlan(plan: ReviewPlanCommand): Promise<Plan>;
   assignPlan(plan: AssignPlanCommand): Promise<Plan>;
-  /** No soportado por la API actual; el servicio lanza un error explícito. */
-  updatePlan(plan: UpdatePlanCommand): Promise<Plan>;
-  /** No soportado por la API actual; el servicio lanza un error explícito. */
-  deletePlan(planId: string): Promise<void>;
 }

@@ -1,7 +1,7 @@
 import type { Line } from "../../domain/models/Line";
 
 /** Equipo tal como lo devuelve el backend dentro de una línea. */
-export interface LineEquipmentAPI {
+interface LineEquipmentAPI {
   id_equipment: number;
   name: string;
   description: string | null;
@@ -33,7 +33,7 @@ const statusMap: Record<
 
 /** Convierte la respuesta de la API al modelo de dominio del frontend. */
 export class LineMapper {
-  static toDomain(api: LineAPI, activePlans: number | null = null): Line {
+  static toDomain(api: LineAPI, activePlans = 0, compliance = 0): Line {
     const equipment = api.equipment.map((item) => ({
       id: String(item.id_equipment),
       name: item.name,
@@ -49,9 +49,8 @@ export class LineMapper {
       atRiskCount: equipment.filter(
         (item) => item.status === "in-risk" || item.status === "stoped",
       ).length,
-      // El listado de planes se consulta en el servicio; si no hay acceso queda null.
       activePlans,
-      compliance: null,
+      compliance,
     };
   }
 }

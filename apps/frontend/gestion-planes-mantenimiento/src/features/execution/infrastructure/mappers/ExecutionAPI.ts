@@ -1,15 +1,17 @@
-/** Contratos de la API FastAPI para ejecución, intervenciones y reinspecciones. */
+import type { Criticality, TaskType } from "#/shared/types/domain";
 
-export interface PageAPI<T> {
-  items: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
+/** Contratos de la API FastAPI para ejecución, intervenciones y reinspecciones. */
 
 export type BackendInterventionResult = "fulfilled" | "partial" | "unfulfilled";
 export type BackendReinspectionStatus = "pending" | "attended";
 export type BackendManualResult = "confirmed" | "corrected" | "discarded";
+export type BackendPlanStatus =
+  | "generated"
+  | "validated"
+  | "approved"
+  | "rejected"
+  | "in_execution"
+  | "completed";
 
 export interface LineReadAPI {
   id_line: number;
@@ -20,8 +22,8 @@ export interface LineReadAPI {
 export interface PlanReadAPI {
   id_plan: number;
   creation_date: string;
-  status: string;
-  criticality_level: string;
+  status: BackendPlanStatus;
+  criticality_level: Criticality;
   preventive_percentage: number;
   corrective_percentage: number;
   predictive_percentage: number;
@@ -37,15 +39,15 @@ export interface PlanReadAPI {
 export interface PlanTaskAPI {
   id_task: number;
   description: string;
-  type: string;
-  criticality_level: string;
+  type: TaskType;
+  criticality_level: Criticality;
   id_equipment: number;
   equipment_name: string;
   id_creator_technician: number;
   creator_name: string;
 }
 
-export interface PlanValidationAPI {
+interface PlanValidationAPI {
   id_validation: number;
   validation_date: string;
   observations: string | null;
@@ -96,7 +98,7 @@ export interface ReinspectionAPI {
   resolver_technician_name: string | null;
 }
 
-export interface OperatorPlanItemAPI {
+interface OperatorPlanItemAPI {
   assignment_date: string;
   plan: PlanReadAPI;
 }

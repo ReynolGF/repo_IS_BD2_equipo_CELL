@@ -1,49 +1,60 @@
-import { HttpClient } from "#/shared/http/httpClient";
+import { BaseHttpService } from "#/shared/http/BaseHttpService";
+import type { HttpClient } from "#/shared/http/httpClient";
 import type { Technician } from "../../domain/models/Technician";
-import type { CreateTechnicianCommand } from "../../domain/repositories/CreateTechnicianCommand";
-import type { TechnicianRepository } from "../../domain/repositories/TechnicianRepository";
-import type { UpdateTechnicianCommand } from "../../domain/repositories/UpdateTechnicianCommand";
+import type {
+  CreateTechnicianCommand,
+  TechnicianRepository,
+  UpdateTechnicianCommand,
+} from "../../domain/repositories/TechnicianRepository";
+import { TechnicianMapper } from "../mappers/TechnicianAPI";
 import {
-  TechnicianMapper,
-  type TechnicianAuthorizationAPI,
-  type TechnicianLineAPI,
-  type TechnicianPlanAPI,
-  type TechnicianTaskAPI,
-  type TechnicianUserAPI,
-} from "../mappers/TechnicianAPI";
-
-const httpClient = new HttpClient();
-
-interface Page<T> {
-  items: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
+  technicianAuthorizationListSchema,
+  technicianAuthorizationSchema,
+  technicianLinePageSchema,
+  technicianPlanPageSchema,
+  technicianTaskPageSchema,
+  technicianUserPageSchema,
+  technicianUserSchema,
+} from "../schemas/technicianApi.schema";
 
 const ACTIVE_PLAN_STATUSES = new Set(["approved", "in_execution"]);
 
-export class TechnicianService implements TechnicianRepository {
-  async createTechnician(technician: CreateTechnicianCommand): Promise<Technician> {
-    const { data } = await httpClient.post<TechnicianUserAPI>("/users", {
-      name: technician.name,
-      email: technician.email,
-      password: technician.password,
-      occupation: "technician",
-      specialty: technician.specialty,
-    });
+export class TechnicianService
+  extends BaseHttpService
+  implements TechnicianRepository
+{
+  constructor(http: HttpClient) {
+    super(http);
+  }
+
+  async createTechnician(
+    technician: CreateTechnicianCommand,
+  ): Promise<Technician> {
+    const created = await this.postValidated(
+      "/users",
+      {
+        name: technician.name,
+        email: technician.email,
+        password: technician.password,
+        occupation: "technician",
+        specialty: technician.specialty,
+      },
+      technicianUserSchema,
+    );
     if (technician.lineIds && technician.lineIds.length > 0) {
       await this.updateAuthorizations(
-        data.id_technician,
+        created.id_technician,
         technician.lineIds,
         technician.canGenerate ?? true,
         technician.canValidate ?? true,
       );
     }
-    return this.getTechnicianById(String(data.id_technician));
+    return this.getTechnicianById(String(created.id_technician));
   }
 
-  async updateTechnician(technician: UpdateTechnicianCommand): Promise<Technician> {
+  async updateTechnician(
+    technician: UpdateTechnicianCommand,
+  ): Promise<Technician> {
     const user = await this.findUser(Number(technician.id));
     const payload: {
       name?: string;
@@ -54,11 +65,19 @@ export class TechnicianService implements TechnicianRepository {
     } = {};
     if (technician.name !== undefined) payload.name = technician.name;
     if (technician.email !== undefined) payload.email = technician.email;
-    if (technician.password !== undefined) payload.password = technician.password;
-    if (technician.specialty !== undefined) payload.specialty = technician.specialty;
+    if (technician.password !== undefined) {
+      payload.password = technician.password;
+    }
+    if (technician.specialty !== undefined) {
+      payload.specialty = technician.specialty;
+    }
     if (technician.isActive !== undefined) payload.is_active = technician.isActive;
 
-    await httpClient.patch<TechnicianUserAPI>(`/users/${user.id_user}`, payload);
+    await this.patchValidated(
+      `/users/${user.id_user}`,
+      payload,
+      technicianUserSchema,
+    );
 
     if (technician.lineIds !== undefined) {
       await this.syncAuthorizations(
@@ -73,9 +92,11 @@ export class TechnicianService implements TechnicianRepository {
 
   async deleteTechnician(technicianId: string): Promise<void> {
     const user = await this.findUser(Number(technicianId));
-    await httpClient.patch<TechnicianUserAPI>(`/users/${user.id_user}`, {
-      is_active: false,
-    });
+    await this.patchValidated(
+      `/users/${user.id_user}`,
+      { is_active: false },
+      technicianUserSchema,
+    );
   }
 
   async getTechnicianById(technicianId: string): Promise<Technician> {
@@ -86,92 +107,105 @@ export class TechnicianService implements TechnicianRepository {
   }
 
   async getAllTechnicians(): Promise<Technician[]> {
-    const [{ data: usersPage }, { data: linesPage }, plans, tasks] =
-      await Promise.all([
-        httpClient.get<Page<TechnicianUserAPI>>(
-          "/users?occupation=technician&limit=200",
-        ),
-        httpClient.get<Page<TechnicianLineAPI>>("/lines?limit=200"),
-        this.loadPlans(),
-        this.loadTasks(),
-      ]);
-
-    return Promise.all(
-      usersPage.items.map(async (user) => {
-        const authorizations = await this.loadAuthorizations(user.id_technician);
-        const activePlans =
-          plans === null
-            ? null
-            : plans.filter(
-                (plan) =>
-                  plan.id_creator_technician === user.id_technician &&
-                  ACTIVE_PLAN_STATUSES.has(plan.status),
-              ).length;
-        const createdTasks =
-          tasks === null
-            ? null
-            : tasks.filter(
-                (task) => task.id_creator_technician === user.id_technician,
-              ).length;
-
-        return TechnicianMapper.toDomain(
-          user,
-          authorizations,
-          linesPage.items,
-          activePlans,
-          createdTasks,
-        );
-      }),
+    const usersPage = await this.getValidated(
+      "/users?occupation=technician&limit=200",
+      technicianUserPageSchema,
     );
+    const [linesPage, plans, tasks, authorizationGroups] = await Promise.all([
+      this.getValidated("/lines?limit=200", technicianLinePageSchema),
+      this.loadPlans(),
+      this.loadTasks(),
+      Promise.all(
+        usersPage.items.map(async (user) => ({
+          idTechnician: user.id_technician,
+          authorizations: await this.loadAuthorizations(user.id_technician),
+        })),
+      ),
+    ]);
+    const authorizationsByUser = new Map(
+      authorizationGroups.map((group) => [
+        group.idTechnician,
+        group.authorizations,
+      ]),
+    );
+
+    return usersPage.items.map((user) => {
+      const authorizations =
+        authorizationsByUser.get(user.id_technician) ?? [];
+      const activePlans =
+        plans === null
+          ? null
+          : plans.filter(
+              (plan) =>
+                plan.id_creator_technician === user.id_technician &&
+                ACTIVE_PLAN_STATUSES.has(plan.status),
+            ).length;
+      const createdTasks =
+        tasks === null
+          ? null
+          : tasks.filter(
+              (task) => task.id_creator_technician === user.id_technician,
+            ).length;
+
+      return TechnicianMapper.toDomain(
+        user,
+        authorizations,
+        linesPage.items,
+        activePlans,
+        createdTasks,
+      );
+    });
   }
 
-  private async findUser(idTechnician: number): Promise<TechnicianUserAPI> {
-    const { data } = await httpClient.get<Page<TechnicianUserAPI>>(
+  private async findUser(idTechnician: number) {
+    const page = await this.getValidated(
       "/users?occupation=technician&limit=200",
+      technicianUserPageSchema,
     );
-    const user = data.items.find(
+    const user = page.items.find(
       (item) => item.id_technician === idTechnician,
     );
     if (!user) throw new Error("Técnico no encontrado");
     return user;
   }
 
-  private async loadAuthorizations(
-    idTechnician: number,
-  ): Promise<TechnicianAuthorizationAPI[]> {
+  private async loadAuthorizations(idTechnician: number) {
     try {
-      const { data } = await httpClient.get<TechnicianAuthorizationAPI[]>(
+      return await this.getValidated(
         `/technicians/${idTechnician}/authorizations`,
+        technicianAuthorizationListSchema,
       );
-      return data;
     } catch {
       return [];
     }
   }
 
-  private async loadPlans(): Promise<TechnicianPlanAPI[] | null> {
+  private async loadPlans() {
     try {
-      const { data } = await httpClient.get<Page<TechnicianPlanAPI>>(
+      const page = await this.getValidated(
         "/plans?limit=200",
+        technicianPlanPageSchema,
       );
-      return data.items;
+      return page.items;
     } catch {
       return null;
     }
   }
 
-  private async loadTasks(): Promise<TechnicianTaskAPI[] | null> {
+  private async loadTasks() {
     try {
-      const { data: lines } = await httpClient.get<Page<TechnicianLineAPI>>(
+      const lines = await this.getValidated(
         "/lines?limit=200",
+        technicianLinePageSchema,
       );
       const groups = await Promise.all(
         lines.items.map(async (line) => {
           try {
-            const { data } = await httpClient.get<Page<TechnicianTaskAPI>>(
+            const page = await this.getValidated(
               `/lines/${line.id_line}/tasks?limit=200`,
+              technicianTaskPageSchema,
             );
-            return data.items;
+            return page.items;
           } catch {
             return [];
           }
@@ -190,12 +224,13 @@ export class TechnicianService implements TechnicianRepository {
     canValidate: boolean,
   ): Promise<void> {
     await Promise.all(
-      lineIds.map((lineId) =>
-        httpClient.put(
+      lineIds.map(async (lineId) => {
+        await this.putValidated(
           `/lines/${lineId}/authorizations/${idTechnician}`,
           { can_generate: canGenerate, can_validate: canValidate },
-        ),
-      ),
+          technicianAuthorizationSchema,
+        );
+      }),
     );
   }
 
@@ -206,23 +241,36 @@ export class TechnicianService implements TechnicianRepository {
     canValidate: boolean,
   ): Promise<void> {
     const current = await this.loadAuthorizations(idTechnician);
-    const currentIds = new Set(current.map((item) => String(item.id_line)));
+    const currentById = new Map(
+      current.map((item) => [String(item.id_line), item]),
+    );
     const targetIds = new Set(lineIds);
 
-    const toAdd = lineIds.filter((id) => !currentIds.has(id));
+    const toAdd = lineIds.filter((id) => !currentById.has(id));
+    const toUpdate = lineIds.filter((id) => {
+      const existing = currentById.get(id);
+      return (
+        existing !== undefined &&
+        (existing.can_generate !== canGenerate ||
+          existing.can_validate !== canValidate)
+      );
+    });
     const toRemove = current
       .map((item) => String(item.id_line))
       .filter((id) => !targetIds.has(id));
 
+    const putAuthorization = (lineId: string) =>
+      this.putValidated(
+        `/lines/${lineId}/authorizations/${idTechnician}`,
+        { can_generate: canGenerate, can_validate: canValidate },
+        technicianAuthorizationSchema,
+      );
+
     await Promise.all([
-      ...toAdd.map((lineId) =>
-        httpClient.put(`/lines/${lineId}/authorizations/${idTechnician}`, {
-          can_generate: canGenerate,
-          can_validate: canValidate,
-        }),
-      ),
+      ...toAdd.map(putAuthorization),
+      ...toUpdate.map(putAuthorization),
       ...toRemove.map((lineId) =>
-        httpClient.delete(
+        this.deleteRequest(
           `/lines/${lineId}/authorizations/${idTechnician}`,
         ),
       ),

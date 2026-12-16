@@ -1,28 +1,40 @@
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
-import { CriticalityBadge } from "#/shared/components/DomainBadge";
-import { ErrorState, LoadingState } from "#/shared/components/States";
-import {
-  PLAN_STATUS_LABELS,
-  PLAN_STATUS_TONES,
-} from "#/features/plans/domain/entities/plan";
+import { CriticalityBadge, PlanStatusBadge } from "#/shared/components/DomainBadge";
 import { formatDate } from "#/shared/utils/formatDate";
 import { formatNumber } from "#/shared/utils/formatNumber";
 import type { GeneratedPlanReportRow } from "../../domain/entities/reports";
-import { HorizontalBarSummary } from "../components/charts";
+import { HorizontalBarSummary } from "../components/charts/HorizontalBarSummary";
 import { ReportChartCard } from "../components/ReportChartCard";
-import { ReportLayout } from "../components/ReportLayout";
+import { ReportPageTemplate } from "../components/ReportPageTemplate";
 import { ReportSummary } from "../components/ReportSummary";
-import { useGeneratedPlansReport } from "../hooks/useGeneratedPlansReport";
-import { useReportFilters } from "../hooks/useReportFilters";
+import { useGeneratedPlansReport } from "../hooks/reportHooks";
+import { useReportPage } from "../hooks/useReportPage";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
 
 export function GeneratedPlansPage() {
-  const filters = useReportFilters();
-  const reportQuery = useGeneratedPlansReport(filters.lineId, filters.days);
-  const report = reportQuery.data;
+  const {
+    filters,
+    reportQuery,
+    report,
+    setTableSort,
+    isExporting,
+    exportDisabled,
+    handleExportPdf,
+  } = useReportPage({
+    kind: "generated-plans",
+    useReport: useGeneratedPlansReport,
+    initialSort: { key: "createdAt", direction: "desc" },
+    buildPdfContext: ({ lineId, lineIds, sort }) => ({
+      lineId,
+      lineIds,
+      sort,
+    }),
+    exportDisabled: ({ isPending, lineId, lineCount }) =>
+      isPending || (!lineId && lineCount === 0),
+  });
 
   const columns: Column<GeneratedPlanReportRow>[] = [
     {
@@ -44,9 +56,7 @@ export function GeneratedPlansPage() {
       accessor: (row) => row.status,
       sortable: true,
       render: (row) => (
-        <Badge tone={PLAN_STATUS_TONES[row.status]}>
-          {PLAN_STATUS_LABELS[row.status]}
-        </Badge>
+        <PlanStatusBadge status={row.status} />
       ),
     },
     {
@@ -99,19 +109,19 @@ export function GeneratedPlansPage() {
             {row.systems.join(", ")}
           </span>
         ) : (
-          <span className={styles.strongCell}>No disponible</span>
+          <span className={styles.strongCell}>—</span>
         ),
     },
     {
       key: "balance",
       header: "Equilibrio",
       accessor: (row) =>
-        row.balance === null ? "No disponible" : row.balance ? "Sí" : "No",
+        row.balance === null ? "—" : row.balance ? "Sí" : "No",
       sortable: true,
       align: "center",
       render: (row) =>
         row.balance === null ? (
-          <span className={styles.strongCell}>No disponible</span>
+          <span className={styles.strongCell}>—</span>
         ) : (
           <Badge tone={row.balance ? "success" : "warning"}>
             {row.balance ? "Sí" : "No"}
@@ -121,27 +131,21 @@ export function GeneratedPlansPage() {
   ];
 
   return (
-    <ReportLayout
+    <ReportPageTemplate
+      filters={filters}
+      reportQuery={reportQuery}
+      report={report}
+      onExportPdf={handleExportPdf}
+      isExporting={isExporting}
+      exportDisabled={exportDisabled}
       reportLabel="Reporte 01 · Planes automáticos"
       title="Planes generados automáticamente por línea"
       description="Identifica quién generó cada plan, cuándo y con qué parámetros persistidos de tipo, cobertura y cantidad."
-      lineId={filters.lineId}
-      days={filters.days}
-      lineOptions={filters.lineOptions}
-      onFilterChange={filters.update}
-      disclaimer="Datos tomados de los reportes de planes por línea y comparación de planes del backend. El nombre del plan no existe en el backend; se muestra el código derivado PM-AAAA-NNN junto con su estado y criticidad. El equilibrio y los sistemas cubiertos provienen del reporte de comparación. El período se filtra en el cliente por fecha de creación."
+      disclaimer="Datos tomados de los reportes de planes por línea y comparación de planes del backend. El código del plan se deriva como PM-AAAA-NNN y se muestra junto con su estado y criticidad. El equilibrio y los sistemas cubiertos provienen del reporte de comparación. El período se filtra en el cliente por fecha de creación."
+      loadingLabel="Calculando reporte."
+      errorMessage="No fue posible generar el reporte de planes."
     >
-      {reportQuery.isPending ? (
-        <LoadingState label="Calculando reporte." />
-      ) : null}
-      {reportQuery.isError ? (
-        <ErrorState
-          message="No fue posible generar el reporte de planes."
-          onRetry={() => void reportQuery.refetch()}
-        />
-      ) : null}
-
-      {report ? (
+      {(report) => (
         <>
           <ReportSummary
             items={[
@@ -201,12 +205,13 @@ export function GeneratedPlansPage() {
                 getRowId={(row) => row.id}
                 caption="Planes generados automáticamente por línea"
                 initialSort={{ key: "createdAt", direction: "desc" }}
+                onSortChange={setTableSort}
                 emptyMessage="No se generaron planes en el período y línea seleccionados."
               />
             </div>
           </section>
         </>
-      ) : null}
-    </ReportLayout>
+      )}
+    </ReportPageTemplate>
   );
 }

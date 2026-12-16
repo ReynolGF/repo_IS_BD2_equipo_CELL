@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import styles from "#/shared/styles/components.module.css";
 
 export interface Column<T> {
@@ -21,9 +21,16 @@ interface DataTableProps<T> {
   initialSort?: { key: string; direction: "asc" | "desc" };
   emptyMessage?: string;
   className?: string;
+  /** Si se define, tocar o pulsar Enter sobre una fila ejecuta la acción. */
+  onRowClick?: (row: T) => void;
+  /** Notifica el orden activo para reflejarlo en exportaciones (por ejemplo, PDF). */
+  onSortChange?: (sort: { key: string; direction: "asc" | "desc" }) => void;
 }
 
 type SortState = { key: string; direction: "asc" | "desc" } | null;
+
+const INTERACTIVE_SELECTOR =
+  "a, button, input, select, textarea, label, [data-row-action]";
 
 function compareValues(
   a: string | number | Date | null | undefined,
@@ -52,6 +59,8 @@ export function DataTable<T>({
   initialSort,
   emptyMessage = "No hay registros para los filtros seleccionados.",
   className,
+  onRowClick,
+  onSortChange,
 }: DataTableProps<T>) {
   const [sort, setSort] = useState<SortState>(initialSort ?? null);
 
@@ -66,13 +75,39 @@ export function DataTable<T>({
   }, [rows, sort, columns]);
 
   const toggleSort = (key: string) => {
-    setSort((current) => {
-      if (current?.key === key) {
-        return { key, direction: current.direction === "asc" ? "desc" : "asc" };
-      }
-      return { key, direction: "asc" };
-    });
+    const next =
+      sort?.key === key
+        ? {
+            key,
+            direction: sort.direction === "asc" ? ("desc" as const) : ("asc" as const),
+          }
+        : { key, direction: "asc" as const };
+    setSort(next);
+    onSortChange?.(next);
   };
+
+  const handleRowClick = (event: MouseEvent<HTMLTableRowElement>, row: T) => {
+    if (!onRowClick) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest(INTERACTIVE_SELECTOR)) {
+      return;
+    }
+    onRowClick(row);
+  };
+
+  const handleRowKeyDown = (
+    event: KeyboardEvent<HTMLTableRowElement>,
+    row: T,
+  ) => {
+    if (!onRowClick) return;
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onRowClick(row);
+    }
+  };
+
+  const interactive = Boolean(onRowClick);
 
   return (
     <div className={[styles.tableWrap, className].filter(Boolean).join(" ")}>
@@ -142,7 +177,22 @@ export function DataTable<T>({
             </tr>
           ) : (
             sortedRows.map((row) => (
-              <tr key={getRowId(row)} className="print-avoid-break">
+              <tr
+                key={getRowId(row)}
+                className={
+                  interactive ? styles.tableRowClickable : undefined
+                }
+                onClick={
+                  interactive ? (event) => handleRowClick(event, row) : undefined
+                }
+                onKeyDown={
+                  interactive
+                    ? (event) => handleRowKeyDown(event, row)
+                    : undefined
+                }
+                tabIndex={interactive ? 0 : undefined}
+                data-clickable={interactive ? "true" : undefined}
+              >
                 {columns.map((column) => (
                   <td
                     key={column.key}

@@ -1,7 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuthorization } from "#/features/auth";
-import type { RecordInterventionDto } from "../../application/dto/ExecutionDto";
-import { recordIntervention } from "../..";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
+import {
+  executionKeys,
+  planKeys,
+  reportKeys,
+} from "#/shared/query/queryKeys";
+import { invalidateKeys } from "#/shared/query/invalidateKeys";
+import type { RecordInterventionDto } from "../../application/schemas/execution.schemas";
+import { executionUseCases } from "../../composition";
 
 export function useRecordIntervention() {
   const { user } = useAuthorization();
@@ -9,12 +15,13 @@ export function useRecordIntervention() {
   return useMutation({
     mutationFn: (request: RecordInterventionDto) => {
       if (!user) throw new Error("La sesión no está disponible.");
-      return recordIntervention.execute(user, request);
+      return executionUseCases.recordIntervention(user, request);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["execution"] });
-      void queryClient.invalidateQueries({ queryKey: ["plans"] });
-      void queryClient.invalidateQueries({ queryKey: ["reports"] });
-    },
+    onSuccess: () =>
+      invalidateKeys(queryClient, [
+        executionKeys.all,
+        planKeys.all,
+        reportKeys.all,
+      ]),
   });
 }

@@ -1,6 +1,15 @@
 import type { Line } from "../models/Line";
-import type { CreateLineCommand } from "./CreateLineCommand";
-import type { UpdateLineCommand } from "./UpdateLineCommand";
+
+export interface CreateLineCommand {
+  name: string;
+  process: string;
+}
+
+export interface UpdateLineCommand {
+  id: string;
+  name?: string;
+  process?: string;
+}
 
 export interface LineRepository {
   createLine(line: CreateLineCommand): Promise<Line>;

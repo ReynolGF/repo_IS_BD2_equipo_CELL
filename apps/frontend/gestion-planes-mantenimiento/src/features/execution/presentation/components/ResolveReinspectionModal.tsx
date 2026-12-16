@@ -1,17 +1,21 @@
 import { Check, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
-import { useToastStore } from "#/app/ToastStore";
+import { useToastStore } from "#/app/state/toastStore";
 import { Button } from "#/shared/components/Button";
+import { FormField } from "#/shared/components/FormField";
 import { Modal } from "#/shared/components/Modal";
 import { Note } from "#/shared/components/Note";
+import { useFormErrors } from "#/shared/hooks/useFormErrors";
 import { formatDateTime } from "#/shared/utils/formatDateTime";
 import { getErrorMessage } from "#/shared/utils/getErrorMessage";
-import { MANUAL_RESULT_LABELS } from "../../application/dto/ExecutionDto";
-import type {
-  CompatManualResult,
-  ExecutionPlan,
-  ExecutionReinspection,
+import { validateForm } from "#/shared/validations/validateSchema";
+import { resolveReinspectionSchema } from "../../application/schemas/execution.schemas";
+import {
+  MANUAL_RESULT_LABELS,
+  type CompatManualResult,
+  type ExecutionPlan,
+  type ExecutionReinspection,
 } from "../../domain/entities/executionPlan";
 import { useResolveReinspection } from "../hooks/useResolveReinspection";
 import styles from "../styles/execution.module.css";
@@ -35,28 +39,51 @@ export function ResolveReinspectionModal({
   reinspection,
   onClose,
 }: ResolveReinspectionModalProps) {
+  if (!open) return null;
+  return (
+    <ResolveReinspectionContent
+      key={reinspection?.id ?? "none"}
+      plan={plan}
+      reinspection={reinspection}
+      onClose={onClose}
+    />
+  );
+}
+
+function ResolveReinspectionContent({
+  plan,
+  reinspection,
+  onClose,
+}: {
+  plan: ExecutionPlan | null;
+  reinspection: ExecutionReinspection | null;
+  onClose: () => void;
+}) {
   const mutation = useResolveReinspection();
   const pushToast = useToastStore((state) => state.push);
+  const { fieldErrors, setFieldErrors, formError, setFormError, clearFieldError } =
+    useFormErrors();
   const [manualResult, setManualResult] =
     useState<CompatManualResult>("confirmed");
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    setManualResult("confirmed");
-    setError(null);
-    mutation.reset();
-  }, [open, reinspection?.id]);
+  const errorMessage =
+    formError ?? (mutation.error ? getErrorMessage(mutation.error) : null);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!reinspection) return;
-    setError(null);
+    setFormError(null);
+    const validation = validateForm(resolveReinspectionSchema, {
+      reinspectionId: reinspection.id,
+      manualResult,
+    });
+    if (!validation.success) {
+      setFieldErrors(validation.errors);
+      return;
+    }
+    setFieldErrors({});
     try {
-      await mutation.mutateAsync({
-        reinspectionId: reinspection.id,
-        manualResult,
-      });
+      await mutation.mutateAsync(validation.data);
       pushToast({
         tone: "success",
         title: "Reinspección resuelta",
@@ -64,16 +91,13 @@ export function ResolveReinspectionModal({
       });
       onClose();
     } catch (caught) {
-      setError(getErrorMessage(caught));
+      setFormError(getErrorMessage(caught));
     }
   };
 
-  const errorMessage =
-    error ?? (mutation.error ? getErrorMessage(mutation.error) : null);
-
   return (
     <Modal
-      open={open}
+      open
       onClose={onClose}
       title="Resolver reinspección"
       description="Registra el resultado manual de la reinspección."
@@ -108,6 +132,7 @@ export function ResolveReinspectionModal({
           id="resolve-reinspection-form"
           className={styles.modalForm}
           onSubmit={handleSubmit}
+          noValidate
         >
           <div className={styles.modalPlan}>
             <span>
@@ -129,17 +154,21 @@ export function ResolveReinspectionModal({
             ) : null}
           </div>
 
-          <div className="field">
-            <label className="label" htmlFor="reinspection-manual-result">
-              Resultado manual <span className="required">*</span>
-            </label>
+          <FormField
+            id="reinspection-manual-result"
+            label="Resultado manual"
+            required
+            error={fieldErrors.manualResult}
+          >
             <select
               id="reinspection-manual-result"
               className="select"
               value={manualResult}
-              onChange={(event) =>
-                setManualResult(event.target.value as CompatManualResult)
-              }
+              onChange={(event) => {
+                setManualResult(event.target.value as CompatManualResult);
+                clearFieldError("manualResult");
+              }}
+              aria-invalid={Boolean(fieldErrors.manualResult)}
             >
               {MANUAL_RESULTS.map((value) => (
                 <option key={value} value={value}>
@@ -147,7 +176,7 @@ export function ResolveReinspectionModal({
                 </option>
               ))}
             </select>
-          </div>
+          </FormField>
 
           {errorMessage ? (
             <p className="errorText" role="alert">

@@ -16,7 +16,7 @@ export class TaskMapper {
       systemId: String(api.id_equipment),
       systemName: api.equipment_name,
       lineId: line ? String(line.id_line) : "",
-      lineName: line?.name ?? "Línea no disponible",
+      lineName: line?.name ?? "",
       type: api.type,
       criticality: api.criticality_level,
       createdById: String(api.id_creator_technician),

@@ -7,6 +7,7 @@ import type {
   ReportFilter,
   ValidatedPlanReport,
 } from "../entities/reports";
+import type { ReportPdfFile, ReportPdfOptions } from "../entities/reportPdf";
 
 export interface ReportRepository {
   getGeneratedPlans(filter: ReportFilter): Promise<GeneratedPlanReport>;
@@ -17,4 +18,5 @@ export interface ReportRepository {
   getCriticalityReinspection(
     filter: ReportFilter,
   ): Promise<CriticalityReinspectionReport>;
+  getReportPdf(options: ReportPdfOptions): Promise<ReportPdfFile>;
 }

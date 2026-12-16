@@ -1,96 +1,107 @@
-import {
-  clearTokens,
-  storeTokens,
-} from "../LocalStorageTokenStorage";
+import type { HttpClient } from "#/shared/http/httpClient";
+import type { TokenStorage } from "#/shared/ports/TokenStorage";
+import { validateSchema } from "#/shared/validations/validateSchema";
+import { ApiError } from "#/shared/errors/ApiError";
 import type { Session } from "../../domain/models/Session";
 import type { AuthRepository } from "../../domain/repositories/AuthRepository";
-import { loginMapper, type UserAPI } from "../mappers/loginMapper";
-import { HttpClient } from "#/shared/http/httpClient.ts";
-
-const httpClient = new HttpClient();
-
-/** Respuesta real de ``POST /auth/login``: solo entrega el token de acceso. */
-interface LoginResponse {
-  access_token: string;
-  token_type: string;
-  expires_in: number;
-}
-
-interface Page<T> {
-  items: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-interface LineAPI {
-  id_line: number;
-}
-
-interface AuthorizationAPI {
-  id_line: number;
-}
+import { InvalidCredentialsError } from "../../domain/errors/InvalidCredentialsError";
+import {
+  authorizationListSchema,
+  lineIdListSchema,
+  lineIdPageSchema,
+  loginResponseSchema,
+  userApiSchema,
+} from "../schemas/authApi.schema";
+import { loginMapper, type LineAccess, type UserAPI } from "../mappers/loginMapper";
 
 function toLineIds(items: Array<{ id_line: number }>): string[] {
-  return items.map((item) => String(item.id_line));
+  return [...new Set(items.map((item) => String(item.id_line)))];
 }
 
 export class AuthService implements AuthRepository {
+  private readonly http: HttpClient;
+  private readonly tokenStorage: TokenStorage;
+
+  constructor(http: HttpClient, tokenStorage: TokenStorage) {
+    this.http = http;
+    this.tokenStorage = tokenStorage;
+  }
+
   async login(email: string, password: string): Promise<Session> {
-    const loginResponse = await httpClient.post<LoginResponse>(
-      "/auth/login",
-      { email, password },
-      false,
-    );
+    let loginData: unknown;
+    try {
+      ({ data: loginData } = await this.http.post<unknown>(
+        "/auth/login",
+        { email, password },
+        false,
+      ));
+    } catch (error) {
+      if (error instanceof ApiError && error.statusCode === 401) {
+        throw new InvalidCredentialsError();
+      }
+      throw error;
+    }
+    const loginResponse = validateSchema(loginResponseSchema, loginData);
+    this.tokenStorage.storeAccessToken(loginResponse.access_token);
 
-    const accessToken = loginResponse.data.access_token;
-    storeTokens({ accessToken });
+    try {
+      const { data: meData } = await this.http.get<unknown>("/auth/me");
+      const me: UserAPI = validateSchema(userApiSchema, meData);
+      const access = await this.loadLineAccess(me.occupation);
+      const issuedAt = new Date();
+      const expiresAt = new Date(
+        issuedAt.getTime() + loginResponse.expires_in * 1000,
+      );
 
-    const me = await httpClient.get<UserAPI>("/auth/me");
-    const lineIds = await this.loadLineIds(me.data.occupation);
-    const issuedAt = new Date();
-    const expiresAt = new Date(
-      issuedAt.getTime() + loginResponse.data.expires_in * 1000,
-    );
-
-    return {
-      user: loginMapper(me.data, lineIds),
-      issuedAt: issuedAt.toISOString(),
-      expiresAt: expiresAt.toISOString(),
-    };
+      return {
+        user: loginMapper(me, access),
+        issuedAt: issuedAt.toISOString(),
+        expiresAt: expiresAt.toISOString(),
+      };
+    } catch (error) {
+      this.tokenStorage.clearTokens();
+      throw error;
+    }
   }
 
   async logout(): Promise<void> {
-    // El backend no mantiene una lista de refresh tokens; el cierre es local.
-    clearTokens();
+    this.tokenStorage.clearTokens();
   }
 
-  /** Líneas visibles para el usuario según su rol. */
-  private async loadLineIds(
+  /** Líneas visibles y permisos por línea del técnico según su rol. */
+  private async loadLineAccess(
     occupation: UserAPI["occupation"],
-  ): Promise<string[]> {
+  ): Promise<LineAccess> {
     try {
       if (occupation === "technician") {
-        const { data } = await httpClient.get<AuthorizationAPI[]>(
+        const { data } = await this.http.get<unknown>(
           "/technicians/me/authorizations",
         );
-        return toLineIds(data);
+        const authorizations = validateSchema(authorizationListSchema, data);
+        return {
+          lineIds: toLineIds(authorizations),
+          generateLineIds: toLineIds(
+            authorizations.filter((item) => item.can_generate),
+          ),
+          validateLineIds: toLineIds(
+            authorizations.filter((item) => item.can_validate),
+          ),
+        };
       }
 
       if (occupation === "operator") {
-        const { data } =
-          await httpClient.get<LineAPI[]>("/operators/me/lines");
-        return toLineIds(data);
+        const { data } = await this.http.get<unknown>("/operators/me/lines");
+        return { lineIds: toLineIds(validateSchema(lineIdListSchema, data)) };
       }
 
-      const { data } = await httpClient.get<Page<LineAPI>>(
-        "/lines?limit=200",
-      );
-      return toLineIds(data.items);
+      const { data } = await this.http.get<unknown>("/lines?limit=200");
+      return {
+        lineIds: toLineIds(validateSchema(lineIdPageSchema, data).items),
+      };
     } catch {
       // La sesión es válida aunque falle la carga de líneas; las pantallas
       // volverán a consultar la API cuando corresponda.
-      return [];
+      return { lineIds: [] };
     }
   }
 }

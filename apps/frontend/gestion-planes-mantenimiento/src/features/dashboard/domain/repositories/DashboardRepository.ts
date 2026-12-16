@@ -1,4 +1,4 @@
-import type { Role } from "#/features/auth/domain/models/Role";
+import type { Role } from "#/shared/domain/auth/Role";
 import type { DashboardSummary } from "../models/DashboardSummary";
 
 export interface DashboardScope {

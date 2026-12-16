@@ -1,8 +1,5 @@
-import type { BadgeTone } from "#/shared/components/Badge";
-import type {
-  EquipmentStatus,
-  InterventionResult,
-} from "#/shared/types/domain";
+import type { EquipmentStatus, InterventionResult } from "#/shared/types/domain";
+import type { BadgeTone } from "#/shared/types/ui";
 
 export interface DashboardActivityPoint {
   label: string;
@@ -51,8 +48,8 @@ export interface DashboardLineStatus {
   equipmentCount: number;
   atRisk: number;
   activePlans: number;
-  /** ``null`` cuando la línea aún no tiene intervenciones registradas. */
-  compliance: number | null;
+  /** Intervenciones cumplidas / intervenciones registradas (0 % si no hay). */
+  compliance: number;
 }
 
 export interface DashboardSummary {
@@ -62,7 +59,7 @@ export interface DashboardSummary {
   compliance: number;
   equipmentAtRisk: number;
   openReinspections: number;
-  /** Solo el técnico puede listar tareas; para los demás roles queda en ``null``. */
+  /** Total de tareas del catálogo visible; ``null`` para roles sin acceso (operario). */
   totalTasks: number | null;
   totalEquipment: number;
   activity: DashboardActivityPoint[];

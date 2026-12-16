@@ -1,20 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ExecutionScope } from "../../domain/repositories/ExecutionRepository";
-import { listPlanInterventions } from "../..";
+import { executionKeys } from "#/shared/query/queryKeys";
+import { executionUseCases } from "../../composition";
 import { useExecutionScope } from "./useExecutionScope";
 
 export function usePlanInterventions(planId: string | undefined) {
   const scope = useExecutionScope();
   return useQuery({
-    queryKey: [
-      "execution",
-      "plan-interventions",
-      planId ?? "",
-      scope?.role ?? "guest",
-      scope?.operatorId ?? "",
-    ],
-    queryFn: () =>
-      listPlanInterventions.execute(scope as ExecutionScope, planId as string),
+    queryKey: executionKeys.planInterventions(planId, scope),
+    queryFn: () => {
+      if (!scope || !planId) {
+        throw new Error("La sesión o el plan no están disponibles.");
+      }
+      return executionUseCases.listPlanInterventions(scope, planId);
+    },
     enabled: Boolean(scope && planId),
   });
 }

@@ -1,15 +1,9 @@
-import { SensorsReadingsPage } from "#/features/sensores/presentation/pages/SensorsReadingsPage";
-import { PermissionGate } from "#/shared/layout/PermissionGate";
+import {
+  SensorsReadingsPage,
+} from "#/features/sensores/presentation/pages/SensorsReadingsPage";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/sensors/readings")({
-  component: RouteComponent,
+  staticData: { permission: "sensors.view" },
+  component: SensorsReadingsPage,
 });
-
-function RouteComponent() {
-  return (
-    <PermissionGate permission="sensors.view">
-      <SensorsReadingsPage />
-    </PermissionGate>
-  );
-}

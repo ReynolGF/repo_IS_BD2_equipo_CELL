@@ -1,154 +1,213 @@
-import { CopyCheck, Loader2, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Loader2, Plus, Save } from "lucide-react";
+import { useState } from "react";
 import type { FormEvent } from "react";
-import { useSystems } from "#/features/systems/presentation/hooks/useSystems";
-import { useCreateTask } from "../hooks/useCreateTask";
+import { useToastStore } from "#/app/state/toastStore";
+import { useSystems } from "#/features/systems/presentation/hooks/systemHooks";
 import { Button } from "#/shared/components/Button";
-import { Note } from "#/shared/components/Note";
+import { FormField } from "#/shared/components/FormField";
 import { Modal } from "#/shared/components/Modal";
+import { useFormErrors } from "#/shared/hooks/useFormErrors";
+import {
+  CRITICALITY_LABELS,
+  TASK_TYPE_LABELS,
+  type Criticality,
+  type TaskType,
+} from "#/shared/types/domain";
 import { getErrorMessage } from "#/shared/utils/getErrorMessage";
-import styles from "../styles/tasks.module.css";
-import type { MaintenanceType } from "../../domain/models/MaintenanceType";
-import type { Criticality } from "#/shared/types/domain";
+import { validateForm } from "#/shared/validations/validateSchema";
+import {
+  createTaskSchema,
+  updateTaskSchema,
+} from "../../application/schemas/task.schemas";
+import type { Task } from "../../domain/models/entities/Task";
+import { useCreateTask, useUpdateTask } from "../hooks/taskHooks";
 
 interface TaskFormModalProps {
   open: boolean;
+  task?: Task | null;
   onClose: () => void;
 }
 
-export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
-  const systems = useSystems(open);
-  const createTask = useCreateTask();
+const TASK_TYPES: TaskType[] = ["preventive", "corrective", "predictive"];
+const CRITICALITIES: Criticality[] = ["low", "medium", "high"];
 
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [systemId, setSystemId] = useState("");
-  const [type, setType] = useState<MaintenanceType>("preventive");
-  const [criticality, setCriticality] = useState<Criticality>("medium");
-  const [lineId, setLineId] = useState<string>("");
-  const [duration, setDuration] = useState<number>(0);
-  const [error, setError] = useState<string | null>(null);
+export function TaskFormModal({ open, task, onClose }: TaskFormModalProps) {
+  if (!open) return null;
+  return <TaskFormContent task={task} onClose={onClose} />;
+}
+
+function TaskFormContent({
+  task,
+  onClose,
+}: {
+  task?: Task | null;
+  onClose: () => void;
+}) {
+  const systems = useSystems(true, false);
+  const createTask = useCreateTask();
+  const updateTask = useUpdateTask();
+  const pushToast = useToastStore((state) => state.push);
+  const { fieldErrors, setFieldErrors, formError, setFormError, clearFieldError } =
+    useFormErrors();
+  const [description, setDescription] = useState(task?.description ?? "");
+  const [systemId, setSystemId] = useState<string | null>(
+    task ? task.systemId : null,
+  );
+  const [type, setType] = useState<TaskType>(task?.type ?? "preventive");
+  const [criticality, setCriticality] = useState<Criticality>(
+    task?.criticality ?? "medium",
+  );
 
   const systemsList = systems.data ?? [];
-
-  const selectedSystem = systemsList.find((item) => item.id === systemId);
-
-  useEffect(() => {
-    if (!open) return;
-    setTitle("");
-    setDescription("");
-    setType("preventive");
-    setCriticality("medium");
-    setError(null);
-    setSystemId(systemsList[0]?.id ?? "");
-    setLineId("");
-    setDuration(0);
-    createTask.reset();
-  }, [open, systems.isSuccess]);
+  // `null` significa "seguir el primer sistema disponible" al crear.
+  const resolvedSystemId = systemId ?? systemsList[0]?.id ?? "";
+  const selectedSystem = systemsList.find((item) => item.id === resolvedSystemId);
+  const isEditing = Boolean(task);
+  const isPending = createTask.isPending || updateTask.isPending;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
-    if (!systemId) {
-      setError("Selecciona el sistema o equipo asociado a la tarea.");
+    setFormError(null);
+
+    if (task) {
+      const validation = validateForm(updateTaskSchema, {
+        id: task.id,
+        description,
+        systemId: resolvedSystemId,
+        type,
+        criticality,
+      });
+      if (!validation.success) {
+        setFieldErrors(validation.errors);
+        return;
+      }
+      setFieldErrors({});
+      try {
+        await updateTask.mutateAsync(validation.data);
+        pushToast({
+          tone: "success",
+          title: "Tarea actualizada",
+          description: "Los cambios se guardaron correctamente.",
+        });
+        onClose();
+      } catch (submitError) {
+        setFormError(getErrorMessage(submitError));
+      }
       return;
     }
 
+    const validation = validateForm(createTaskSchema, {
+      description,
+      systemId: resolvedSystemId,
+      type,
+      criticality,
+    });
+    if (!validation.success) {
+      setFieldErrors(validation.errors);
+      return;
+    }
+    setFieldErrors({});
     try {
-      await createTask.mutateAsync({
-        title,
-        description,
-        systemId,
-        type,
-        criticality,
-        lineId,
-        duration,
+      await createTask.mutateAsync(validation.data);
+      pushToast({
+        tone: "success",
+        title: "Tarea creada",
+        description: "La tarea quedó registrada en el catálogo.",
       });
       onClose();
     } catch (submitError) {
-      setError(getErrorMessage(submitError));
+      setFormError(getErrorMessage(submitError));
     }
   };
 
-  const errorMessage = error;
-
   return (
     <Modal
-      open={open}
-      onClose={onClose}
-      title="Incorporar tarea"
-      description="Registra la tarea y clasifícala según sistema/equipo, tipo y criticidad."
+      open
+      onClose={() => {
+        if (!isPending) onClose();
+      }}
+      title={isEditing ? "Editar tarea" : "Incorporar tarea"}
+      description={
+        isEditing
+          ? "Modifica la descripción, el equipo, el tipo o la criticidad de la tarea."
+          : "Registra la tarea y clasifícala según sistema/equipo, tipo y criticidad."
+      }
       wide
       footer={
         <>
-          <Button
-            variant="secondary"
-            onClick={onClose}
-            disabled={createTask.isPending}
-          >
+          <Button variant="secondary" onClick={onClose} disabled={isPending}>
             Cancelar
           </Button>
           <Button
             type="submit"
             form="create-task-form"
-            disabled={createTask.isPending}
+            disabled={isPending}
             icon={
-              createTask.isPending ? (
+              isPending ? (
                 <Loader2 size={16} className="spin" aria-hidden="true" />
+              ) : isEditing ? (
+                <Save size={16} aria-hidden="true" />
               ) : (
                 <Plus size={16} aria-hidden="true" />
               )
             }
           >
-            {createTask.isPending ? "Guardando…" : "Crear tarea"}
+            {isPending
+              ? "Guardando…"
+              : isEditing
+                ? "Guardar cambios"
+                : "Crear tarea"}
           </Button>
         </>
       }
     >
       <form
         id="create-task-form"
-        className={styles.modalForm}
+        className="formStack"
         onSubmit={handleSubmit}
+        noValidate
       >
         <div className="formGrid">
-          <div className="field formGridFull">
-            <label className="label" htmlFor="task-title">
-              Título de la tarea <span className="required">*</span>
-            </label>
-            <input
-              id="task-title"
-              className="input"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Ej. Inspección de rodamientos"
-              required
-            />
-          </div>
-
-          <div className="field formGridFull">
-            <label className="label" htmlFor="task-description">
-              Descripción <span className="required">*</span>
-            </label>
+          <FormField
+            id="task-description"
+            label="Descripción"
+            required
+            wide
+            error={fieldErrors.description}
+            hint={`Entre 3 y 500 caracteres (${description.trim().length}/500).`}
+          >
             <textarea
               id="task-description"
               className="textarea"
               value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder="Describe el alcance, el criterio de aceptación y el equipo implicado…"
+              onChange={(event) => {
+                setDescription(event.target.value);
+                clearFieldError("description");
+              }}
+              placeholder="Describe la tarea, el alcance y el criterio de aceptación…"
               required
+              aria-invalid={Boolean(fieldErrors.description)}
             />
-          </div>
+          </FormField>
 
-          <div className="field formGridFull">
-            <label className="label" htmlFor="task-equipment">
-              Sistema o equipo <span className="required">*</span>
-            </label>
+          <FormField
+            id="task-equipment"
+            label="Sistema o equipo"
+            required
+            wide
+            error={fieldErrors.systemId}
+            hint="Sólo se listan equipos de líneas autorizadas para tu perfil."
+          >
             <select
               id="task-equipment"
               className="select"
-              value={systemId}
-              onChange={(event) => setSystemId(event.target.value)}
+              value={resolvedSystemId}
+              onChange={(event) => {
+                setSystemId(event.target.value);
+                clearFieldError("systemId");
+              }}
               required
+              aria-invalid={Boolean(fieldErrors.systemId)}
             >
               <option value="">Selecciona un elemento</option>
               {systemsList.map((item) => (
@@ -157,76 +216,62 @@ export function TaskFormModal({ open, onClose }: TaskFormModalProps) {
                 </option>
               ))}
             </select>
-            <span className="hint">
-              Sólo se listan equipos de líneas autorizadas para tu perfil.
-            </span>
-          </div>
+          </FormField>
 
-          <div className="field">
-            <label className="label" htmlFor="task-type">
-              Tipo <span className="required">*</span>
-            </label>
+          <FormField id="task-type" label="Tipo" required error={fieldErrors.type}>
             <select
               id="task-type"
               className="select"
               value={type}
-              onChange={(event) =>
-                setType(event.target.value as MaintenanceType)
-              }
+              onChange={(event) => {
+                setType(event.target.value as TaskType);
+                clearFieldError("type");
+              }}
+              aria-invalid={Boolean(fieldErrors.type)}
             >
-              <option value="preventivo">Preventivo</option>
-              <option value="correctivo">Correctivo</option>
-              <option value="predictivo">Predictivo</option>
+              {TASK_TYPES.map((option) => (
+                <option key={option} value={option}>
+                  {TASK_TYPE_LABELS[option]}
+                </option>
+              ))}
             </select>
-          </div>
+          </FormField>
 
-          <div className="field">
-            <label className="label" htmlFor="task-criticality">
-              Criticidad <span className="required">*</span>
-            </label>
+          <FormField
+            id="task-criticality"
+            label="Criticidad"
+            required
+            error={fieldErrors.criticality}
+          >
             <select
               id="task-criticality"
               className="select"
               value={criticality}
-              onChange={(event) =>
-                setCriticality(event.target.value as Criticality)
-              }
+              onChange={(event) => {
+                setCriticality(event.target.value as Criticality);
+                clearFieldError("criticality");
+              }}
+              aria-invalid={Boolean(fieldErrors.criticality)}
             >
-              <option value="baja">Baja</option>
-              <option value="media">Media</option>
-              <option value="alta">Alta</option>
+              {CRITICALITIES.map((option) => (
+                <option key={option} value={option}>
+                  {CRITICALITY_LABELS[option]}
+                </option>
+              ))}
             </select>
-          </div>
+          </FormField>
         </div>
-        <div className={styles.duplicateBox} aria-live="polite">
-          <CopyCheck
-            size={17}
-            aria-hidden="true"
-            className={styles.uniqueIcon}
-          />
-          <div>
-            <strong>Sin coincidencias exactas</strong>
-            <p>
-              Se compara el título normalizado con el equipo seleccionado. El
-              servidor conserva la decisión final sobre duplicados.
-            </p>
-          </div>
-        </div>
+
         {selectedSystem ? (
           <p className="hint">
             Se registrará en {selectedSystem.lineName} · {selectedSystem.name}.
           </p>
         ) : null}
-        {errorMessage ? (
+        {formError ? (
           <p className="errorText" role="alert">
-            {errorMessage}
+            {formError}
           </p>
         ) : null}
-        <Note>
-          La política completa de duplicidad y resolución de falsos positivos
-          aún no está definida. El formulario bloquea coincidencias exactas para
-          evitar registros silenciosos.
-        </Note>
       </form>
     </Modal>
   );

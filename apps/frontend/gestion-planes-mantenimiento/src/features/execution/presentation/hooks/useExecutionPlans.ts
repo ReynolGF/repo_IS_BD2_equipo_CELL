@@ -1,23 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ExecutionScope } from "../../domain/repositories/ExecutionRepository";
-import { listExecutionPlans } from "../..";
+import { executionKeys } from "#/shared/query/queryKeys";
+import { executionUseCases } from "../../composition";
 import { useExecutionScope } from "./useExecutionScope";
-
-export function executionKeys(scope: ExecutionScope | null) {
-  return [
-    "execution",
-    "list",
-    scope?.role ?? "guest",
-    scope?.operatorId ?? "",
-    scope?.lineIds?.join(",") ?? "",
-  ] as const;
-}
 
 export function useExecutionPlans() {
   const scope = useExecutionScope();
   return useQuery({
-    queryKey: executionKeys(scope),
-    queryFn: () => listExecutionPlans.execute(scope as ExecutionScope),
+    queryKey: executionKeys.list(scope),
+    queryFn: () => {
+      if (!scope) throw new Error("La sesión no está disponible.");
+      return executionUseCases.listExecutionPlans(scope);
+    },
     enabled: Boolean(scope),
   });
 }

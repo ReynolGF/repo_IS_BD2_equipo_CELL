@@ -1,28 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
-import { useAuthorization } from "#/features/auth";
-import { GetLiveSensorsUseCase } from "../../application/use-cases/GetLiveSensorsUseCase";
+import { canViewAllLines } from "#/shared/domain/auth/accessSpecs";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
+import { sensorKeys } from "#/shared/query/queryKeys";
+import { sensorUseCases } from "../../composition";
 import type { LiveSensorQuery } from "../../domain/entities/sensorSeries";
-import { SensorService } from "../../infrastructure/services/sensorService";
+import { liveHistoryStore } from "../state/liveHistoryStore";
 
 export function useLiveSensors(input: LiveSensorQuery) {
-  const { user } = useAuthorization();
-  const useCase = useMemo(
-    () => new GetLiveSensorsUseCase(new SensorService()),
-    [],
-  );
+  const { user, can } = useAuthorization();
   const scope = {
-    allLines: user?.role === "admin" || user?.role === "boss",
+    allLines: can(canViewAllLines),
     lineIds: user?.lineIds ?? [],
   };
   const query: LiveSensorQuery = {
     ...(input.lineId ? { lineId: input.lineId } : {}),
     ...(input.systemId ? { systemId: input.systemId } : {}),
   };
+  const filterKey = `${input.lineId ?? ""}|${input.systemId ?? ""}`;
 
   return useQuery({
-    queryKey: ["sensors", "live", query, scope],
-    queryFn: () => useCase.execute(query),
+    queryKey: sensorKeys.live(query, scope),
+    queryFn: async () => {
+      const snapshot = await sensorUseCases.getLiveSensors(query);
+      liveHistoryStore.record(filterKey, input.systemId ?? "", snapshot);
+      return snapshot;
+    },
     enabled: Boolean(user),
     staleTime: 0,
     refetchInterval: 1_000,

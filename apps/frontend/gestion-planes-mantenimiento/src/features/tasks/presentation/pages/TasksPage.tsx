@@ -1,75 +1,92 @@
 import { Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
-  Download,
   FilterX,
   Loader2,
+  Pencil,
   Plus,
   ShieldAlert,
   Sparkles,
+  Trash2,
   Wrench,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import { Badge } from "#/shared/components/Badge";
 import { Button } from "#/shared/components/Button";
+import { ConfirmDialog } from "#/shared/components/ConfirmDialog";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
-
-import {
-  CriticalityBadge,
-  TaskTypeBadge,
-} from "#/shared/components/DomainBadge";
-import { PageHeader } from "#/shared/components/PageHeader";
+import { CriticalityBadge, TaskTypeBadge } from "#/shared/components/DomainBadge";
+import { ErrorState } from "#/shared/components/ErrorState";
+import { LoadingState } from "#/shared/components/LoadingState";
 import { Note } from "#/shared/components/Note";
-import { PrintFooter, PrintHeader } from "#/shared/components/PrintHeader";
+import { PageHeader } from "#/shared/components/PageHeader";
+import { RowActionButton, RowActions } from "#/shared/components/RowActions";
 import { SearchInput } from "#/shared/components/SearchInput";
-import { ErrorState, LoadingState } from "#/shared/components/States";
-import { formatDate, formatNumber } from "#/shared/utils";
+import { StatsRow } from "#/shared/components/StatsRow";
+import { useCrudDialogs } from "#/app/hooks/useCrudDialogs";
+import { formatNumber } from "#/shared/utils/formatNumber";
 import type { Task } from "../../domain/models/entities/Task";
-import { useTasks } from "../hooks/useTasks";
+import { TaskDetailModal } from "../components/TaskDetailModal";
 import { TaskFormModal } from "../components/TaskFormModal";
+import { useDeleteTask, useTasks } from "../hooks/taskHooks";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/tasks.module.css";
 
 export function TasksPage() {
-  const { data, isPending, isError, isSuccess, isFetching, refetch } =
-    useTasks();
-  const [modalOpen, setModalOpen] = useState(false);
+  const {
+    data,
+    isPending,
+    isError,
+    isSuccess,
+    isFetching,
+    refetch,
+  } = useTasks();
+  const { user, hasPermission } = useAuthorization();
+  const canCreate = hasPermission("tasks.create");
+  const canEdit = hasPermission("tasks.edit");
+  const canDelete = hasPermission("tasks.delete");
+  const canManage = canEdit || canDelete;
+  const ownTechnicianId = user?.technicianId;
+  const deleteTask = useDeleteTask();
+  const dialogs = useCrudDialogs<Task>({
+    remove: deleteTask.mutateAsync,
+    successToast: () => ({
+      title: "Tarea eliminada",
+      description: "La tarea se eliminó del catálogo.",
+    }),
+  });
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
   const [criticality, setCriticality] = useState("");
   const [line, setLine] = useState("");
 
   const tasks = data ?? [];
-  const lineOptions = useMemo(
-    () => [
-      ...new Map(tasks.map((task) => [task.lineId, task.lineName])).entries(),
-    ],
-    [tasks],
-  );
-  const filtered = useMemo(() => {
-    const search = query.trim().toLowerCase();
-    return tasks.filter((task) => {
-      const matchesSearch =
-        !search ||
-        [
-          task.title ?? task.description,
-          task.description,
-          task.systemName,
-          task.lineName,
-          task.createdByName,
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(search);
-      return (
-        matchesSearch &&
-        (!type || task.type === type) &&
-        (!criticality || task.criticality === criticality) &&
-        (!line || task.lineId === line)
-      );
-    });
-  }, [tasks, query, type, criticality, line]);
+  const lineOptions = [
+    ...new Map(tasks.map((task) => [task.lineId, task.lineName])).entries(),
+  ];
+  const search = query.trim().toLowerCase();
+  const filtered = tasks.filter((task) => {
+    const matchesSearch =
+      !search ||
+      [
+        task.title ?? task.description,
+        task.description,
+        task.systemName,
+        task.lineName,
+        task.createdByName,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(search);
+    return (
+      matchesSearch &&
+      (!type || task.type === type) &&
+      (!criticality || task.criticality === criticality) &&
+      (!line || task.lineId === line)
+    );
+  });
 
   const highCriticality = tasks.filter(
     (task) => task.criticality === "high",
@@ -99,7 +116,7 @@ export function TasksPage() {
       render: (task) => (
         <div className={styles.titleCell}>
           <span>{task.systemName}</span>
-          <small>{task.lineName}</small>
+          {task.lineName ? <small>{task.lineName}</small> : null}
         </div>
       ),
     },
@@ -130,109 +147,92 @@ export function TasksPage() {
       sortable: true,
       align: "center",
       render: (task) => (
-        <span className={styles.usageCell}>
-          {task.usageCount ?? "No disponible"}
-        </span>
+        <span className={styles.usageCell}>{task.usageCount ?? 0}</span>
       ),
     },
-    {
-      key: "createdAt",
-      header: "Creada",
-      accessor: (task) => task.createdAt,
-      sortable: true,
-      render: (task) =>
-        task.createdAt
-          ? formatDate(task.createdAt)
-          : "No brindada por el backend",
-    },
-    {
-      key: "duplicate",
-      header: "Duplicidad",
-      accessor: () => null,
-      render: () => (
-        <span className="hint">No brindada por el backend</span>
-      ),
-    },
+    ...(canManage
+      ? [
+          {
+            key: "actions",
+            header: "Acciones",
+            accessor: () => "",
+            align: "center",
+            render: (task: Task) => {
+              const isOwn =
+                ownTechnicianId !== undefined &&
+                task.createdById === ownTechnicianId;
+              if (!isOwn) {
+                return <span className="hint">—</span>;
+              }
+              return (
+                <RowActions>
+                  {canEdit ? (
+                    <RowActionButton
+                      label="Editar tarea"
+                      icon={<Pencil size={15} aria-hidden="true" />}
+                      onClick={() => dialogs.openEdit(task)}
+                    />
+                  ) : null}
+                  {canDelete ? (
+                    <RowActionButton
+                      label="Eliminar tarea"
+                      tone="danger"
+                      icon={<Trash2 size={15} aria-hidden="true" />}
+                      onClick={() => dialogs.requestDelete(task)}
+                    />
+                  ) : null}
+                </RowActions>
+              );
+            },
+          } satisfies Column<Task>,
+        ]
+      : []),
   ];
 
   return (
     <div className={sharedStyles.page}>
-      <PrintHeader
-        title="Catálogo de tareas de mantenimiento"
-        subtitle={`${filtered.length} tareas visibles`}
-        filters={[
-          type ? `Tipo: ${type}` : "",
-          criticality ? `Criticidad: ${criticality}` : "",
-          line
-            ? `Línea: ${lineOptions.find(([id]) => id === line)?.[1] ?? line}`
-            : "",
-          query ? `Búsqueda: ${query}` : "",
-        ].filter(Boolean)}
-      />
       <PageHeader
         eyebrow="Catálogo de tareas"
         title="Tareas disponibles para generar planes"
-        description="Clasifica por sistema/equipo, tipo y criticidad. El sistema advierte coincidencias antes de crear registros duplicados."
+        description="Clasifica por sistema/equipo, tipo y criticidad. Cada tarea conserva su creador y su uso en los planes registrados."
         actions={
-          <>
-            <Button
-              variant="secondary"
-              icon={<Download size={16} aria-hidden="true" />}
-              onClick={() => void 0}
-              data-print-hide
-            >
-              Exportar PDF
-            </Button>
-
+          canCreate ? (
             <Button
               icon={<Plus size={16} aria-hidden="true" />}
-              onClick={() => setModalOpen(true)}
-              data-print-hide
+              onClick={dialogs.openCreate}
             >
               Nueva tarea
             </Button>
-          </>
+          ) : null
         }
       />
 
-      <div className={styles.statsRow}>
-        <div className={styles.stat}>
-          <span className={styles.statIcon}>
-            <Wrench size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>{formatNumber(tasks.length)}</strong>
-            <span>Tareas en catálogo</span>
-          </div>
-        </div>
-        <div className={styles.stat}>
-          <span className={`${styles.statIcon} ${styles.statDanger}`}>
-            <ShieldAlert size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>{highCriticality}</strong>
-            <span>Criticidad alta</span>
-          </div>
-        </div>
-        <div className={styles.stat}>
-          <span className={`${styles.statIcon} ${styles.statAccent}`}>
-            <Sparkles size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>{predictive}</strong>
-            <span>Tareas predictivas</span>
-          </div>
-        </div>
-        <div className={styles.stat}>
-          <span className={styles.statIcon}>
-            <AlertTriangle size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>{coveredEquipment}</strong>
-            <span>Equipos cubiertos</span>
-          </div>
-        </div>
-      </div>
+      <StatsRow
+        items={[
+          {
+            label: "Tareas en catálogo",
+            value: formatNumber(tasks.length),
+            icon: <Wrench size={18} aria-hidden="true" />,
+          },
+          {
+            label: "Criticidad alta",
+            value: highCriticality,
+            tone: "danger",
+            icon: <ShieldAlert size={18} aria-hidden="true" />,
+          },
+          {
+            label: "Tareas predictivas",
+            value: predictive,
+            tone: "accent",
+            icon: <Sparkles size={18} aria-hidden="true" />,
+          },
+          {
+            label: "Equipos cubiertos",
+            value: coveredEquipment,
+            icon: <AlertTriangle size={18} aria-hidden="true" />,
+          },
+        ]}
+      />
 
       {isPending ? <LoadingState label="Cargando tareas…" /> : null}
       {isError ? (
@@ -244,7 +244,7 @@ export function TasksPage() {
 
       {isSuccess ? (
         <>
-          <div className={sharedStyles.toolbar} data-print-hide>
+          <div className={sharedStyles.toolbar}>
             <div className={sharedStyles.toolbarGroup}>
               <SearchInput
                 value={query}
@@ -325,11 +325,11 @@ export function TasksPage() {
               <div>
                 <h2 className={sharedStyles.panelTitle}>Tareas registradas</h2>
                 <p className={sharedStyles.panelSubtitle}>
-                  La tarea creada por un técnico conserva autoría para los
-                  reportes.
+                  Toca una fila para ver el detalle de la tarea. La tarea creada
+                  por un técnico conserva autoría para los reportes.
                 </p>
               </div>
-              <Link to="/lines" className={styles.helperLink} data-print-hide>
+              <Link to="/lines" className={styles.helperLink}>
                 Ver líneas
               </Link>
             </div>
@@ -339,27 +339,45 @@ export function TasksPage() {
                 columns={columns}
                 getRowId={(task) => task.id}
                 caption="Tareas de mantenimiento registradas"
-                initialSort={{ key: "createdAt", direction: "desc" }}
+                initialSort={{ key: "title", direction: "asc" }}
                 emptyMessage="No hay tareas que coincidan. Ajusta la búsqueda o crea una nueva tarea."
+                onRowClick={(task) => dialogs.openDetail(task.id)}
               />
             </div>
           </section>
 
           <Note>
-            La definición de «tarea duplicada» (texto normalizado, equipo, tipo,
-            código) está pendiente. En esta demo se comparan título normalizado
-            y equipo, y el servidor mantiene la decisión final. El administrador
-            debe poder resolver falsos positivos cuando la política esté
-            aprobada.
+            La columna «Usos en planes» cuenta en cuántos planes registrados
+            aparece cada tarea. Cada técnico puede editar o eliminar únicamente
+            las tareas que él creó, y solo se eliminan si no forman parte de un
+            plan.
           </Note>
         </>
       ) : null}
 
-      <div className="print-only">
-        <PrintFooter />
-      </div>
-
-      <TaskFormModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      <TaskDetailModal
+        taskId={dialogs.detailId}
+        onClose={dialogs.closeDetail}
+      />
+      <TaskFormModal
+        open={dialogs.formOpen}
+        task={dialogs.editingItem}
+        onClose={dialogs.closeForm}
+      />
+      <ConfirmDialog
+        open={Boolean(dialogs.deletingItem)}
+        title="Eliminar tarea"
+        description={
+          dialogs.deletingItem
+            ? `¿Eliminar la tarea "${dialogs.deletingItem.description}"?`
+            : "¿Eliminar la tarea seleccionada?"
+        }
+        note="Solo puedes eliminar tareas que tú creaste y que no formen parte de ningún plan."
+        loading={dialogs.isDeleting}
+        error={dialogs.deleteError}
+        onConfirm={() => void dialogs.confirmDelete()}
+        onClose={dialogs.closeDelete}
+      />
     </div>
   );
 }

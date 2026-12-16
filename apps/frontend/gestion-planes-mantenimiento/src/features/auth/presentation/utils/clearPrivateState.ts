@@ -1,9 +1,11 @@
-import { queryClient } from "#/main";
-import { clearTokens } from "../../infrastructure/LocalStorageTokenStorage";
+import { queryClient } from "#/app/queryClient";
+import {
+  sessionStorageTokenStorage,
+} from "#/shared/infrastructure/sessionStorageTokenStorage";
 import { useSessionStore } from "../store/sessionStore";
 
 export function clearPrivateState() {
-  clearTokens();
+  sessionStorageTokenStorage.clearTokens();
   useSessionStore.getState().clearSession();
   queryClient.clear();
 }

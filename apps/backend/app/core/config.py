@@ -2,8 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Self
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +29,10 @@ def _env_files() -> tuple[str, ...]:
     return tuple(str(path) for path in files)
 
 
+DEFAULT_SECRET_KEY = "change_this_secret_key"
+MIN_SECRET_LENGTH = 32
+
+
 class Settings(BaseSettings):
     """Ajustes globales; cada campo se puede sobrescribir con una variable de entorno.
 
@@ -35,20 +40,20 @@ class Settings(BaseSettings):
     """
 
     app_name: str = "Sistema de Mantenimiento Industrial"
-    # URL de la base de datos SQL(PostgreSQl)
+    # development y test admiten la clave por defecto; cualquier otro valor (production, staging…)
+    # exige una clave propia de al menos 32 caracteres.
+    app_env: str = Field(default="development", alias="APP_ENV")
+
     sql_database_url: str = Field(
         default="postgresql+psycopg://postgres:postgres@localhost:5432/sistema_mantenimiento",
         alias="POSTGRES_DATABASE_URL",
     )
-    # URL de la base de datos no SQL(Mongo DB)
     mongo_db_url: str = Field(default="mongodb://localhost:27017", alias="MONGO_DB_URL")
     mongo_db_name: str = Field(default="mantenimiento", alias="MONGO_DB_NAME")
     redis_url: str = Field(default="redis://localhost:6379/0", alias="REDIS_URL")
-    # Clave secreta para encriptación de los tokens de acceso
-    secret_key: str = Field(default="change_this_secret_key", alias="SECRET_KEY")
-    # Algoritmo de encriptación de los tokens
+
+    secret_key: str = Field(default=DEFAULT_SECRET_KEY, alias="SECRET_KEY")
     algorithm: str = Field(default="HS256", alias="ALGORITHM")
-    # Tiempo que tarda en caducar un token de acceso de usuario
     access_token_expire_minutes: int = Field(default=60, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
 
     # Orígenes del frontend permitidos por CORS, separados por comas.
@@ -74,6 +79,18 @@ class Settings(BaseSettings):
             if value.startswith(prefix):
                 return "postgresql+psycopg://" + value[len(prefix) :]
         return value
+
+    @model_validator(mode="after")
+    def _require_strong_secret_outside_development(self) -> Self:
+        """Impide arrancar fuera de desarrollo con la clave por defecto o una clave corta."""
+        if self.app_env.lower() not in ("development", "test") and (
+            self.secret_key == DEFAULT_SECRET_KEY or len(self.secret_key) < MIN_SECRET_LENGTH
+        ):
+            raise ValueError(
+                f"SECRET_KEY debe ser propia y tener al menos {MIN_SECRET_LENGTH} caracteres "
+                f"cuando APP_ENV es «{self.app_env}»"
+            )
+        return self
 
     @property
     def cors_origins_list(self) -> list[str]:

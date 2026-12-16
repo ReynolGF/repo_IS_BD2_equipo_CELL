@@ -1,35 +1,36 @@
 /**
- * Tipos de dominio compartidos por varias features.
- * No representan el contrato definitivo del backend: son vocabulario estable del frontend.
+ * Vocabulario de dominio compartido por varias features.
+ * No representa el contrato del backend: son los valores estables que consume la UI.
  */
 
-export const TASK_TYPES = ["preventive", "corrective", "predictive"] as const;
+const TASK_TYPES = ["preventive", "corrective", "predictive"] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
 
-export const CRITICALITIES = ["low", "medium", "high"] as const;
+const CRITICALITIES = ["low", "medium", "high"] as const;
 export type Criticality = (typeof CRITICALITIES)[number];
 
-export const EQUIPMENT_STATUSES = ["operative", "in-risk", "stoped"] as const;
+const EQUIPMENT_STATUSES = ["operative", "in-risk", "stoped"] as const;
 export type EquipmentStatus = (typeof EQUIPMENT_STATUSES)[number];
 
-export const SENSOR_METRICS = ["temperature", "vibration", "pressure"] as const;
+const SENSOR_METRICS = ["temperature", "vibration", "pressure"] as const;
 export type SensorMetric = (typeof SENSOR_METRICS)[number];
 
-export const INTERVENTION_RESULTS = [
+const INTERVENTION_RESULTS = [
   "conforme",
   "con-observaciones",
   "no-ejecutada",
 ] as const;
 export type InterventionResult = (typeof INTERVENTION_RESULTS)[number];
 
-export const ROLE_LABELS = {
-  admin: "Administrador",
-  boss: "Jefe de planta",
-  technician: "Técnico",
-  operator: "Operario",
-} as const;
-
-export type Role = keyof typeof ROLE_LABELS;
+/** Estados de plan que consume la interfaz. */
+export type PlanStatus =
+  | "borrador"
+  | "pendiente-revision"
+  | "rechazado"
+  | "aprobado"
+  | "asignado"
+  | "en-ejecucion"
+  | "completado";
 
 export const TASK_TYPE_LABELS: Record<TaskType, string> = {
   preventive: "Preventivo",
@@ -59,4 +60,14 @@ export const INTERVENTION_RESULT_LABELS: Record<InterventionResult, string> = {
   conforme: "Conforme",
   "con-observaciones": "Con observaciones",
   "no-ejecutada": "No ejecutada",
+};
+
+export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
+  borrador: "Borrador",
+  "pendiente-revision": "Pendiente de revisión",
+  rechazado: "Rechazado",
+  aprobado: "Aprobado",
+  asignado: "Asignado",
+  "en-ejecucion": "En ejecución",
+  completado: "Completado",
 };

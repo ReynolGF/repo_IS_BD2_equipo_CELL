@@ -1,37 +1,54 @@
-import {
-  clearTokens,
-  getAccessToken,
-} from "#/features/auth/infrastructure/LocalStorageTokenStorage";
+import { env } from "#/shared/config/env";
 
 import axios, { AxiosError } from "axios";
 import type { AxiosResponse } from "axios";
+import type { TokenStorage } from "../ports/TokenStorage";
 import { SessionExpiredError } from "../errors/SessionExpiredError";
 import { ApiError } from "../errors/ApiError";
 import { NetworkError } from "../errors/NetworkError";
 import { TimeoutError } from "../errors/TimeoutError";
 
-const baseURL = (
-  import.meta.env.VITE_API_URL ?? "http://localhost:8000"
-).replace(/\/$/, "");
+const baseURL = env.VITE_API_URL.replace(/\/$/, "");
 
 const client = axios.create({
   baseURL,
   headers: { "Content-Type": "application/json" },
 });
 
+export interface HttpClientOptions {
+  tokenStorage: TokenStorage;
+  /** Callback opcional al expirar la sesión; por defecto emite un evento global. */
+  onSessionExpired?: () => void;
+}
+
 /**
- * Cliente HTTP de la aplicación.
+ * Cliente HTTP de la aplicación sobre Axios con traducción de errores.
  *
  * El backend emite un único token de acceso (no hay refresh token), así que ante un 401 se
  * limpia la sesión local y se notifica a la aplicación para volver al login.
  */
-
 export class HttpClient {
+  private readonly tokenStorage: TokenStorage;
+  private readonly onSessionExpired: () => void;
+
+  constructor(options: HttpClientOptions) {
+    this.tokenStorage = options.tokenStorage;
+    this.onSessionExpired = options.onSessionExpired ?? notifySessionExpired;
+  }
+
   public async get<T>(
     url: string,
     auth: boolean = true,
   ): Promise<AxiosResponse<T>> {
     return this.request<T>("get", url, undefined, auth);
+  }
+
+  /** Descarga una respuesta binaria (por ejemplo, los PDF de reportes). */
+  public async getBlob(
+    url: string,
+    auth: boolean = true,
+  ): Promise<AxiosResponse<Blob>> {
+    return this.request<Blob>("get", url, undefined, auth, "blob");
   }
 
   public async post<T>(
@@ -70,11 +87,12 @@ export class HttpClient {
     url: string,
     body: unknown,
     auth: boolean,
+    responseType?: "blob",
   ): Promise<AxiosResponse<T>> {
     try {
       const headers: Record<string, string> = {};
       if (auth) {
-        const accessToken = getAccessToken();
+        const accessToken = this.tokenStorage.getAccessToken();
         if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
       }
 
@@ -84,39 +102,49 @@ export class HttpClient {
         data: body,
         headers,
         withCredentials: auth,
+        ...(responseType ? { responseType } : {}),
       });
     } catch (error) {
       if (axios.isAxiosError(error)) {
         if (auth && error.response?.status === 401) {
-          clearTokens();
-          notifySessionExpired();
+          this.tokenStorage.clearTokens();
+          this.onSessionExpired();
           throw new SessionExpiredError(error);
         }
-        throw toClientError(error);
+        throw await toClientError(error);
       }
       throw error;
     }
   }
 }
 
-function toClientError(
+async function toClientError(
   error: AxiosError,
-): ApiError | NetworkError | TimeoutError {
+): Promise<ApiError | NetworkError | TimeoutError> {
   if (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT")
     return new TimeoutError(error);
 
   if (!error.response) return new NetworkError(error);
 
   const status = error.response.status;
+  const body = await parseErrorBody(error.response.data);
 
   return new ApiError(
     status,
-    extractMessage(
-      error.response.data,
-      "No fue posible completar la solicitud.",
-    ),
-    error.response.data,
+    extractMessage(body, "No fue posible completar la solicitud."),
+    body,
   );
+}
+
+/** Convierte respuestas de error descargadas como Blob (PDF) a JSON legible. */
+async function parseErrorBody(body: unknown): Promise<unknown> {
+  if (!(body instanceof Blob)) return body;
+  try {
+    const text = await body.text();
+    return text ? (JSON.parse(text) as unknown) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function extractMessage(body: unknown, fallback: string): string {
@@ -138,6 +166,7 @@ function extractMessage(body: unknown, fallback: string): string {
     }
 
     const message = (body as { message?: unknown }).message;
+
     if (Array.isArray(message) && message.length > 0) {
       return String(message[0]);
     }
@@ -146,6 +175,6 @@ function extractMessage(body: unknown, fallback: string): string {
   return fallback;
 }
 
-export function notifySessionExpired(): void {
+function notifySessionExpired(): void {
   window.dispatchEvent(new CustomEvent("mantenia:session-expired"));
 }

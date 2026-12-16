@@ -1,29 +1,24 @@
 import { useEffect, useMemo } from "react";
-import { useAuthorization } from "#/features/auth";
-import { useSystems } from "#/features/systems/presentation/hooks/useSystems";
-import { IngestReadingsUseCase } from "../../application/use-cases/IngestReadingsUseCase";
+import { canManageSensors } from "#/shared/domain/auth/accessSpecs";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
+import { useSystems } from "#/features/systems/presentation/hooks/systemHooks";
+import { sensorReadingUseCases } from "../../composition";
 import {
   buildSimulatedReadings,
   SENSOR_SIMULATION_INTERVAL_MS,
 } from "../../domain/entities/sensorSimulation";
-import { SensorReadingService } from "../../infrastructure/services/sensorReadingService";
 
 /**
  * Envía lecturas simuladas al backend automáticamente mientras la vista de sensores está abierta.
  * Solo se ejecuta con los roles autorizados por la API para ingerir lecturas (técnico y admin).
  */
 export function useSensorAutoSimulation() {
-  const { user } = useAuthorization();
-  const canIngest = user?.role === "technician" || user?.role === "admin";
-  const systemsQuery = useSystems(canIngest);
-  const systems = systemsQuery.data;
+  const { can } = useAuthorization();
+  const canIngest = can(canManageSensors);
+  const systemsQuery = useSystems(canIngest, false);
   const systemIds = useMemo(
-    () => (systems ?? []).map((system) => system.id),
-    [systems],
-  );
-  const ingestReadings = useMemo(
-    () => new IngestReadingsUseCase(new SensorReadingService()),
-    [],
+    () => (systemsQuery.data ?? []).map((system) => system.id),
+    [systemsQuery.data],
   );
 
   useEffect(() => {
@@ -40,7 +35,7 @@ export function useSensorAutoSimulation() {
       try {
         await Promise.allSettled(
           systemIds.map((systemId) =>
-            ingestReadings.execute(
+            sensorReadingUseCases.ingestReadings(
               systemId,
               buildSimulatedReadings(systemId, timestamp),
             ),
@@ -62,5 +57,5 @@ export function useSensorAutoSimulation() {
       cancelled = true;
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, [canIngest, ingestReadings, systemIds]);
+  }, [canIngest, systemIds]);
 }

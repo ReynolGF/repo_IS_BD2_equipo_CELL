@@ -1,16 +1,11 @@
-import type { LineAPI } from "#/features/lines/infrastructure/mappers/LineAPI";
+import { INTERVENTION_RESULT_FROM_API } from "#/shared/domain/interventionResults";
 import {
   PLAN_STATUS_LABELS,
-  PLAN_STATUS_TONES,
+  type EquipmentStatus,
   type PlanStatus,
-} from "#/features/plans/domain/entities/plan";
-import type { PlanStatusAPI } from "#/features/plans/infrastructure/mappers/PlanAPI";
-import {
-  makeCode,
-  resultMap,
-} from "#/features/plans/infrastructure/mappers/PlanMapper";
-import type { BadgeTone } from "#/shared/components/Badge";
-import type { EquipmentStatus } from "#/shared/types/domain";
+} from "#/shared/types/domain";
+import { PLAN_STATUS_TONES, type BadgeTone } from "#/shared/types/ui";
+import { formatPlanCode } from "#/shared/utils/formatPlanCode";
 import type {
   DashboardActivityPoint,
   DashboardEquipmentAlert,
@@ -20,17 +15,23 @@ import type {
   DashboardPriorityPlan,
   DashboardSummary,
 } from "../../domain/models/DashboardSummary";
-import type { PlanInterventionAPI, PlanSummaryAPI } from "./DashboardAPI";
+import type {
+  DashboardInterventionAPI,
+  DashboardLineAPI,
+  DashboardPlanAPI,
+} from "../schemas/dashboardApi.schema";
 
-export interface DashboardSource {
-  plans: PlanSummaryAPI[];
-  lines: LineAPI[];
+interface DashboardSource {
+  plans: DashboardPlanAPI[];
+  lines: DashboardLineAPI[];
   /** Intervenciones agrupadas por ``id_plan``. */
-  interventions: Map<number, PlanInterventionAPI[]>;
+  interventions: Map<number, DashboardInterventionAPI[]>;
   openReinspections: number;
   totalTasks: number | null;
   now?: Date;
 }
+
+type PlanStatusAPI = DashboardPlanAPI["status"];
 
 const planStatusMap: Record<PlanStatusAPI, PlanStatus> = {
   generated: "borrador",
@@ -69,7 +70,7 @@ const toneColor: Record<BadgeTone, string> = {
 };
 
 const equipmentStatusMap: Record<
-  LineAPI["equipment"][number]["operational_status"],
+  DashboardLineAPI["equipment"][number]["operational_status"],
   EquipmentStatus
 > = {
   operational: "operative",
@@ -91,8 +92,8 @@ function dayKey(date: Date): string {
 }
 
 function planProgress(
-  plan: PlanSummaryAPI,
-  interventions: PlanInterventionAPI[],
+  plan: DashboardPlanAPI,
+  interventions: DashboardInterventionAPI[],
 ): number {
   if (plan.status === "completed") return 100;
   const doneTasks = new Set(interventions.map((item) => item.id_task)).size;
@@ -100,7 +101,7 @@ function planProgress(
 }
 
 function buildActivity(
-  interventions: PlanInterventionAPI[],
+  interventions: DashboardInterventionAPI[],
   now: Date,
 ): DashboardActivityPoint[] {
   const formatter = new Intl.DateTimeFormat("es", { weekday: "short" });
@@ -120,7 +121,7 @@ function buildActivity(
   });
 }
 
-function buildPipeline(plans: PlanSummaryAPI[]): DashboardPipelineItem[] {
+function buildPipeline(plans: DashboardPlanAPI[]): DashboardPipelineItem[] {
   return PIPELINE_ORDER.map((status) => {
     const mapped = planStatusMap[status];
     return {
@@ -132,8 +133,8 @@ function buildPipeline(plans: PlanSummaryAPI[]): DashboardPipelineItem[] {
 }
 
 function buildPriorityPlans(
-  plans: PlanSummaryAPI[],
-  byPlan: Map<number, PlanInterventionAPI[]>,
+  plans: DashboardPlanAPI[],
+  byPlan: Map<number, DashboardInterventionAPI[]>,
 ): DashboardPriorityPlan[] {
   return plans
     .filter((plan) => PRIORITY_ORDER.includes(plan.status))
@@ -148,7 +149,7 @@ function buildPriorityPlans(
       const status = planStatusMap[plan.status];
       return {
         id: String(plan.id_plan),
-        code: makeCode(plan.id_plan, plan.creation_date),
+        code: formatPlanCode(plan.id_plan, plan.creation_date),
         lineName: plan.line_name,
         statusLabel: PLAN_STATUS_LABELS[status],
         statusTone: PLAN_STATUS_TONES[status],
@@ -159,7 +160,7 @@ function buildPriorityPlans(
     });
 }
 
-function buildEquipment(lines: LineAPI[]): DashboardEquipmentAlert[] {
+function buildEquipment(lines: DashboardLineAPI[]): DashboardEquipmentAlert[] {
   const unique = new Map<number, DashboardEquipmentAlert>();
   for (const line of lines) {
     for (const item of line.equipment) {
@@ -178,9 +179,9 @@ function buildEquipment(lines: LineAPI[]): DashboardEquipmentAlert[] {
 }
 
 function buildLineStatus(
-  line: LineAPI,
-  plans: PlanSummaryAPI[],
-  byPlan: Map<number, PlanInterventionAPI[]>,
+  line: DashboardLineAPI,
+  plans: DashboardPlanAPI[],
+  byPlan: Map<number, DashboardInterventionAPI[]>,
 ): DashboardLineStatus {
   const linePlans = plans.filter((plan) => plan.id_line === line.id_line);
   const interventions = linePlans.flatMap(
@@ -197,7 +198,7 @@ function buildLineStatus(
       .length,
     compliance:
       interventions.length === 0
-        ? null
+        ? 0
         : percent(
             interventions.filter((item) => item.result === "fulfilled").length,
             interventions.length,
@@ -206,8 +207,8 @@ function buildLineStatus(
 }
 
 function buildRecentInterventions(
-  interventions: PlanInterventionAPI[],
-  plans: PlanSummaryAPI[],
+  interventions: DashboardInterventionAPI[],
+  plans: DashboardPlanAPI[],
 ): DashboardIntervention[] {
   const planById = new Map(plans.map((plan) => [plan.id_plan, plan]));
   return [...interventions]
@@ -222,10 +223,10 @@ function buildRecentInterventions(
         id: String(item.id_intervention),
         operatorName: item.operator_name,
         planCode: plan
-          ? makeCode(plan.id_plan, plan.creation_date)
+          ? formatPlanCode(plan.id_plan, plan.creation_date)
           : `PM-${item.id_plan}`,
         taskTitle: item.task_description,
-        result: resultMap[item.result],
+        result: INTERVENTION_RESULT_FROM_API[item.result],
         createdAt: item.occurred_at,
       };
     });

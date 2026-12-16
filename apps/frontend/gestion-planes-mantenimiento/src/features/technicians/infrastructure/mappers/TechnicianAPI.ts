@@ -22,23 +22,6 @@ export interface TechnicianAuthorizationAPI {
   can_validate: boolean;
 }
 
-export interface TechnicianPlanAPI {
-  id_plan: number;
-  id_creator_technician: number;
-  status:
-    | "generated"
-    | "validated"
-    | "approved"
-    | "rejected"
-    | "in_execution"
-    | "completed";
-}
-
-export interface TechnicianTaskAPI {
-  id_task: number;
-  id_creator_technician: number;
-}
-
 /** Convierte usuario + autorizaciones + métricas al modelo del frontend. */
 export class TechnicianMapper {
   static toDomain(
@@ -58,11 +41,19 @@ export class TechnicianMapper {
       name: user.name,
       specialty: user.specialty,
       email: user.email,
+      isActive: user.is_active,
       lineIds,
       lineNames,
+      canGenerate:
+        authorizations.length > 0
+          ? authorizations.every((item) => item.can_generate)
+          : true,
+      canValidate:
+        authorizations.length > 0
+          ? authorizations.every((item) => item.can_validate)
+          : true,
       activePlans,
       createdTasks,
     };
   }
 }
-

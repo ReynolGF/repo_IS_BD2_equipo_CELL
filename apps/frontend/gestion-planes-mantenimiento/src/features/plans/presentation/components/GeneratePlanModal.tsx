@@ -1,105 +1,133 @@
-import { Loader2, Sparkles, WandSparkles } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
-import { useAuthorization } from '#/features/auth'
-import { useLines } from '#/features/lines/presentation/hooks/useLines'
-import { Button } from '#/shared/components/Button'
-import { Modal } from '#/shared/components/Modal'
-import { Note } from '#/shared/components/Note'
-import { useToastStore } from '#/app/ToastStore'
-import { getErrorMessage } from '#/shared/utils/getErrorMessage'
-import type { Plan } from '../../domain/entities/plan'
-import { useGeneratePlan } from '../hooks/useGeneratePlan'
-import styles from '../styles/planes.module.css'
+import { Loader2, Sparkles, WandSparkles } from "lucide-react";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { useToastStore } from "#/app/state/toastStore";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
+import { useLines } from "#/features/lines/presentation/hooks/lineHooks";
+import { Button } from "#/shared/components/Button";
+import { FormField } from "#/shared/components/FormField";
+import { Modal } from "#/shared/components/Modal";
+import { Note } from "#/shared/components/Note";
+import { useFormErrors } from "#/shared/hooks/useFormErrors";
+import { CRITICALITY_LABELS, type Criticality } from "#/shared/types/domain";
+import { getErrorMessage } from "#/shared/utils/getErrorMessage";
+import { validateForm } from "#/shared/validations/validateSchema";
+import { generatePlanSchema } from "../../application/schemas/plan.schemas";
+import type { Plan } from "../../domain/entities/plan";
+import { useGeneratePlan } from "../hooks/planHooks";
+import styles from "../styles/planes.module.css";
 
 interface GeneratePlanModalProps {
-  open: boolean
-  onClose: () => void
-  onCreated?: (plan: Plan) => void
+  open: boolean;
+  onClose: () => void;
+  onCreated?: (plan: Plan) => void;
 }
 
-const initialShares = { preventive: 50, corrective: 30, predictive: 20 }
+const INITIAL_SHARES = { preventive: 50, corrective: 30, predictive: 20 };
+const CRITICALITIES: Criticality[] = ["low", "medium", "high"];
+
+type ShareKey = keyof typeof INITIAL_SHARES;
+
+function roundedShareSum(shares: Record<ShareKey, number>): number {
+  return (
+    Math.round(shares.preventive) +
+    Math.round(shares.corrective) +
+    Math.round(shares.predictive)
+  );
+}
+
+function defaultCoverage(equipmentCount: number | undefined): number {
+  return Math.max(1, Math.min(5, equipmentCount || 1));
+}
 
 export function GeneratePlanModal({
   open,
   onClose,
   onCreated,
 }: GeneratePlanModalProps) {
-  const { user } = useAuthorization()
-  const linesQuery = useLines()
-  const mutation = useGeneratePlan()
-  const pushToast = useToastStore((state) => state.push)
-  const [lineId, setLineId] = useState('')
-  const [totalTasks, setTotalTasks] = useState(5)
-  const [shares, setShares] = useState(initialShares)
-  const [coverage, setCoverage] = useState(100)
-  const [formError, setFormError] = useState<string | null>(null)
+  if (!open) return null;
+  return <GeneratePlanContent onClose={onClose} onCreated={onCreated} />;
+}
 
+function GeneratePlanContent({
+  onClose,
+  onCreated,
+}: {
+  onClose: () => void;
+  onCreated?: (plan: Plan) => void;
+}) {
+  const { user } = useAuthorization();
+  const linesQuery = useLines();
+  const mutation = useGeneratePlan();
+  const pushToast = useToastStore((state) => state.push);
+  const { fieldErrors, setFieldErrors, formError, setFormError, clearFieldError } =
+    useFormErrors();
+
+  // `null` significa "seguir la primera línea/cobertura disponible".
+  const [lineId, setLineId] = useState<string | null>(null);
+  const [totalTasks, setTotalTasks] = useState(5);
+  const [shares, setShares] = useState(INITIAL_SHARES);
+  const [coverage, setCoverage] = useState<number | null>(null);
+  const [criticality, setCriticality] = useState<Criticality>("medium");
+
+  const allowedLineIds = user?.generateLineIds ?? user?.lineIds ?? [];
   const lines = (linesQuery.data ?? []).filter(
-    (line) => !user || user.lineIds.includes(line.id),
-  )
-  const totalShare = shares.preventive + shares.corrective + shares.predictive
+    (line) => !user || allowedLineIds.includes(line.id),
+  );
+  const resolvedLineId = lineId ?? lines[0]?.id ?? "";
+  const resolvedCoverage = coverage ?? defaultCoverage(lines[0]?.equipmentCount);
+  const selectedLine = lines.find((line) => line.id === resolvedLineId);
+  const totalShare = roundedShareSum(shares);
+  const sumIsValid = totalShare >= 99 && totalShare <= 101;
+  const shareError = fieldErrors.preventivePercentage;
+  const errorMessage =
+    formError ?? (mutation.error ? getErrorMessage(mutation.error) : null);
 
-  useEffect(() => {
-    if (!open) return
-    setLineId(lines[0]?.id ?? '')
-    setTotalTasks(5)
-    setShares(initialShares)
-    setCoverage(100)
-    setFormError(null)
-    mutation.reset()
-    // La selección inicial sólo depende de la apertura y de las líneas disponibles.
-  }, [open, linesQuery.isSuccess])
-
-  const updateShare = (key: keyof typeof shares, value: number) => {
-    setShares((current) => ({
-      ...current,
-      [key]: Math.max(0, Math.min(100, value)),
-    }))
-  }
+  const updateShare = (key: ShareKey, value: number) => {
+    setShares((current) => ({ ...current, [key]: value }));
+    clearFieldError("preventivePercentage");
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setFormError(null)
-    if (!lineId) {
-      setFormError('Selecciona una línea de producción autorizada.')
-      return
+    event.preventDefault();
+    setFormError(null);
+    const validation = validateForm(generatePlanSchema, {
+      lineId: resolvedLineId,
+      criticality,
+      preventivePercentage: shares.preventive,
+      correctivePercentage: shares.corrective,
+      predictivePercentage: shares.predictive,
+      systemCoverage: resolvedCoverage,
+      totalTaskCount: totalTasks,
+    });
+    if (!validation.success) {
+      setFieldErrors(validation.errors);
+      return;
     }
-    if (totalShare !== 100) {
-      setFormError(
-        'Las proporciones deben sumar 100% antes de generar el plan.',
-      )
-      return
-    }
-
+    setFieldErrors({});
     try {
-      const plan = await mutation.mutateAsync({
-        lineId,
-        criticality: 'medium',
-        preventivePercentage: shares.preventive,
-        correctivePercentage: shares.corrective,
-        predictivePercentage: shares.predictive,
-        systemCoverage: coverage,
-        totalTaskCount: totalTasks,
-      })
+      const plan = await mutation.mutateAsync(validation.data);
       pushToast({
-        tone: 'success',
-        title: 'Plan generado',
+        tone: "success",
+        title: "Plan generado",
         description: `${plan.code} quedó en revisión con ${plan.tasks.length} tareas propuestas.`,
-      })
-      onClose()
-      onCreated?.(plan)
+      });
+      onClose();
+      onCreated?.(plan);
     } catch (error) {
-      setFormError(getErrorMessage(error))
+      setFormError(getErrorMessage(error));
     }
-  }
+  };
 
-  const errorMessage =
-    formError ?? (mutation.error ? getErrorMessage(mutation.error) : null)
+  const shareFields: Array<{ key: ShareKey; label: string }> = [
+    { key: "preventive", label: "Preventivo (%)" },
+    { key: "corrective", label: "Correctivo (%)" },
+    { key: "predictive", label: "Predictivo (%)" },
+  ];
 
   return (
     <Modal
-      open={open}
+      open
       onClose={onClose}
       title="Generar plan automático"
       description="Define los criterios de generación. La propuesta definitiva la produce el servicio de negocio."
@@ -125,7 +153,7 @@ export function GeneratePlanModal({
               )
             }
           >
-            {mutation.isPending ? 'Generando…' : 'Generar y enviar a revisión'}
+            {mutation.isPending ? "Generando…" : "Generar y enviar a revisión"}
           </Button>
         </>
       }
@@ -134,18 +162,26 @@ export function GeneratePlanModal({
         id="generate-plan-form"
         className={styles.modalForm}
         onSubmit={handleSubmit}
+        noValidate
       >
         <div className="formGrid">
-          <div className="field">
-            <label className="label" htmlFor="generate-line">
-              Línea autorizada <span className="required">*</span>
-            </label>
+          <FormField
+            id="generate-line"
+            label="Línea autorizada"
+            required
+            error={fieldErrors.lineId}
+            hint="Sólo aparecen líneas autorizadas para tu perfil."
+          >
             <select
               id="generate-line"
               className="select"
-              value={lineId}
-              onChange={(event) => setLineId(event.target.value)}
+              value={resolvedLineId}
+              onChange={(event) => {
+                setLineId(event.target.value);
+                clearFieldError("lineId");
+              }}
               required
+              aria-invalid={Boolean(fieldErrors.lineId)}
             >
               <option value="">Selecciona una línea</option>
               {lines.map((line) => (
@@ -154,52 +190,96 @@ export function GeneratePlanModal({
                 </option>
               ))}
             </select>
-            <span className="hint">
-              Sólo aparecen líneas autorizadas para tu perfil.
-            </span>
-          </div>
+          </FormField>
 
-          <div className="field">
-            <label className="label" htmlFor="generate-total">
-              Cantidad de tareas <span className="required">*</span>
-            </label>
+          <FormField
+            id="generate-criticality"
+            label="Criticidad del plan"
+            required
+            error={fieldErrors.criticality}
+            hint="Nivel de criticidad con el que se genera el plan."
+          >
+            <select
+              id="generate-criticality"
+              className="select"
+              value={criticality}
+              onChange={(event) => {
+                setCriticality(event.target.value as Criticality);
+                clearFieldError("criticality");
+              }}
+              aria-invalid={Boolean(fieldErrors.criticality)}
+            >
+              {CRITICALITIES.map((option) => (
+                <option key={option} value={option}>
+                  {CRITICALITY_LABELS[option]}
+                </option>
+              ))}
+            </select>
+          </FormField>
+
+          <FormField
+            id="generate-total"
+            label="Cantidad de tareas"
+            required
+            error={fieldErrors.totalTaskCount}
+            hint="Entre 1 y 500 tareas. La disponibilidad puede limitar el total."
+          >
             <input
               id="generate-total"
               className="input"
               type="number"
-              min={3}
-              max={12}
+              min={1}
+              max={500}
               step={1}
               value={totalTasks}
-              onChange={(event) => setTotalTasks(Number(event.target.value))}
+              onChange={(event) => {
+                setTotalTasks(Number(event.target.value));
+                clearFieldError("totalTaskCount");
+                clearFieldError("systemCoverage");
+              }}
               required
+              aria-invalid={Boolean(fieldErrors.totalTaskCount)}
             />
-            <span className="hint">
-              Entre 3 y 12 tareas. La disponibilidad puede limitar el total.
-            </span>
-          </div>
+          </FormField>
 
-          <div className="field">
-            <label className="label" htmlFor="generate-coverage">
-              Cobertura de sistemas/equipos <span className="required">*</span>
-            </label>
-            <select
+          <FormField
+            id="generate-coverage"
+            label="Sistemas/equipos a cubrir"
+            required
+            error={fieldErrors.systemCoverage}
+            hint={
+              <>
+                Número de sistemas/equipos distintos que cubre el plan (1 a{" "}
+                {Number.isFinite(totalTasks) ? totalTasks : 1}).
+                {selectedLine
+                  ? ` La línea tiene ${selectedLine.equipmentCount} equipos.`
+                  : ""}
+              </>
+            }
+          >
+            <input
               id="generate-coverage"
-              className="select"
-              value={coverage}
-              onChange={(event) => setCoverage(Number(event.target.value))}
-            >
-              <option value={50}>50% de la línea</option>
-              <option value={67}>67% de la línea</option>
-              <option value={100}>100% de la línea</option>
-            </select>
-          </div>
+              className="input"
+              type="number"
+              min={1}
+              max={Math.max(1, Number.isFinite(totalTasks) ? totalTasks : 1)}
+              step={1}
+              value={resolvedCoverage}
+              onChange={(event) => {
+                setCoverage(Number(event.target.value));
+                clearFieldError("systemCoverage");
+              }}
+              required
+              aria-invalid={Boolean(fieldErrors.systemCoverage)}
+            />
+          </FormField>
 
           <div className="field">
             <span className="label">Resumen de parámetros</span>
             <div className={styles.parameterPreview}>
               <span>{totalTasks} tareas</span>
-              <span>{coverage}% cobertura</span>
+              <span>{resolvedCoverage} sistemas</span>
+              <span>Criticidad {CRITICALITY_LABELS[criticality]}</span>
               <span>{totalShare}% asignado</span>
             </div>
           </div>
@@ -207,57 +287,26 @@ export function GeneratePlanModal({
           <fieldset className={styles.sharesField}>
             <legend className="label">Proporción por tipo de tarea</legend>
             <div className={styles.sharesGrid}>
-              <div className="field">
-                <label className="label" htmlFor="share-preventive">
-                  Preventivo (%)
-                </label>
-                <input
-                  id="share-preventive"
-                  className="input"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={shares.preventive}
-                  onChange={(event) =>
-                    updateShare('preventive', Number(event.target.value))
-                  }
-                />
-              </div>
-              <div className="field">
-                <label className="label" htmlFor="share-corrective">
-                  Correctivo (%)
-                </label>
-                <input
-                  id="share-corrective"
-                  className="input"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={shares.corrective}
-                  onChange={(event) =>
-                    updateShare('corrective', Number(event.target.value))
-                  }
-                />
-              </div>
-              <div className="field">
-                <label className="label" htmlFor="share-predictive">
-                  Predictivo (%)
-                </label>
-                <input
-                  id="share-predictive"
-                  className="input"
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={shares.predictive}
-                  onChange={(event) =>
-                    updateShare('predictive', Number(event.target.value))
-                  }
-                />
-              </div>
+              {shareFields.map(({ key, label }) => (
+                <div className="field" key={key}>
+                  <label className="label" htmlFor={`share-${key}`}>
+                    {label}
+                  </label>
+                  <input
+                    id={`share-${key}`}
+                    className="input"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={shares[key]}
+                    onChange={(event) =>
+                      updateShare(key, Number(event.target.value))
+                    }
+                    aria-invalid={Boolean(fieldErrors.preventivePercentage)}
+                  />
+                </div>
+              ))}
             </div>
 
             <div
@@ -267,24 +316,32 @@ export function GeneratePlanModal({
             >
               <span
                 className={styles.sharePreventive}
-                style={{ width: `${shares.preventive}%` }}
+                style={{
+                  width: `${Math.min(100, Math.max(0, shares.preventive))}%`,
+                }}
               />
               <span
                 className={styles.shareCorrective}
-                style={{ width: `${shares.corrective}%` }}
+                style={{
+                  width: `${Math.min(100, Math.max(0, shares.corrective))}%`,
+                }}
               />
               <span
                 className={styles.sharePredictive}
-                style={{ width: `${shares.predictive}%` }}
+                style={{
+                  width: `${Math.min(100, Math.max(0, shares.predictive))}%`,
+                }}
               />
             </div>
             <p
-              className={totalShare === 100 ? 'hint' : 'errorText'}
+              className={sumIsValid && !shareError ? "hint" : "errorText"}
               aria-live="polite"
+              role={sumIsValid && !shareError ? undefined : "alert"}
             >
-              {totalShare === 100
-                ? 'La distribución suma 100%.'
-                : `La distribución suma ${totalShare}%. Debe llegar a 100%.`}
+              {shareError ??
+                (sumIsValid
+                  ? `La distribución suma ${totalShare}% y es válida.`
+                  : `La distribución suma ${totalShare}%; debe estar entre 99% y 101%.`)}
             </p>
           </fieldset>
         </div>
@@ -302,5 +359,5 @@ export function GeneratePlanModal({
         ) : null}
       </form>
     </Modal>
-  )
+  );
 }

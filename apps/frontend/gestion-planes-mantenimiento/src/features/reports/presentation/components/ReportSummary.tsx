@@ -1,7 +1,7 @@
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
 
-export interface ReportSummaryItem {
+interface ReportSummaryItem {
   label: string;
   value: string;
   helper?: string;

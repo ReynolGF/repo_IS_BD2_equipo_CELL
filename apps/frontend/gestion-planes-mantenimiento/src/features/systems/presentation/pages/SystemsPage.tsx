@@ -1,63 +1,71 @@
-import { Link } from "@tanstack/react-router";
 import {
   Activity,
-  ArrowUpRight,
   Boxes,
-  Download,
   FilterX,
+  Plus,
   ShieldAlert,
   TriangleAlert,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { canReadSensorCriticality } from "#/shared/domain/auth/accessSpecs";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import { Badge } from "#/shared/components/Badge";
 import { Button } from "#/shared/components/Button";
-import {
-  CriticalityBadge,
-  EquipmentStatusBadge,
-} from "#/shared/components/DomainBadge";
-import { PageHeader } from "#/shared/components/PageHeader";
+import { ConfirmDialog } from "#/shared/components/ConfirmDialog";
+import { ErrorState } from "#/shared/components/ErrorState";
+import { LoadingState } from "#/shared/components/LoadingState";
 import { Note } from "#/shared/components/Note";
-import { PrintFooter, PrintHeader } from "#/shared/components/PrintHeader";
+import { PageHeader } from "#/shared/components/PageHeader";
 import { SearchInput } from "#/shared/components/SearchInput";
-import { ErrorState, LoadingState } from "#/shared/components/States";
-import { formatRelative } from "#/shared/utils/formatRelative";
-import { useSystems } from "../hooks/useSystems";
+import { StatsRow } from "#/shared/components/StatsRow";
+import { useCrudDialogs } from "#/app/hooks/useCrudDialogs";
+import type { System } from "../../domain/models/System";
+import { SystemCard } from "../components/SystemCard";
+import { SystemDetailModal } from "../components/SystemDetailModal";
+import { SystemFormModal } from "../components/SystemFormModal";
+import { useDeleteSystem, useSystems } from "../hooks/systemHooks";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/systems.module.css";
 
 export function SystemsPage() {
-  const systemsQuery = useSystems();
+  const { can, hasPermission } = useAuthorization();
+  // El operario no puede consultar lecturas de sensores: no se pide la criticidad.
+  const canReadCriticality = can(canReadSensorCriticality);
+  const canManage = hasPermission("systems.manage");
+  const canViewSensors = hasPermission("sensors.view");
+  const systemsQuery = useSystems(true, canReadCriticality);
+  const deleteSystem = useDeleteSystem();
+  const dialogs = useCrudDialogs<System>({
+    remove: deleteSystem.mutateAsync,
+    successToast: (system) => ({
+      title: "Sistema eliminado",
+      description: `${system.name} se eliminó correctamente.`,
+    }),
+  });
   const [query, setQuery] = useState("");
   const [line, setLine] = useState("");
   const [status, setStatus] = useState("");
   const [criticality, setCriticality] = useState("");
 
   const systems = systemsQuery.data ?? [];
+  const lineOptions = [
+    ...new Map(systems.map((item) => [item.lineId, item.lineName])).entries(),
+  ];
+  const hasCriticality =
+    canReadCriticality && systems.some((item) => item.criticality !== null);
 
-  const lineOptions = useMemo(
-    () => [
-      ...new Map(systems.map((item) => [item.lineId, item.lineName])).entries(),
-    ],
-    [systems],
-  );
-  const hasCriticality = systems.some((item) => item.criticality !== null);
-  const filtered = useMemo(() => {
-    const search = query.trim().toLowerCase();
-    return systems.filter((item) => {
-      const matchesSearch =
-        !search ||
-        [item.name, item.code ?? "", item.lineName]
-          .join(" ")
-          .toLowerCase()
-          .includes(search);
-      return (
-        matchesSearch &&
-        (!line || item.lineId === line) &&
-        (!status || item.status === status) &&
-        (!criticality || item.criticality === criticality)
-      );
-    });
-  }, [systems, query, line, status, criticality]);
+  const search = query.trim().toLowerCase();
+  const filtered = systems.filter((item) => {
+    const matchesSearch =
+      !search ||
+      [item.name, item.lineName].join(" ").toLowerCase().includes(search);
+    return (
+      matchesSearch &&
+      (!line || item.lineId === line) &&
+      (!status || item.status === status) &&
+      (!criticality || item.criticality === criticality)
+    );
+  });
 
   const atRisk = systems.filter((item) => item.status === "in-risk").length;
   const stopped = systems.filter((item) => item.status === "stoped").length;
@@ -66,79 +74,60 @@ export function SystemsPage() {
   ).length;
   const hasFilters = Boolean(query || line || status || criticality);
 
+  const stats = [
+    {
+      label: "Sistemas y equipos",
+      value: systems.length,
+      icon: <Boxes size={18} aria-hidden="true" />,
+    },
+    {
+      label: "En riesgo",
+      value: atRisk,
+      tone: "warning" as const,
+      icon: <TriangleAlert size={18} aria-hidden="true" />,
+    },
+    {
+      label: "Detenidos",
+      value: stopped,
+      tone: "danger" as const,
+      icon: <Activity size={18} aria-hidden="true" />,
+    },
+    ...(hasCriticality
+      ? [
+          {
+            label: "Criticidad alta",
+            value: highCriticality,
+            icon: <ShieldAlert size={18} aria-hidden="true" />,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className={sharedStyles.page}>
-      <PrintHeader
-        title="Sistemas y equipos"
-        subtitle={`${filtered.length} elementos visibles`}
-        filters={[
-          line
-            ? `Línea: ${lineOptions.find(([id]) => id === line)?.[1] ?? line}`
-            : "",
-          status ? `Estado: ${status}` : "",
-          criticality ? `Criticidad: ${criticality}` : "",
-        ].filter(Boolean)}
-      />
       <PageHeader
         eyebrow="Sistemas y equipos"
         title="El estado operativo de cada elemento"
-        description="Tarjetas por sistema/equipo con línea, criticidad y frescura del estado. Abre las lecturas de sensores acotadas al equipo."
+        description={
+          canReadCriticality
+            ? "Tarjetas por sistema/equipo con línea, criticidad y frescura del estado. Toca una tarjeta para ver su detalle o abre las lecturas de sensores acotadas al equipo."
+            : "Tarjetas por sistema/equipo con línea, estado operativo y frescura del estado. Toca una tarjeta para ver su detalle."
+        }
         actions={
-          <Button
-            variant="secondary"
-            icon={<Download size={16} aria-hidden="true" />}
-
-            data-print-hide
-          >
-            Exportar PDF
-          </Button>
+          canManage ? (
+            <Button
+              icon={<Plus size={16} aria-hidden="true" />}
+              onClick={dialogs.openCreate}
+            >
+              Nuevo sistema
+            </Button>
+          ) : null
         }
       />
 
-      <div className={styles.statsRow}>
-        <div className={styles.stat}>
-          <span className={styles.statIcon}>
-            <Boxes size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>{systems.length}</strong>
-            <span>Sistemas y equipos</span>
-          </div>
-        </div>
-        <div className={styles.stat}>
-          <span className={`${styles.statIcon} ${styles.statWarning}`}>
-            <TriangleAlert size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>{atRisk}</strong>
-            <span>En riesgo</span>
-          </div>
-        </div>
-        <div className={styles.stat}>
-          <span className={`${styles.statIcon} ${styles.statDanger}`}>
-            <Activity size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>{stopped}</strong>
-            <span>Detenidos</span>
-          </div>
-        </div>
-        <div className={styles.stat}>
-          <span className={styles.statIcon}>
-            <ShieldAlert size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>{hasCriticality ? highCriticality : "N/D"}</strong>
-            <span>
-              {hasCriticality
-                ? "Criticidad alta"
-                : "Criticidad no disponible"}
-            </span>
-          </div>
-        </div>
-      </div>
+      <StatsRow items={stats} columns={hasCriticality ? 4 : 3} />
 
-      <div className={sharedStyles.toolbar} data-print-hide>
+      <div className={sharedStyles.toolbar}>
         <div className={sharedStyles.toolbarGroup}>
           <SearchInput
             value={query}
@@ -172,25 +161,20 @@ export function SystemsPage() {
             <option value="in-risk">En riesgo</option>
             <option value="stoped">Detenido</option>
           </select>
-          <select
-            className="select"
-            style={{ width: "auto" }}
-            aria-label="Filtrar por criticidad"
-            value={criticality}
-            onChange={(event) => setCriticality(event.target.value)}
-            disabled={!hasCriticality}
-          >
-            {hasCriticality ? (
-              <>
-                <option value="">Toda criticidad</option>
-                <option value="high">Alta</option>
-                <option value="medium">Media</option>
-                <option value="low">Baja</option>
-              </>
-            ) : (
-              <option value="">Criticidad no brindada por el backend</option>
-            )}
-          </select>
+          {hasCriticality ? (
+            <select
+              className="select"
+              style={{ width: "auto" }}
+              aria-label="Filtrar por criticidad"
+              value={criticality}
+              onChange={(event) => setCriticality(event.target.value)}
+            >
+              <option value="">Toda criticidad</option>
+              <option value="high">Alta</option>
+              <option value="medium">Media</option>
+              <option value="low">Baja</option>
+            </select>
+          ) : null}
           {hasFilters ? (
             <Button
               variant="ghost"
@@ -237,61 +221,15 @@ export function SystemsPage() {
         ) : (
           <div className={styles.equipmentGrid}>
             {filtered.map((item) => (
-              <article
+              <SystemCard
                 key={item.id}
-                className={[
-                  styles.equipmentCard,
-                  item.status === "in-risk" ? styles.cardWarning : undefined,
-                  item.status === "stoped" ? styles.cardDanger : undefined,
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-              >
-                <header className={styles.cardHeader}>
-                  <div>
-                    <span className={styles.code}>
-                      {item.code ?? "Código no brindado por el backend"}
-                    </span>
-                    <h2>{item.name}</h2>
-                    <p>{item.lineName}</p>
-                  </div>
-                  <EquipmentStatusBadge status={item.status} />
-                </header>
-
-                <div className={styles.cardMeta}>
-                  <span>
-                    <ShieldAlert size={13} aria-hidden="true" /> Criticidad
-                  </span>
-                  {item.criticality !== null ? (
-                    <CriticalityBadge criticality={item.criticality} />
-                  ) : (
-                    <span className="hint">
-                      {item.criticalityNote ??
-                        "Criticidad no brindada por el backend"}
-                    </span>
-                  )}
-                </div>
-
-                <div className={styles.freshness}>
-                  <span className={styles.pulseDot} aria-hidden="true" />
-                  Estado actualizado {formatRelative(item.statusUpdatedAt)}
-                </div>
-
-                <Link
-                  to="/sensors"
-                  search={{
-                    system: item.id,
-                    line: "",
-                    range: "24h",
-                    metric: "vibration",
-                  }}
-                  className={styles.sensorLink}
-                  data-print-hide
-                >
-                  Ver lecturas de sensores
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </Link>
-              </article>
+                system={item}
+                canViewSensors={canViewSensors}
+                canManage={canManage}
+                onOpenDetail={dialogs.openDetail}
+                onEdit={dialogs.openEdit}
+                onDelete={dialogs.requestDelete}
+              />
             ))}
           </div>
         )
@@ -303,9 +241,29 @@ export function SystemsPage() {
         por el servicio; la UI no la calcula como estado oficial.
       </Note>
 
-      <div className="print-only">
-        <PrintFooter />
-      </div>
+      <SystemDetailModal
+        systemId={dialogs.detailId}
+        onClose={dialogs.closeDetail}
+      />
+      <SystemFormModal
+        open={dialogs.formOpen}
+        system={dialogs.editingItem}
+        onClose={dialogs.closeForm}
+      />
+      <ConfirmDialog
+        open={Boolean(dialogs.deletingItem)}
+        title="Eliminar sistema o equipo"
+        description={
+          dialogs.deletingItem
+            ? `¿Eliminar "${dialogs.deletingItem.name}"?`
+            : "¿Eliminar el sistema seleccionado?"
+        }
+        note="Solo se puede eliminar un equipo que no esté asociado a ninguna línea ni tenga tareas. Si está asociado, edítalo primero y elige «Sin línea asignada»."
+        loading={dialogs.isDeleting}
+        error={dialogs.deleteError}
+        onConfirm={() => void dialogs.confirmDelete()}
+        onClose={dialogs.closeDelete}
+      />
     </div>
   );
 }

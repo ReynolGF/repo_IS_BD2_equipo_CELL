@@ -240,12 +240,6 @@
   color: var(--primary);
 }
 
-.tableAction {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--primary);
-}
-
 .mixCell {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -350,7 +344,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 16px;
   margin-top: 26px;
   padding-top: 20px;
@@ -794,24 +788,6 @@
   list-style: disc;
 }
 
-/* Tabla de impresión */
-.printTable {
-  width: 100%;
-  font-size: 9pt;
-  border-collapse: collapse;
-}
-
-.printTable th,
-.printTable td {
-  padding: 6px 8px;
-  border: 1px solid #cfd7e6;
-  text-align: left;
-}
-
-.printTable th {
-  background: #eef2f9;
-}
-
 @media (max-width: 1200px) {
   .detailGrid {
     grid-template-columns: 1fr;
@@ -839,30 +815,5 @@
 
   .boardColumn {
     width: 268px;
-  }
-}
-
-@media print {
-  .board {
-    display: none;
-  }
-
-  .detailHero {
-    background: #f2f5fa !important;
-    color: #0d1526 !important;
-    border: 1px solid #cfd7e6;
-    box-shadow: none;
-  }
-
-  .heroHeader h2,
-  .heroMetrics strong {
-    color: #0d1526 !important;
-  }
-
-  .heroHeader p,
-  .heroEyebrow,
-  .heroMetrics span,
-  .heroMetrics small {
-    color: #53627a !important;
   }
 }

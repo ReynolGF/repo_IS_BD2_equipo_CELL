@@ -1,13 +1,13 @@
-﻿import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
-import { useAuthorization } from "#/features/auth";
+import { useQuery } from "@tanstack/react-query";
+import { canViewAllLines } from "#/shared/domain/auth/accessSpecs";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
+import { sensorKeys } from "#/shared/query/queryKeys";
 import type { SensorMetric } from "#/shared/types/domain";
-import { GetSensorSeriesUseCase } from "../../application/use-cases/GetSensorSeriesUseCase";
+import { sensorUseCases } from "../../composition";
 import type {
   SensorHistoryQuery,
   SensorRange,
 } from "../../domain/entities/sensorSeries";
-import { SensorService } from "../../infrastructure/services/sensorService";
 
 interface UseSensorSeriesInput {
   lineId?: string;
@@ -17,13 +17,9 @@ interface UseSensorSeriesInput {
 }
 
 export function useSensorSeries(input: UseSensorSeriesInput) {
-  const { user } = useAuthorization();
-  const useCase = useMemo(
-    () => new GetSensorSeriesUseCase(new SensorService()),
-    [],
-  );
+  const { user, can } = useAuthorization();
   const scope = {
-    allLines: user?.role === "admin" || user?.role === "boss",
+    allLines: can(canViewAllLines),
     lineIds: user?.lineIds ?? [],
   };
   const query: SensorHistoryQuery = {
@@ -34,8 +30,8 @@ export function useSensorSeries(input: UseSensorSeriesInput) {
   };
 
   return useQuery({
-    queryKey: ["sensors", "history", query, scope],
-    queryFn: () => useCase.execute(query, scope),
+    queryKey: sensorKeys.history(query, scope),
+    queryFn: () => sensorUseCases.getSensorSeries(query, scope),
     enabled: Boolean(user),
     staleTime: 15_000,
     refetchInterval: 30_000,

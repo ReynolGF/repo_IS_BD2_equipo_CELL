@@ -414,6 +414,16 @@
   border-top: 1px solid var(--divider);
 }
 
+.alertList .alertRowInteractive {
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.alertList .alertRowInteractive:hover {
+  background: var(--primary-softer);
+}
+
 .alertIndicator {
   width: 4px;
   height: 32px;
@@ -479,6 +489,21 @@
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface-strong);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.lineCard:hover {
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  background: var(--surface-solid);
+}
+
+.lineCard:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 12px;
 }
 
 .lineHeader {

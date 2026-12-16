@@ -1,68 +1,75 @@
 import { ApiError } from "#/shared/errors/ApiError";
-import { HttpClient } from "#/shared/http/httpClient";
+import { BaseHttpService } from "#/shared/http/BaseHttpService";
+import type { HttpClient } from "#/shared/http/httpClient";
 import type { Operator } from "../../domain/models/Operator";
-import type { CreateOperatorCommand } from "../../domain/repositories/CreateOperatorCommand";
-import type { OperatorRepository } from "../../domain/repositories/OperatorRepository";
-import type { UpdateOperatorCommand } from "../../domain/repositories/UpdateOperatorCommand";
+import type {
+  CreateOperatorCommand,
+  OperatorRepository,
+  UpdateOperatorCommand,
+} from "../../domain/repositories/OperatorRepository";
 import {
   OperatorMapper,
-  type AssignedOperatorAPI,
-  type OperatorAssignmentAPI,
   type OperatorLineAPI,
-  type OperatorPlanAPI,
-  type OperatorReinspectionAPI,
   type OperatorSource,
-  type OperatorUserAPI,
 } from "../mappers/OperatorAPI";
-
-const httpClient = new HttpClient();
-
-interface Page<T> {
-  items: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-interface PlanDetailAPI {
-  tasks: Array<{ id_task: number }>;
-}
-
-interface InterventionAPI {
-  id_operator: number;
-  id_task: number;
-}
-
-interface ComplianceResult {
-  value: number | null;
-  note: string | null;
-}
+import {
+  assignedOperatorSchema,
+  operatorAssignmentListSchema,
+  operatorInterventionListSchema,
+  operatorLineAssignmentSchema,
+  operatorLineListSchema,
+  operatorLinePageSchema,
+  operatorPlanPageSchema,
+  operatorReinspectionPageSchema,
+  operatorUserPageSchema,
+  operatorUserSchema,
+  planDetailTasksSchema,
+} from "../schemas/operatorApi.schema";
 
 interface OperatorSourceWithLines {
   source: OperatorSource;
   lines: OperatorLineAPI[];
 }
 
+type OperatorPlan = ReturnType<
+  typeof operatorPlanPageSchema.parse
+>["items"][number];
+
 const ACTIVE_PLAN_STATUSES = new Set(["approved", "in_execution"]);
 
-export class OperatorService implements OperatorRepository {
+export class OperatorService
+  extends BaseHttpService
+  implements OperatorRepository
+{
+  constructor(http: HttpClient) {
+    super(http);
+  }
+
   async createOperator(operator: CreateOperatorCommand): Promise<Operator> {
-    const { data } = await httpClient.post<OperatorUserAPI>("/users", {
-      name: operator.name,
-      email: operator.email,
-      password: operator.password,
-      occupation: "operator",
-      age: operator.age,
-      shift: operator.shift,
-    });
+    const created = await this.postValidated(
+      "/users",
+      {
+        name: operator.name,
+        email: operator.email,
+        password: operator.password,
+        occupation: "operator",
+        age: operator.age,
+        shift: operator.shift,
+      },
+      operatorUserSchema,
+    );
     if (operator.lineIds && operator.lineIds.length > 0) {
       await Promise.all(
-        operator.lineIds.map((lineId) =>
-          httpClient.put(`/lines/${lineId}/operators/${data.id_operator}`, {}),
-        ),
+        operator.lineIds.map(async (lineId) => {
+          await this.putValidated(
+            `/lines/${lineId}/operators/${created.id_operator}`,
+            {},
+            operatorLineAssignmentSchema,
+          );
+        }),
       );
     }
-    return this.getOperatorById(String(data.id_operator));
+    return this.getOperatorById(String(created.id_operator));
   }
 
   async updateOperator(operator: UpdateOperatorCommand): Promise<Operator> {
@@ -82,7 +89,11 @@ export class OperatorService implements OperatorRepository {
     if (operator.shift !== undefined) payload.shift = operator.shift;
     if (operator.isActive !== undefined) payload.is_active = operator.isActive;
 
-    await httpClient.patch<OperatorUserAPI>(`/users/${user.id_user}`, payload);
+    await this.patchValidated(
+      `/users/${user.id_user}`,
+      payload,
+      operatorUserSchema,
+    );
 
     if (operator.lineIds !== undefined) {
       await this.syncLines(user.id_operator, operator.lineIds);
@@ -92,9 +103,11 @@ export class OperatorService implements OperatorRepository {
 
   async deleteOperator(operatorId: string): Promise<void> {
     const user = await this.findUser(Number(operatorId));
-    await httpClient.patch<OperatorUserAPI>(`/users/${user.id_user}`, {
-      is_active: false,
-    });
+    await this.patchValidated(
+      `/users/${user.id_user}`,
+      { is_active: false },
+      operatorUserSchema,
+    );
   }
 
   async getOperatorById(operatorId: string): Promise<Operator> {
@@ -121,26 +134,19 @@ export class OperatorService implements OperatorRepository {
     return sources.map(({ source, lines }) => {
       const activePlans =
         plans === null || assignments === null
-          ? null
+          ? 0
           : this.countActivePlans(source.id_operator, plans, assignments);
       const reinspectionCount =
         reinspections === null
-          ? null
+          ? 0
           : (reinspections.get(source.id_operator) ?? 0);
-      const complianceResult = compliance?.get(source.id_operator) ?? {
-        value: null,
-        note:
-          compliance === null
-            ? "No disponible: no se pudieron consultar los planes asignados."
-            : "Sin tareas asignadas.",
-      };
+      const complianceValue = compliance?.get(source.id_operator) ?? 0;
 
       return OperatorMapper.toDomain(
         source,
         lines,
         activePlans,
-        complianceResult.value,
-        complianceResult.note,
+        complianceValue,
         reinspectionCount,
       );
     });
@@ -149,15 +155,18 @@ export class OperatorService implements OperatorRepository {
   /** Lista operarios: por `/users` para admin y por líneas para el jefe. */
   private async loadSources(): Promise<OperatorSourceWithLines[]> {
     try {
-      const { data } = await httpClient.get<Page<OperatorUserAPI>>(
+      const page = await this.getValidated(
         "/users?occupation=operator&limit=200",
+        operatorUserPageSchema,
       );
       return Promise.all(
-        data.items.map(async (user) => ({
+        page.items.map(async (user) => ({
           source: {
             id_operator: user.id_operator,
             id_user: user.id_user,
             name: user.name,
+            email: user.email,
+            isActive: user.is_active,
             age: user.age,
             shift: user.shift,
           },
@@ -168,25 +177,27 @@ export class OperatorService implements OperatorRepository {
       if (!(error instanceof ApiError) || error.statusCode !== 403) throw error;
     }
 
-    const { data: linesPage } =
-      await httpClient.get<Page<OperatorLineAPI>>("/lines?limit=200");
-    const byOperator = new Map<
-      number,
-      { source: OperatorSource; lines: OperatorLineAPI[] }
-    >();
+    const linesPage = await this.getValidated(
+      "/lines?limit=200",
+      operatorLinePageSchema,
+    );
+    const byOperator = new Map<number, OperatorSourceWithLines>();
 
     await Promise.all(
       linesPage.items.map(async (line) => {
         try {
-          const { data } = await httpClient.get<AssignedOperatorAPI[]>(
+          const assignedList = await this.getValidated(
             `/lines/${line.id_line}/operators`,
+            assignedOperatorSchema.array(),
           );
-          for (const assigned of data) {
+          for (const assigned of assignedList) {
             const entry = byOperator.get(assigned.id_operator) ?? {
               source: {
                 id_operator: assigned.id_operator,
                 id_user: assigned.id_user,
                 name: assigned.name,
+                email: "",
+                isActive: assigned.is_active,
                 age: null,
                 shift: assigned.shift,
               },
@@ -210,20 +221,22 @@ export class OperatorService implements OperatorRepository {
     idOperator: number,
   ): Promise<OperatorLineAPI[]> {
     try {
-      const { data } = await httpClient.get<OperatorLineAPI[]>(
+      return await this.getValidated(
         `/operators/${idOperator}/lines`,
+        operatorLineListSchema,
       );
-      return data;
     } catch {
       return [];
     }
   }
 
-  private async loadPlans(): Promise<OperatorPlanAPI[] | null> {
+  private async loadPlans(): Promise<OperatorPlan[] | null> {
     try {
-      const { data } =
-        await httpClient.get<Page<OperatorPlanAPI>>("/plans?limit=200");
-      return data.items;
+      const page = await this.getValidated(
+        "/plans?limit=200",
+        operatorPlanPageSchema,
+      );
+      return page.items;
     } catch {
       return null;
     }
@@ -231,16 +244,16 @@ export class OperatorService implements OperatorRepository {
 
   /** Devuelve, por operario, los planes que tiene asignados. */
   private async loadAssignments(
-    plans: OperatorPlanAPI[],
+    plans: OperatorPlan[],
   ): Promise<Map<number, Set<number>> | null> {
     try {
       const groups = await Promise.all(
-        plans.map(async (plan) => {
-          const { data } = await httpClient.get<OperatorAssignmentAPI[]>(
+        plans.map((plan) =>
+          this.getValidated(
             `/plans/${plan.id_plan}/assignments`,
-          );
-          return data;
-        }),
+            operatorAssignmentListSchema,
+          ),
+        ),
       );
 
       const byOperator = new Map<number, Set<number>>();
@@ -259,11 +272,12 @@ export class OperatorService implements OperatorRepository {
 
   private async loadReinspections(): Promise<Map<number, number> | null> {
     try {
-      const { data } = await httpClient.get<Page<OperatorReinspectionAPI>>(
+      const page = await this.getValidated(
         "/reinspections?limit=200",
+        operatorReinspectionPageSchema,
       );
       const counts = new Map<number, number>();
-      for (const item of data.items) {
+      for (const item of page.items) {
         counts.set(item.id_operator, (counts.get(item.id_operator) ?? 0) + 1);
       }
       return counts;
@@ -274,7 +288,7 @@ export class OperatorService implements OperatorRepository {
 
   private countActivePlans(
     idOperator: number,
-    plans: OperatorPlanAPI[],
+    plans: OperatorPlan[],
     assignments: Map<number, Set<number>>,
   ): number {
     const planIds = assignments.get(idOperator);
@@ -287,11 +301,12 @@ export class OperatorService implements OperatorRepository {
 
   /**
    * Cumplimiento = tareas con intervención del operario / tareas de sus planes asignados.
-   * Se calcula una sola vez para todos los operarios visibles.
+   * Se calcula una sola vez para todos los operarios visibles; si un operario no tiene tareas
+   * asignadas o aún no hay intervenciones, su cumplimiento es 0 %.
    */
   private async loadCompliance(
     assignments: Map<number, Set<number>>,
-  ): Promise<Map<number, ComplianceResult> | null> {
+  ): Promise<Map<number, number> | null> {
     const planIds = [
       ...new Set([...assignments.values()].flatMap((set) => [...set])),
     ];
@@ -299,18 +314,17 @@ export class OperatorService implements OperatorRepository {
       const details = await Promise.all(
         planIds.map(async (planId) => {
           const [detail, interventions] = await Promise.all([
-            httpClient.get<PlanDetailAPI>(`/plans/${planId}`),
-            httpClient.get<InterventionAPI[]>(`/plans/${planId}/interventions`),
+            this.getValidated(`/plans/${planId}`, planDetailTasksSchema),
+            this.getValidated(
+              `/plans/${planId}/interventions`,
+              operatorInterventionListSchema,
+            ),
           ]);
-          return {
-            planId,
-            tasks: detail.data.tasks,
-            interventions: interventions.data,
-          };
+          return { planId, tasks: detail.tasks, interventions };
         }),
       );
 
-      const result = new Map<number, ComplianceResult>();
+      const result = new Map<number, number>();
       for (const [idOperator, assignedPlanIds] of assignments) {
         let totalTasks = 0;
         const executed = new Set<string>();
@@ -329,13 +343,12 @@ export class OperatorService implements OperatorRepository {
           }
         }
 
-        result.set(idOperator, {
-          value:
-            totalTasks === 0
-              ? null
-              : Math.round((executed.size / totalTasks) * 100),
-          note: totalTasks === 0 ? "Sin tareas asignadas." : null,
-        });
+        result.set(
+          idOperator,
+          totalTasks === 0
+            ? 0
+            : Math.round((executed.size / totalTasks) * 100),
+        );
       }
       return result;
     } catch {
@@ -343,11 +356,12 @@ export class OperatorService implements OperatorRepository {
     }
   }
 
-  private async findUser(idOperator: number): Promise<OperatorUserAPI> {
-    const { data } = await httpClient.get<Page<OperatorUserAPI>>(
+  private async findUser(idOperator: number) {
+    const page = await this.getValidated(
       "/users?occupation=operator&limit=200",
+      operatorUserPageSchema,
     );
-    const user = data.items.find((item) => item.id_operator === idOperator);
+    const user = page.items.find((item) => item.id_operator === idOperator);
     if (!user) throw new Error("Operario no encontrado");
     return user;
   }
@@ -366,11 +380,15 @@ export class OperatorService implements OperatorRepository {
       .filter((id) => !targetIds.has(id));
 
     await Promise.all([
-      ...toAdd.map((lineId) =>
-        httpClient.put(`/lines/${lineId}/operators/${idOperator}`, {}),
-      ),
+      ...toAdd.map(async (lineId) => {
+        await this.putValidated(
+          `/lines/${lineId}/operators/${idOperator}`,
+          {},
+          operatorLineAssignmentSchema,
+        );
+      }),
       ...toRemove.map((lineId) =>
-        httpClient.delete(`/lines/${lineId}/operators/${idOperator}`),
+        this.deleteRequest(`/lines/${lineId}/operators/${idOperator}`),
       ),
     ]);
   }

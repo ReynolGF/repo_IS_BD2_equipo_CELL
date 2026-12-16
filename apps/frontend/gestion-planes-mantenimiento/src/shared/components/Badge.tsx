@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
+import type { BadgeTone } from "#/shared/types/ui";
 import styles from "#/shared/styles/components.module.css";
-
-export type BadgeTone =
-  "neutral" | "info" | "success" | "warning" | "danger" | "primary" | "accent";
 
 const toneClass: Record<BadgeTone, string> = {
   neutral: styles["tone-neutral"],

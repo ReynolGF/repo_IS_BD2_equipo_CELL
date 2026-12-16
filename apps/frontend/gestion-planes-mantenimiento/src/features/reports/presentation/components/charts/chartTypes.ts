@@ -1,7 +1,7 @@
-import type { Criticality, TaskType } from "#/shared/types/domain";
-import type { PlanStatus } from "#/features/plans/domain/entities/plan";
+import type { PlanStatus, TaskType } from "#/shared/types/domain";
+import type { EquipmentSeverityCounts } from "../../../domain/entities/reports";
 
-export type SeverityCounts = Record<Criticality, number>;
+export type SeverityCounts = EquipmentSeverityCounts;
 
 export interface ReportBarDatum {
   label: string;
@@ -21,11 +21,6 @@ export interface OperatorComplianceDatum {
   assigned: number;
   completed: number;
   rate: number;
-}
-
-export interface OperatorSeverityGroup {
-  criticality: Criticality;
-  operators: OperatorComplianceDatum[];
 }
 
 export type PieTone =
@@ -63,53 +58,4 @@ export interface PlanPerformanceDatum {
   systems: PlanSystemDatum[];
   mix: ReportPieDatum[];
   systemShare: ReportPieDatum[];
-}
-
-export interface ComplianceDatum {
-  total: number;
-  completed: number;
-  rate: number;
-}
-
-export interface ReinspectionTaskDatum {
-  taskId: string;
-  title: string;
-  lineName: string;
-  system: string;
-  type: TaskType;
-  criticality: Criticality;
-  authorName: string;
-  assigned: number;
-  completed: number;
-  nonCompliance: number;
-}
-
-export interface ReinspectionGapDatum {
-  operatorId: string;
-  operatorName: string;
-  shiftName: string;
-  operatorRate: number;
-  shiftAverage: number;
-  gap: number;
-  reinspections: number;
-  shiftOperators: number | null;
-}
-
-export interface ReinspectionCorrelationDatum {
-  interventions: number;
-  coefficient: number | null;
-  interpretation: string;
-}
-
-export interface LineReinspectionDatum {
-  lineId: string;
-  lineName: string;
-  correlation: ReinspectionCorrelationDatum | null;
-  total: number;
-  completed: number;
-  rate: number;
-  bullets: Array<ComplianceDatum & { criticality: Criticality }>;
-  taskTypes: Array<ComplianceDatum & { type: TaskType }>;
-  tasks: ReinspectionTaskDatum[];
-  gaps: ReinspectionGapDatum[];
 }

@@ -1,5 +1,7 @@
-import { HttpClient } from "#/shared/http/httpClient";
-import { resultToBackend } from "../../application/dto/ExecutionDto";
+import type { z } from "zod";
+import { BaseHttpService } from "#/shared/http/BaseHttpService";
+import type { HttpClient } from "#/shared/http/httpClient";
+import { pageSchema } from "#/shared/validations/api.schemas";
 import type {
   CompatReinspectionFilters,
   ExecutionIntervention,
@@ -18,20 +20,26 @@ import type {
 } from "../../domain/repositories/ExecutionRepository";
 import {
   ExecutionMapper,
+  resultToBackend,
   type PlanReference,
 } from "../mappers/ExecutionMapper";
 import type {
   AssignmentAPI,
   InterventionAPI,
-  LineReadAPI,
-  OperatorLinePlansAPI,
-  PageAPI,
   PlanDetailAPI,
   PlanReadAPI,
   ReinspectionAPI,
 } from "../mappers/ExecutionAPI";
-
-const httpClient = new HttpClient();
+import {
+  assignmentListSchema,
+  interventionListSchema,
+  interventionSchema,
+  lineReadSchema,
+  operatorLinePlansSchema,
+  planDetailSchema,
+  planReadSchema,
+  reinspectionSchema,
+} from "../schemas/executionApi.schema";
 
 const EXECUTION_PLAN_STATUSES = new Set([
   "approved",
@@ -46,9 +54,17 @@ const EXECUTION_PLAN_STATUSES = new Set([
  * reinspecciones. El backend no expone edición/eliminación de intervenciones o reinspecciones ni
  * `/execution/*`.
  */
-export class ExecutionService implements ExecutionRepository {
+export class ExecutionService
+  extends BaseHttpService
+  implements ExecutionRepository
+{
+  constructor(http: HttpClient) {
+    super(http);
+  }
+
   private async getAllPages<T>(
     path: string,
+    itemSchema: z.ZodType<T>,
     params: Record<string, string | undefined> = {},
   ): Promise<T[]> {
     const items: T[] = [];
@@ -60,51 +76,55 @@ export class ExecutionService implements ExecutionRepository {
       }
       query.set("limit", "200");
       query.set("offset", String(offset));
-      const { data } = await httpClient.get<PageAPI<T>>(
+      const parsed = await this.getValidated(
         `${path}?${query.toString()}`,
+        pageSchema(itemSchema),
       );
-      items.push(...data.items);
-      if (data.items.length === 0) break;
-      offset += data.items.length;
-      if (offset >= data.total) break;
+      items.push(...parsed.items);
+      if (parsed.items.length === 0) break;
+      offset += parsed.items.length;
+      if (offset >= parsed.total) break;
     }
     return items;
   }
 
   private async loadAllPlans(): Promise<PlanReadAPI[]> {
-    return this.getAllPages<PlanReadAPI>("/plans");
+    return this.getAllPages<PlanReadAPI>("/plans", planReadSchema);
   }
 
-  private async loadPlanDetail(planId: string): Promise<PlanDetailAPI> {
-    const { data } = await httpClient.get<PlanDetailAPI>(`/plans/${planId}`);
-    return data;
+  private loadPlanDetail(planId: string): Promise<PlanDetailAPI> {
+    return this.getValidated(`/plans/${planId}`, planDetailSchema);
   }
 
-  private async loadPlanInterventions(
-    planId: string,
-  ): Promise<InterventionAPI[]> {
-    const { data } = await httpClient.get<InterventionAPI[]>(
+  private loadPlanInterventions(planId: string): Promise<InterventionAPI[]> {
+    return this.getValidated(
       `/plans/${planId}/interventions`,
+      interventionListSchema,
     );
-    return data;
   }
 
-  private async loadPlanAssignments(planId: string): Promise<AssignmentAPI[]> {
+  private async loadPlanAssignments(
+    planId: string,
+  ): Promise<AssignmentAPI[]> {
     try {
-      const { data } = await httpClient.get<AssignmentAPI[]>(
+      return await this.getValidated(
         `/plans/${planId}/assignments`,
+        assignmentListSchema,
       );
-      return data;
     } catch {
       // Técnicos y operarios no pueden consultar asignaciones de un plan.
       return [];
     }
   }
 
-  private async loadReinspectionsPage(
+  private loadReinspectionsPage(
     params: Record<string, string | undefined> = {},
   ): Promise<ReinspectionAPI[]> {
-    return this.getAllPages<ReinspectionAPI>("/reinspections", params);
+    return this.getAllPages<ReinspectionAPI>(
+      "/reinspections",
+      reinspectionSchema,
+      params,
+    );
   }
 
   private async loadPlanReferenceMap(
@@ -112,10 +132,11 @@ export class ExecutionService implements ExecutionRepository {
   ): Promise<Map<string, PlanReference>> {
     const map = new Map<string, PlanReference>();
     if (scope.role === "operator") {
-      const { data } = await httpClient.get<OperatorLinePlansAPI[]>(
+      const groups = await this.getValidated(
         "/operators/me/plans",
+        operatorLinePlansSchema,
       );
-      for (const group of data) {
+      for (const group of groups) {
         for (const item of group.plans) {
           const reference = ExecutionMapper.toPlanReference(item.plan);
           map.set(reference.id, reference);
@@ -144,8 +165,9 @@ export class ExecutionService implements ExecutionRepository {
     }
 
     if (scope.role === "operator") {
-      const { data: groups } = await httpClient.get<OperatorLinePlansAPI[]>(
+      const groups = await this.getValidated(
         "/operators/me/plans",
+        operatorLinePlansSchema,
       );
       const uniquePlans = new Map<string, PlanReadAPI>();
       for (const group of groups) {
@@ -153,11 +175,12 @@ export class ExecutionService implements ExecutionRepository {
           uniquePlans.set(String(item.plan.id_plan), item.plan);
         }
       }
-      const plans = await Promise.all(
+      return Promise.all(
         [...uniquePlans.values()].map(async (plan) => {
+          const planId = String(plan.id_plan);
           const [detail, interventions] = await Promise.all([
-            this.loadPlanDetail(String(plan.id_plan)),
-            this.loadPlanInterventions(String(plan.id_plan)),
+            this.loadPlanDetail(planId),
+            this.loadPlanInterventions(planId),
           ]);
           return ExecutionMapper.toExecutionPlan(
             plan,
@@ -169,14 +192,13 @@ export class ExecutionService implements ExecutionRepository {
           );
         }),
       );
-      return plans;
     }
 
     const plans = (await this.loadAllPlans()).filter((plan) =>
       EXECUTION_PLAN_STATUSES.has(plan.status),
     );
     const canReadAssignments = scope.role === "admin" || scope.role === "boss";
-    const result = await Promise.all(
+    return Promise.all(
       plans.map(async (plan) => {
         const planId = String(plan.id_plan);
         const [detail, interventions, assignments] = await Promise.all([
@@ -195,13 +217,13 @@ export class ExecutionService implements ExecutionRepository {
         );
       }),
     );
-    return result;
   }
 
   async completePlan(planId: string): Promise<ExecutionPlan> {
-    const { data: detail } = await httpClient.post<PlanDetailAPI>(
+    const detail = await this.postValidated(
       `/plans/${planId}/complete`,
       {},
+      planDetailSchema,
     );
     const [interventions, assignments] = await Promise.all([
       this.loadPlanInterventions(planId).catch(() => []),
@@ -209,9 +231,7 @@ export class ExecutionService implements ExecutionRepository {
     ]);
     let reinspections: ReinspectionAPI[] = [];
     try {
-      reinspections = await this.loadReinspectionsPage({
-        id_plan: planId,
-      });
+      reinspections = await this.loadReinspectionsPage({ id_plan: planId });
     } catch {
       reinspections = [];
     }
@@ -225,13 +245,14 @@ export class ExecutionService implements ExecutionRepository {
   }
 
   async recordIntervention(command: RecordInterventionCommand): Promise<void> {
-    await httpClient.post<InterventionAPI>(
+    await this.postValidated(
       `/plans/${command.planId}/interventions`,
       {
         id_task: Number(command.taskId),
         result: resultToBackend(command.result),
         observations: command.notes,
       },
+      interventionSchema,
     );
   }
 
@@ -252,20 +273,18 @@ export class ExecutionService implements ExecutionRepository {
   async requestInterventionReinspection(
     command: RequestInterventionReinspectionCommand,
   ): Promise<ExecutionReinspection> {
-    const payload: {
-      reason: string;
-      id_additional_technician?: number;
-    } = {
+    const payload: { reason: string; id_additional_technician?: number } = {
       reason: command.reason,
     };
     if (command.supportTechnicianId) {
       payload.id_additional_technician = Number(command.supportTechnicianId);
     }
-    const { data } = await httpClient.post<ReinspectionAPI>(
+    const reinspection = await this.postValidated(
       `/interventions/${command.interventionId}/reinspections`,
       payload,
+      reinspectionSchema,
     );
-    return ExecutionMapper.toReinspection(data);
+    return ExecutionMapper.toReinspection(reinspection);
   }
 
   async listCompatReinspections(
@@ -294,8 +313,8 @@ export class ExecutionService implements ExecutionRepository {
     scope: ExecutionScope,
     reinspectionId: string,
   ): Promise<ExecutionReinspection> {
-    const [{ data: item }, references] = await Promise.all([
-      httpClient.get<ReinspectionAPI>(`/reinspections/${reinspectionId}`),
+    const [item, references] = await Promise.all([
+      this.getValidated(`/reinspections/${reinspectionId}`, reinspectionSchema),
       this.loadPlanReferenceMap(scope),
     ]);
     return ExecutionMapper.toReinspection(
@@ -307,23 +326,28 @@ export class ExecutionService implements ExecutionRepository {
   async resolveCompatReinspection(
     command: ResolveReinspectionCommand,
   ): Promise<ExecutionReinspection> {
-    const { data } = await httpClient.post<ReinspectionAPI>(
+    const data = await this.postValidated(
       `/reinspections/${command.reinspectionId}/resolve`,
       { manual_result: command.manualResult },
+      reinspectionSchema,
     );
     return ExecutionMapper.toReinspection(data);
   }
 
   async getOperatorPlans(): Promise<OperatorLinePlans[]> {
-    const { data } = await httpClient.get<OperatorLinePlansAPI[]>(
+    const groups = await this.getValidated(
       "/operators/me/plans",
+      operatorLinePlansSchema,
     );
-    return ExecutionMapper.toOperatorPlans(data);
+    return ExecutionMapper.toOperatorPlans(groups);
   }
 
   async getOperatorLines(): Promise<OperatorLine[]> {
-    const { data } = await httpClient.get<LineReadAPI[]>("/operators/me/lines");
-    return ExecutionMapper.toOperatorLines(data);
+    const lines = await this.getValidated(
+      "/operators/me/lines",
+      lineReadSchema.array(),
+    );
+    return ExecutionMapper.toOperatorLines(lines);
   }
 
   async getSupportTechnicians(

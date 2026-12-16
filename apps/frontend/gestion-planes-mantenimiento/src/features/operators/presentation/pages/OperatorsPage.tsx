@@ -1,29 +1,48 @@
 import {
-  Download,
   HardHat,
+  Pencil,
+  Plus,
   RotateCcw,
   Sparkles,
+  Trash2,
   UsersRound,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import { Avatar } from "#/shared/components/Avatar";
 import { Badge } from "#/shared/components/Badge";
 import { Button } from "#/shared/components/Button";
+import { ConfirmDialog } from "#/shared/components/ConfirmDialog";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
-import { PageHeader } from "#/shared/components/PageHeader";
+import { ErrorState } from "#/shared/components/ErrorState";
+import { LoadingState } from "#/shared/components/LoadingState";
 import { Note } from "#/shared/components/Note";
-import { PrintFooter, PrintHeader } from "#/shared/components/PrintHeader";
+import { PageHeader } from "#/shared/components/PageHeader";
 import { ProgressBar } from "#/shared/components/ProgressBar";
+import { RowActionButton, RowActions } from "#/shared/components/RowActions";
 import { SearchInput } from "#/shared/components/SearchInput";
-import { ErrorState, LoadingState } from "#/shared/components/States";
+import { StatsRow } from "#/shared/components/StatsRow";
+import { useCrudDialogs } from "#/app/hooks/useCrudDialogs";
 import type { Operator } from "../../domain/models/Operator";
-import { useOperators } from "../hooks/useOperators";
+import { OperatorDetailModal } from "../components/OperatorDetailModal";
+import { OperatorFormModal } from "../components/OperatorFormModal";
+import { useDeleteOperator, useOperators } from "../hooks/operatorHooks";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/operators.module.css";
 
 export function OperatorsPage() {
   const operatorsQuery = useOperators();
+  const { hasPermission } = useAuthorization();
+  const canManage = hasPermission("operators.manage");
+  const deleteOperator = useDeleteOperator();
+  const dialogs = useCrudDialogs<Operator>({
+    remove: deleteOperator.mutateAsync,
+    successToast: (operator) => ({
+      title: "Operario dado de baja",
+      description: `${operator.name} quedó desactivado y se liberaron sus asignaciones.`,
+    }),
+  });
   const [query, setQuery] = useState("");
   const [shift, setShift] = useState("");
   const [line, setLine] = useState("");
@@ -40,33 +59,32 @@ export function OperatorsPage() {
     ).entries(),
   ];
 
-  const filtered = useMemo(() => {
-    const search = query.trim().toLowerCase();
-    return operators.filter((operator) => {
-      const matchesSearch =
-        !search ||
-        [operator.name, operator.shiftName]
-          .join(" ")
-          .toLowerCase()
-          .includes(search);
-      return (
-        matchesSearch &&
-        (!shift || operator.shiftName === shift) &&
-        (!line || operator.lineIds.includes(line))
-      );
-    });
-  }, [operators, query, shift, line]);
+  const search = query.trim().toLowerCase();
+  const filtered = operators.filter((operator) => {
+    const matchesSearch =
+      !search ||
+      [operator.name, operator.shiftName]
+        .join(" ")
+        .toLowerCase()
+        .includes(search);
+    return (
+      matchesSearch &&
+      (!shift || operator.shiftName === shift) &&
+      (!line || operator.lineIds.includes(line))
+    );
+  });
 
   const averageCompliance =
-    operators.length > 0 && operators.every((item) => item.compliance !== null)
+    operators.length > 0
       ? Math.round(
-          operators.reduce((sum, item) => sum + (item.compliance ?? 0), 0) /
+          operators.reduce((sum, item) => sum + item.compliance, 0) /
             operators.length,
         )
-      : null;
-  const reinspections = operators.every((item) => item.reinspections !== null)
-    ? operators.reduce((sum, item) => sum + (item.reinspections ?? 0), 0)
-    : null;
+      : 0;
+  const reinspections = operators.reduce(
+    (sum, item) => sum + item.reinspections,
+    0,
+  );
 
   const columns: Column<Operator>[] = [
     {
@@ -78,7 +96,12 @@ export function OperatorsPage() {
         <div className={styles.personCell}>
           <Avatar name={operator.name} soft />
           <div>
-            <strong>{operator.name}</strong>
+            <strong className={styles.nameLine}>
+              {operator.name}
+              {!operator.isActive ? (
+                <Badge tone="neutral">Inactivo</Badge>
+              ) : null}
+            </strong>
             <small>Identificación interna {operator.id}</small>
           </div>
         </div>
@@ -106,25 +129,20 @@ export function OperatorsPage() {
     },
     {
       key: "compliance",
-      header: "Cumplimiento demo",
+      header: "Cumplimiento",
       accessor: (operator) => operator.compliance,
       sortable: true,
       width: "170px",
-      render: (operator) =>
-        operator.compliance !== null ? (
-          <div className={styles.complianceCell}>
-            <ProgressBar
-              value={operator.compliance}
-              tone={operator.compliance >= 85 ? "success" : "warning"}
-              label={`Cumplimiento de ${operator.name}`}
-            />
-            <span>{operator.compliance}%</span>
-          </div>
-        ) : (
-          <span className="hint">
-            {operator.complianceNote ?? "No disponible"}
-          </span>
-        ),
+      render: (operator) => (
+        <div className={styles.complianceCell}>
+          <ProgressBar
+            value={operator.compliance}
+            tone={operator.compliance >= 85 ? "success" : "warning"}
+            label={`Cumplimiento de ${operator.name}`}
+          />
+          <span>{operator.compliance}%</span>
+        </div>
+      ),
     },
     {
       key: "plans",
@@ -133,9 +151,7 @@ export function OperatorsPage() {
       sortable: true,
       align: "center",
       render: (operator) => (
-        <span className={styles.numberCell}>
-          {operator.assignedPlans ?? "No disponible"}
-        </span>
+        <span className={styles.numberCell}>{operator.assignedPlans}</span>
       ),
     },
     {
@@ -145,85 +161,84 @@ export function OperatorsPage() {
       sortable: true,
       align: "center",
       render: (operator) => (
-        <span className={styles.numberCell}>
-          {operator.reinspections ?? "No disponible"}
-        </span>
+        <span className={styles.numberCell}>{operator.reinspections}</span>
       ),
     },
+    ...(canManage
+      ? [
+          {
+            key: "actions",
+            header: "Acciones",
+            accessor: () => "",
+            align: "center",
+            render: (operator: Operator) => (
+              <RowActions>
+                <RowActionButton
+                  label="Editar operario"
+                  icon={<Pencil size={15} aria-hidden="true" />}
+                  onClick={() => dialogs.openEdit(operator)}
+                />
+                {operator.isActive ? (
+                  <RowActionButton
+                    label="Dar de baja operario"
+                    tone="danger"
+                    icon={<Trash2 size={15} aria-hidden="true" />}
+                    onClick={() => dialogs.requestDelete(operator)}
+                  />
+                ) : null}
+              </RowActions>
+            ),
+          } satisfies Column<Operator>,
+        ]
+      : []),
   ];
 
   return (
     <div className={sharedStyles.page}>
-      <PrintHeader
-        title="Operarios de producción"
-        subtitle={`${filtered.length} operarios visibles`}
-        filters={[shift ? `Turno: ${shift}` : ""].filter(Boolean)}
-      />
       <PageHeader
         eyebrow="Operación de planta"
         title="Operarios, turnos y líneas asignadas"
         description="La ejecución de planes se habilita según la asignación y la línea. El cumplimiento se calcula con las tareas intervenidas por el operario sobre las tareas de sus planes asignados."
         actions={
-          <Button
-            variant="secondary"
-            icon={<Download size={16} aria-hidden="true" />}
-            data-print-hide
-          >
-            Exportar PDF
-          </Button>
+          canManage ? (
+            <Button
+              icon={<Plus size={16} aria-hidden="true" />}
+              onClick={dialogs.openCreate}
+            >
+              Nuevo operario
+            </Button>
+          ) : null
         }
       />
 
-      <div className={styles.statsRow}>
-        <div className={styles.stat}>
-          <span className={styles.statIcon}>
-            <HardHat size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>{operators.length}</strong>
-            <span>Operarios</span>
-          </div>
-        </div>
-        <div className={styles.stat}>
-          <span className={styles.statIcon}>
-            <UsersRound size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>{shifts.length}</strong>
-            <span>Turnos cubiertos</span>
-          </div>
-        </div>
-        <div className={styles.stat}>
-          <span className={`${styles.statIcon} ${styles.statSuccess}`}>
-            <Sparkles size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>
-              {averageCompliance !== null ? `${averageCompliance}%` : "N/D"}
-            </strong>
-            <span>
-              {averageCompliance !== null
-                ? "Cumplimiento promedio"
-                : "Cumplimiento no disponible"}
-            </span>
-          </div>
-        </div>
-        <div className={styles.stat}>
-          <span className={`${styles.statIcon} ${styles.statWarning}`}>
-            <RotateCcw size={18} aria-hidden="true" />
-          </span>
-          <div>
-            <strong>{reinspections ?? "N/D"}</strong>
-            <span>
-              {reinspections !== null
-                ? "Reinspecciones"
-                : "Reinspecciones no disponibles"}
-            </span>
-          </div>
-        </div>
-      </div>
+      <StatsRow
+        items={[
+          {
+            label: "Operarios",
+            value: operators.length,
+            icon: <HardHat size={18} aria-hidden="true" />,
+          },
+          {
+            label: "Turnos cubiertos",
+            value: shifts.length,
+            icon: <UsersRound size={18} aria-hidden="true" />,
+          },
+          {
+            label: "Cumplimiento promedio",
+            value: `${averageCompliance}%`,
+            tone: "success",
+            icon: <Sparkles size={18} aria-hidden="true" />,
+          },
+          {
+            label: "Reinspecciones",
+            value: reinspections,
+            tone: "warning",
+            icon: <RotateCcw size={18} aria-hidden="true" />,
+          },
+        ]}
+      />
 
-      <div className={sharedStyles.toolbar} data-print-hide>
+      <div className={sharedStyles.toolbar}>
         <div className={sharedStyles.toolbarGroup}>
           <SearchInput
             value={query}
@@ -281,7 +296,8 @@ export function OperatorsPage() {
             <div>
               <h2 className={sharedStyles.panelTitle}>Operarios registrados</h2>
               <p className={sharedStyles.panelSubtitle}>
-                Sólo se muestran los campos aprobados para la operación.
+                Toca una fila para ver el detalle del operario. Sólo se muestran
+                los campos aprobados para la operación.
               </p>
             </div>
           </div>
@@ -293,6 +309,7 @@ export function OperatorsPage() {
               caption="Operarios de producción"
               initialSort={{ key: "name", direction: "asc" }}
               emptyMessage="No hay operarios que coincidan con los filtros."
+              onRowClick={(operator) => dialogs.openDetail(operator.id)}
             />
           </div>
         </section>
@@ -300,13 +317,35 @@ export function OperatorsPage() {
 
       <Note>
         El cumplimiento se calcula con las intervenciones reales del operario y
-        las tareas de los planes que tiene asignados. Los datos que el backend
-        no expone se muestran como “No disponible”; no se infieren valores.
+        las tareas de los planes que tiene asignados; si aún no hay tareas
+        asignadas o intervenciones registradas, se muestra 0 %.
       </Note>
 
-      <div className="print-only">
-        <PrintFooter />
-      </div>
+      <OperatorDetailModal
+        operatorId={dialogs.detailId}
+        onClose={dialogs.closeDetail}
+      />
+      <OperatorFormModal
+        open={dialogs.formOpen}
+        operator={dialogs.editingItem}
+        onClose={dialogs.closeForm}
+      />
+      <ConfirmDialog
+        open={Boolean(dialogs.deletingItem)}
+        title="Eliminar operario"
+        description={
+          dialogs.deletingItem
+            ? `¿Eliminar al operario "${dialogs.deletingItem.name}"?`
+            : "¿Eliminar al operario seleccionado?"
+        }
+        note="Se desactivará la cuenta y se liberarán sus asignaciones a líneas y a planes no finalizados. El historial se conserva; puedes reactivarlo editando al operario."
+        confirmLabel="Dar de baja"
+        confirmingLabel="Dando de baja…"
+        loading={dialogs.isDeleting}
+        error={dialogs.deleteError}
+        onConfirm={() => void dialogs.confirmDelete()}
+        onClose={dialogs.closeDelete}
+      />
     </div>
   );
 }

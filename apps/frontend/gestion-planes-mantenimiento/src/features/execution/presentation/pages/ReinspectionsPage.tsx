@@ -1,35 +1,28 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ClipboardList, RotateCcw } from "lucide-react";
-import { useAuthorization } from "#/features/auth";
+import { ArrowLeft, Check, ClipboardList, RotateCcw } from "lucide-react";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import { Badge } from "#/shared/components/Badge";
-import type { BadgeTone } from "#/shared/components/Badge";
 import { Button } from "#/shared/components/Button";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
 import { Note } from "#/shared/components/Note";
 import { PageHeader } from "#/shared/components/PageHeader";
-import { PrintFooter, PrintHeader } from "#/shared/components/PrintHeader";
-import { ErrorState, LoadingState } from "#/shared/components/States";
+import { RowActionButton, RowActions } from "#/shared/components/RowActions";
+import { ErrorState } from "#/shared/components/ErrorState";
+import { LoadingState } from "#/shared/components/LoadingState";
 import { formatDateTime } from "#/shared/utils/formatDateTime";
 import type { ExecutionReinspection } from "../../domain/entities/executionPlan";
+import { canReinspectionAction } from "../../domain/state/executionWorkflow";
 import { ReinspectionDetailModal } from "../components/ReinspectionDetailModal";
 import { ResolveReinspectionModal } from "../components/ResolveReinspectionModal";
 import { useCompatReinspections } from "../hooks/useCompatReinspections";
 import { useExecutionPlans } from "../hooks/useExecutionPlans";
+import { REINSPECTION_STATUS_META } from "../utils/executionLabels";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/execution.module.css";
 
 type ReinspectionFilterStatus = "" | "pendiente" | "atendida";
-
-const statusMeta: Record<
-  ExecutionReinspection["status"],
-  { label: string; tone: BadgeTone }
-> = {
-  pendiente: { label: "Pendiente", tone: "warning" },
-  atendida: { label: "Atendida", tone: "info" },
-  cerrada: { label: "Cerrada", tone: "success" },
-};
 
 export function ReinspectionsPage() {
   const { hasPermission } = useAuthorization();
@@ -82,8 +75,8 @@ export function ReinspectionsPage() {
       accessor: (row) => row.status,
       sortable: true,
       render: (row) => (
-        <Badge tone={statusMeta[row.status].tone} dot>
-          {statusMeta[row.status].label}
+        <Badge tone={REINSPECTION_STATUS_META[row.status].tone} dot>
+          {REINSPECTION_STATUS_META[row.status].label}
         </Badge>
       ),
     },
@@ -108,31 +101,22 @@ export function ReinspectionsPage() {
     },
     {
       key: "actions",
-      header: "Acciones",
+      header: "",
       accessor: () => "",
-      render: (row) => (
-        <div className={styles.reinspectionActions}>
-          <Button
-            variant="secondary"
-            size="small"
-            onClick={() => setDetailId(row.id)}
-            data-print-hide
-          >
-            Ver detalle
-          </Button>
-          {hasPermission("execution.resolveReinspection") &&
-          row.status === "pendiente" ? (
-            <Button
-              variant="subtle"
-              size="small"
+      align: "right",
+      render: (row) =>
+        hasPermission("execution.resolveReinspection") &&
+        canReinspectionAction("resolve", row.status) ? (
+          <RowActions>
+            <RowActionButton
+              label="Registrar resultado"
+              icon={<Check size={15} aria-hidden="true" />}
               onClick={() => setResolving(row)}
-              data-print-hide
-            >
-              Resolver
-            </Button>
-          ) : null}
-        </div>
-      ),
+            />
+          </RowActions>
+        ) : (
+          <span className={styles.muted}>—</span>
+        ),
     },
   ];
 
@@ -148,26 +132,20 @@ export function ReinspectionsPage() {
         to="/execution"
         search={{ plan: "" }}
         className={styles.detailLink}
-        data-print-hide
       >
         <ArrowLeft size={15} aria-hidden="true" /> Volver a ejecución
       </Link>
 
-      <PrintHeader
-        title="Reinspecciones"
-        subtitle="Listado y resolución de solicitudes"
-      />
 
       <PageHeader
         eyebrow="Trabajo en planta · Reinspecciones"
         title="Reinspecciones"
-        description="Consulta las solicitudes registradas, abre su detalle y, si eres técnico autorizado en la línea, registra el resultado manual."
+        description="Toca una fila para consultar el detalle de la solicitud y, si eres técnico autorizado en la línea, registra el resultado manual."
         actions={
           <Button
             variant="secondary"
             icon={<RotateCcw size={15} aria-hidden="true" />}
             onClick={() => void query.refetch()}
-            data-print-hide
           >
             Actualizar
           </Button>
@@ -193,7 +171,7 @@ export function ReinspectionsPage() {
         </div>
       </div>
 
-      <div className={sharedStyles.toolbar} data-print-hide>
+      <div className={sharedStyles.toolbar}>
         <div className={sharedStyles.toolbarGroup}>
           <select
             className="select"
@@ -247,7 +225,7 @@ export function ReinspectionsPage() {
                 Solicitudes de reinspección
               </h2>
               <p className={sharedStyles.panelSubtitle}>
-                Datos obtenidos de GET /reinspections con alcance por rol.
+                Toca una fila para ver el detalle de la reinspección.
               </p>
             </div>
             <Badge tone="neutral">{rows.length} filas</Badge>
@@ -260,6 +238,7 @@ export function ReinspectionsPage() {
               caption="Reinspecciones registradas"
               initialSort={{ key: "date", direction: "desc" }}
               emptyMessage="No hay reinspecciones para los filtros seleccionados."
+              onRowClick={(row) => setDetailId(row.id)}
             />
           </div>
         </section>
@@ -284,9 +263,6 @@ export function ReinspectionsPage() {
         onClose={() => setResolving(null)}
       />
 
-      <div className="print-only">
-        <PrintFooter />
-      </div>
     </div>
   );
 }

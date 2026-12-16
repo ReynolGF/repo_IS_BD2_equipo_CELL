@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { getShifts } from "../..";
+import { shiftKeys } from "#/shared/query/queryKeys";
+import { shiftUseCases } from "../../composition";
 
 export const useShifts = () =>
   useQuery({
-    queryKey: ["shifts"],
-    queryFn: () => getShifts.execute(),
+    queryKey: shiftKeys.all,
+    queryFn: () => shiftUseCases.getShifts(),
   });

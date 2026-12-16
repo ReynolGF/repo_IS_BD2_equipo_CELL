@@ -1,59 +1,97 @@
-import { CheckCircle2, Loader2, RotateCcw, XCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
-import { Button } from '#/shared/components/Button'
-import { Modal } from '#/shared/components/Modal'
-import { useToastStore } from '#/app/ToastStore'
-import { getErrorMessage } from '#/shared/utils/getErrorMessage'
-import type { Plan } from '../../domain/entities/plan'
-import { useReviewPlan } from '../hooks/useReviewPlan'
-import { PlanStatusBadge } from './PlanStatusBadge'
-import styles from '../styles/planes.module.css'
+import { CheckCircle2, Loader2, RotateCcw, XCircle } from "lucide-react";
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { useToastStore } from "#/app/state/toastStore";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
+import { Button } from "#/shared/components/Button";
+import { FormField } from "#/shared/components/FormField";
+import { Modal } from "#/shared/components/Modal";
+import { useFormErrors } from "#/shared/hooks/useFormErrors";
+import { getErrorMessage } from "#/shared/utils/getErrorMessage";
+import { validateForm } from "#/shared/validations/validateSchema";
+import { reviewPlanSchema } from "../../application/schemas/plan.schemas";
+import type { Plan } from "../../domain/entities/plan";
+import { canPlanAction } from "../../domain/state/planWorkflow";
+import { useReviewPlan } from "../hooks/planHooks";
+import styles from "../styles/planes.module.css";
+import { PlanStatusBadge } from "#/shared/components/DomainBadge";
 
 interface ReviewPlanModalProps {
-  open: boolean
-  plan: Plan | null
-  onClose: () => void
+  open: boolean;
+  plan: Plan | null;
+  onClose: () => void;
 }
 
-export function ReviewPlanModal({ open, plan, onClose }: ReviewPlanModalProps) {
-  const mutation = useReviewPlan()
-  const pushToast = useToastStore((state) => state.push)
-  const [decision, setDecision] = useState<'aprobar' | 'rechazar'>('aprobar')
-  const [observations, setObservations] = useState('')
-  const [error, setError] = useState<string | null>(null)
+type Decision = "aprobar" | "rechazar";
 
-  useEffect(() => {
-    if (!open) return
-    setDecision('aprobar')
-    setObservations('')
-    setError(null)
-    mutation.reset()
-  }, [open, plan?.id])
+export function ReviewPlanModal({ open, plan, onClose }: ReviewPlanModalProps) {
+  if (!open) return null;
+  return <ReviewPlanContent plan={plan} onClose={onClose} />;
+}
+
+function ReviewPlanContent({
+  plan,
+  onClose,
+}: {
+  plan: Plan | null;
+  onClose: () => void;
+}) {
+  const mutation = useReviewPlan();
+  const { user, hasPermission } = useAuthorization();
+  const pushToast = useToastStore((state) => state.push);
+  const { fieldErrors, setFieldErrors, formError, setFormError, clearFieldError } =
+    useFormErrors();
+  const [decision, setDecision] = useState<Decision>("aprobar");
+  const [observations, setObservations] = useState("");
+  const [criteria, setCriteria] = useState("");
+
+  const errorMessage =
+    formError ?? (mutation.error ? getErrorMessage(mutation.error) : null);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!plan) return
-    setError(null)
+    event.preventDefault();
+    if (!plan) return;
+    setFormError(null);
+    const action = decision === "aprobar" ? "approve" : "reject";
+    if (!canPlanAction(action, plan, { user, hasPermission })) {
+      setFormError("El plan ya no está pendiente de revisión.");
+      return;
+    }
+    const payload =
+      decision === "rechazar"
+        ? {
+            planId: plan.id,
+            decision,
+            observations,
+            newGenerationCriteria: criteria,
+          }
+        : { planId: plan.id, decision, observations };
+    const validation = validateForm(reviewPlanSchema, payload);
+    if (!validation.success) {
+      setFieldErrors(validation.errors);
+      return;
+    }
+    setFieldErrors({});
     try {
-      await mutation.mutateAsync({ planId: plan.id, decision, observations })
+      await mutation.mutateAsync(validation.data);
       pushToast({
-        tone: 'success',
-        title: decision === 'aprobar' ? 'Plan aprobado' : 'Ajustes solicitados',
+        tone: "success",
+        title:
+          decision === "aprobar" ? "Plan aprobado" : "Ajustes solicitados",
         description:
-          decision === 'aprobar'
+          decision === "aprobar"
             ? `${plan.code} quedó listo para asignación.`
             : `${plan.code} volvió al técnico con tus observaciones.`,
-      })
-      onClose()
+      });
+      onClose();
     } catch (caught) {
-      setError(getErrorMessage(caught))
+      setFormError(getErrorMessage(caught));
     }
-  }
+  };
 
   return (
     <Modal
-      open={open}
+      open
       onClose={onClose}
       title="Revisar plan"
       description="Decide si el plan puede continuar o si requiere una nueva propuesta."
@@ -69,12 +107,12 @@ export function ReviewPlanModal({ open, plan, onClose }: ReviewPlanModalProps) {
           <Button
             type="submit"
             form="review-plan-form"
-            variant={decision === 'aprobar' ? 'success' : 'danger'}
+            variant={decision === "aprobar" ? "success" : "danger"}
             disabled={mutation.isPending}
             icon={
               mutation.isPending ? (
                 <Loader2 size={16} className="spin" aria-hidden="true" />
-              ) : decision === 'aprobar' ? (
+              ) : decision === "aprobar" ? (
                 <CheckCircle2 size={16} aria-hidden="true" />
               ) : (
                 <RotateCcw size={16} aria-hidden="true" />
@@ -82,10 +120,10 @@ export function ReviewPlanModal({ open, plan, onClose }: ReviewPlanModalProps) {
             }
           >
             {mutation.isPending
-              ? 'Guardando…'
-              : decision === 'aprobar'
-                ? 'Aprobar plan'
-                : 'Pedir nuevo plan'}
+              ? "Guardando…"
+              : decision === "aprobar"
+                ? "Aprobar plan"
+                : "Pedir nuevo plan"}
           </Button>
         </>
       }
@@ -95,6 +133,7 @@ export function ReviewPlanModal({ open, plan, onClose }: ReviewPlanModalProps) {
           id="review-plan-form"
           className={styles.modalForm}
           onSubmit={handleSubmit}
+          noValidate
         >
           <div className={styles.reviewSummary}>
             <div>
@@ -115,12 +154,15 @@ export function ReviewPlanModal({ open, plan, onClose }: ReviewPlanModalProps) {
                 type="button"
                 className={[
                   styles.decisionOption,
-                  decision === 'aprobar' ? styles.decisionApprove : undefined,
+                  decision === "aprobar" ? styles.decisionApprove : undefined,
                 ]
                   .filter(Boolean)
-                  .join(' ')}
-                onClick={() => setDecision('aprobar')}
-                aria-pressed={decision === 'aprobar'}
+                  .join(" ")}
+                onClick={() => {
+                  setDecision("aprobar");
+                  clearFieldError("newGenerationCriteria");
+                }}
+                aria-pressed={decision === "aprobar"}
               >
                 <CheckCircle2 size={17} aria-hidden="true" />
                 <span>
@@ -132,12 +174,12 @@ export function ReviewPlanModal({ open, plan, onClose }: ReviewPlanModalProps) {
                 type="button"
                 className={[
                   styles.decisionOption,
-                  decision === 'rechazar' ? styles.decisionReject : undefined,
+                  decision === "rechazar" ? styles.decisionReject : undefined,
                 ]
                   .filter(Boolean)
-                  .join(' ')}
-                onClick={() => setDecision('rechazar')}
-                aria-pressed={decision === 'rechazar'}
+                  .join(" ")}
+                onClick={() => setDecision("rechazar")}
+                aria-pressed={decision === "rechazar"}
               >
                 <XCircle size={17} aria-hidden="true" />
                 <span>
@@ -148,37 +190,59 @@ export function ReviewPlanModal({ open, plan, onClose }: ReviewPlanModalProps) {
             </div>
           </fieldset>
 
-          <div className="field">
-            <label className="label" htmlFor="review-observations">
-              Observaciones{' '}
-              {decision === 'rechazar' ? (
-                <span className="required">*</span>
-              ) : null}
-            </label>
+          <FormField
+            id="review-observations"
+            label="Observaciones"
+            error={fieldErrors.observations}
+            hint="Se guardan con fecha y revisor (máximo 1000 caracteres)."
+          >
             <textarea
               id="review-observations"
               className="textarea"
               value={observations}
-              onChange={(event) => setObservations(event.target.value)}
+              onChange={(event) => {
+                setObservations(event.target.value);
+                clearFieldError("observations");
+              }}
               placeholder={
-                decision === 'aprobar'
-                  ? 'Observaciones opcionales para el expediente del plan…'
-                  : 'Explica qué cobertura, proporción o criterio debe ajustarse…'
+                decision === "aprobar"
+                  ? "Observaciones opcionales para el expediente del plan…"
+                  : "Observaciones opcionales sobre los ajustes solicitados…"
               }
+              aria-invalid={Boolean(fieldErrors.observations)}
             />
-            <span className="hint">
-              Se guardan con fecha y revisor. La regla exacta de aprobación
-              múltiple está pendiente.
-            </span>
-          </div>
+          </FormField>
 
-          {error ? (
+          {decision === "rechazar" ? (
+            <FormField
+              id="review-criteria"
+              label="Criterios para el nuevo plan"
+              required
+              error={fieldErrors.newGenerationCriteria}
+              hint="El backend exige estos criterios para generar la nueva propuesta (máximo 2000 caracteres)."
+            >
+              <textarea
+                id="review-criteria"
+                className="textarea"
+                value={criteria}
+                onChange={(event) => {
+                  setCriteria(event.target.value);
+                  clearFieldError("newGenerationCriteria");
+                }}
+                placeholder="Explica qué cobertura, proporción o criterio debe cumplir el nuevo plan…"
+                required
+                aria-invalid={Boolean(fieldErrors.newGenerationCriteria)}
+              />
+            </FormField>
+          ) : null}
+
+          {errorMessage ? (
             <p className="errorText" role="alert">
-              {error}
+              {errorMessage}
             </p>
           ) : null}
         </form>
       ) : null}
     </Modal>
-  )
+  );
 }

@@ -1,67 +1,32 @@
-import { HttpClient } from "#/shared/http/httpClient";
+import { BaseHttpService } from "#/shared/http/BaseHttpService";
+import type { HttpClient } from "#/shared/http/httpClient";
 import type {
   IngestReadingInput,
   IngestReadingsResult,
-  RawSensorType,
   RawSystemStatus,
   ReadingStatsQuery,
   ReadingStatsRow,
   RejectedReadingsPage,
   SystemOperationalStatus,
-  SystemReading,
   SystemReadingsPage,
   SystemReadingsQuery,
 } from "../../domain/entities/sensorReading";
-import type { SensorReadingsRepository } from "../../domain/repositories/sensorReadingsRepository";
+import type {
+  SensorReadingsRepository,
+} from "../../domain/repositories/sensorReadingsRepository";
+import {
+  ingestResultSchema,
+  readingStatsDtoSchema,
+  readingsPageDtoSchema,
+  rejectedReadingsPageDtoSchema,
+  systemStatusDtoSchema,
+  type ReadingDto,
+  type ReadingStatsDto,
+  type RejectedReadingDto,
+  type SystemStatusDto,
+} from "../schemas/sensorReadingApi.schema";
 
-const httpClient = new HttpClient();
-
-interface SystemReadingDto {
-  id_equipment: number | string;
-  sensor_type: RawSensorType;
-  measured_at: string;
-  value: number;
-}
-
-interface SystemReadingsPageDto {
-  items: SystemReadingDto[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-interface RejectedReadingDto {
-  id_equipment: number | string;
-  received_at: string;
-  reason: string;
-  raw: string;
-}
-
-interface RejectedReadingsPageDto {
-  items: RejectedReadingDto[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-interface ReadingStatsDto {
-  id_equipment: number | string;
-  sensor_type: RawSensorType;
-  period_start: string | null;
-  count: number;
-  min: number;
-  max: number;
-  avg: number;
-}
-
-interface SystemStatusDto {
-  id_equipment: number | string;
-  operational_status: RawSystemStatus;
-  status_date: string;
-  source: "database" | "cache";
-}
-
-function mapReading(dto: SystemReadingDto): SystemReading {
+function mapReading(dto: ReadingDto) {
   return {
     idSystem: String(dto.id_equipment),
     sensorType: dto.sensor_type,
@@ -91,6 +56,15 @@ function mapStatus(dto: SystemStatusDto): SystemOperationalStatus {
   };
 }
 
+function mapRejected(dto: RejectedReadingDto) {
+  return {
+    idSystem: String(dto.id_equipment),
+    receivedAt: new Date(dto.received_at),
+    reason: dto.reason,
+    raw: dto.raw,
+  };
+}
+
 function readingParams(query: SystemReadingsQuery): URLSearchParams {
   const params = new URLSearchParams();
   if (query.sensorType) params.set("sensor_type", query.sensorType);
@@ -110,14 +84,29 @@ function statsParams(query: ReadingStatsQuery): URLSearchParams {
   return params;
 }
 
-export class SensorReadingService implements SensorReadingsRepository {
+function withQuery(path: string, params: URLSearchParams): string {
+  const suffix = params.toString();
+  return suffix ? `${path}?${suffix}` : path;
+}
+
+export class SensorReadingService
+  extends BaseHttpService
+  implements SensorReadingsRepository
+{
+  constructor(http: HttpClient) {
+    super(http);
+  }
+
   async listSystemReadings(
     systemId: string,
     query: SystemReadingsQuery,
   ): Promise<SystemReadingsPage> {
-    const suffix = readingParams(query).toString();
-    const { data: page } = await httpClient.get<SystemReadingsPageDto>(
-      `/equipment/${encodeURIComponent(systemId)}/readings${suffix ? `?${suffix}` : ""}`,
+    const page = await this.getValidated(
+      withQuery(
+        `/equipment/${encodeURIComponent(systemId)}/readings`,
+        readingParams(query),
+      ),
+      readingsPageDtoSchema,
     );
     return { ...page, items: page.items.map(mapReading) };
   }
@@ -128,29 +117,29 @@ export class SensorReadingService implements SensorReadingsRepository {
   ): Promise<RejectedReadingsPage> {
     const params = new URLSearchParams();
     if (query.limit !== undefined) params.set("limit", String(query.limit));
-    if (query.offset !== undefined) params.set("offset", String(query.offset));
-    const suffix = params.toString();
-    const { data: page } = await httpClient.get<RejectedReadingsPageDto>(
-      `/equipment/${encodeURIComponent(systemId)}/readings/rejected${suffix ? `?${suffix}` : ""}`,
+    if (query.offset !== undefined) {
+      params.set("offset", String(query.offset));
+    }
+    const page = await this.getValidated(
+      withQuery(
+        `/equipment/${encodeURIComponent(systemId)}/readings/rejected`,
+        params,
+      ),
+      rejectedReadingsPageDtoSchema,
     );
-    return {
-      ...page,
-      items: page.items.map((item) => ({
-        idSystem: String(item.id_equipment),
-        receivedAt: new Date(item.received_at),
-        reason: item.reason,
-        raw: item.raw,
-      })),
-    };
+    return { ...page, items: page.items.map(mapRejected) };
   }
 
   async getSystemReadingStats(
     systemId: string,
     query: ReadingStatsQuery,
   ): Promise<ReadingStatsRow[]> {
-    const suffix = statsParams(query).toString();
-    const { data: rows } = await httpClient.get<ReadingStatsDto[]>(
-      `/equipment/${encodeURIComponent(systemId)}/readings/stats${suffix ? `?${suffix}` : ""}`,
+    const rows = await this.getValidated(
+      withQuery(
+        `/equipment/${encodeURIComponent(systemId)}/readings/stats`,
+        statsParams(query),
+      ),
+      readingStatsDtoSchema.array(),
     );
     return rows.map(mapStats);
   }
@@ -159,9 +148,12 @@ export class SensorReadingService implements SensorReadingsRepository {
     lineId: string,
     query: ReadingStatsQuery,
   ): Promise<ReadingStatsRow[]> {
-    const suffix = statsParams(query).toString();
-    const { data: rows } = await httpClient.get<ReadingStatsDto[]>(
-      `/lines/${encodeURIComponent(lineId)}/readings/stats${suffix ? `?${suffix}` : ""}`,
+    const rows = await this.getValidated(
+      withQuery(
+        `/lines/${encodeURIComponent(lineId)}/readings/stats`,
+        statsParams(query),
+      ),
+      readingStatsDtoSchema.array(),
     );
     return rows.map(mapStats);
   }
@@ -169,10 +161,11 @@ export class SensorReadingService implements SensorReadingsRepository {
   async getSystemOperationalStatus(
     systemId: string,
   ): Promise<SystemOperationalStatus> {
-    const { data } = await httpClient.get<SystemStatusDto>(
+    const dto = await this.getValidated(
       `/equipment/${encodeURIComponent(systemId)}/status`,
+      systemStatusDtoSchema,
     );
-    return mapStatus(data);
+    return mapStatus(dto);
   }
 
   async updateSystemOperationalStatus(
@@ -180,28 +173,29 @@ export class SensorReadingService implements SensorReadingsRepository {
     status: RawSystemStatus,
   ): Promise<SystemOperationalStatus> {
     const url = `/equipment/${encodeURIComponent(systemId)}/status`;
-    await httpClient.put(url, { operational_status: status });
-    const { data } = await httpClient.get<SystemStatusDto>(url);
-    return mapStatus(data);
+    await this.http.put<unknown>(url, { operational_status: status });
+    const dto = await this.getValidated(url, systemStatusDtoSchema);
+    return mapStatus(dto);
   }
 
   async listLineSystemStatus(
     lineId: string,
   ): Promise<SystemOperationalStatus[]> {
-    const { data: items } = await httpClient.get<SystemStatusDto[]>(
+    const rows = await this.getValidated(
       `/lines/${encodeURIComponent(lineId)}/equipment-status`,
+      systemStatusDtoSchema.array(),
     );
-    return items.map(mapStatus);
+    return rows.map(mapStatus);
   }
 
   async ingestReadings(
     systemId: string,
     readings: IngestReadingInput[],
   ): Promise<IngestReadingsResult> {
-    const { data } = await httpClient.post<IngestReadingsResult>(
+    return this.postValidated(
       `/equipment/${encodeURIComponent(systemId)}/readings`,
       { readings },
+      ingestResultSchema,
     );
-    return data;
   }
 }

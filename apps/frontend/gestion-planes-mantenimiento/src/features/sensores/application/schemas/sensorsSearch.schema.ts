@@ -13,5 +13,3 @@ export const sensorsSearchSchema = z
     range: "24h",
     metric: "vibration",
   });
-
-export type SensorsSearch = z.infer<typeof sensorsSearchSchema>;

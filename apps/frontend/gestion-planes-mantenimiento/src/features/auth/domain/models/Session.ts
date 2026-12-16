@@ -1,4 +1,4 @@
-import type { SessionUser } from "./SessionUser";
+import type { SessionUser } from "#/shared/domain/auth/SessionUser";
 
 export interface Session {
   user: SessionUser;

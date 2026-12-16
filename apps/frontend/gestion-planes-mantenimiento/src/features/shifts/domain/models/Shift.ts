@@ -1,7 +1,8 @@
-export interface ShiftOperator {
+interface ShiftOperator {
   id: string;
   name: string;
-  compliance: number | null;
+  /** Tareas con intervención / tareas de sus planes asignados (0 % si no hay). */
+  compliance: number;
 }
 
 export interface Shift {
@@ -9,10 +10,10 @@ export interface Shift {
   name: string;
   operators: ShiftOperator[];
   lineNames: string[];
-  /** Suma de planes activos de sus operarios; null si no hay acceso. */
-  activePlans: number | null;
+  /** Planes aprobados o en ejecución asignados a sus operarios. */
+  activePlans: number;
   /** Promedio de cumplimiento de los operarios del turno. */
-  averageCompliance: number | null;
-  /** Suma de reinspecciones de sus operarios; null si no hay acceso. */
-  reinspections: number | null;
+  averageCompliance: number;
+  /** Reinspecciones solicitadas por sus operarios. */
+  reinspections: number;
 }

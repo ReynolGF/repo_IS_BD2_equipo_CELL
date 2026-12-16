@@ -1,4 +1,4 @@
-import type { Role } from "#/features/auth/domain/models/Role";
+import type { Role } from "#/shared/domain/auth/Role";
 import type { InterventionResult } from "#/shared/types/domain";
 import type {
   CompatManualResult,

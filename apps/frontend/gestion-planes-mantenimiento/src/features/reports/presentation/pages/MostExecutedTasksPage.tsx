@@ -1,28 +1,42 @@
 import { Badge } from "#/shared/components/Badge";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
-import {
-  CriticalityBadge,
-  TaskTypeBadge,
-} from "#/shared/components/DomainBadge";
-import { ErrorState, LoadingState } from "#/shared/components/States";
+import { CriticalityBadge, TaskTypeBadge } from "#/shared/components/DomainBadge";
 import { formatDateTime } from "#/shared/utils/formatDateTime";
 import { formatNumber } from "#/shared/utils/formatNumber";
 import type { ExecutedTaskReportRow } from "../../domain/entities/reports";
-import { EquipmentSeverityChart } from "../components/charts";
-import { ReportLayout } from "../components/ReportLayout";
+import { EquipmentSeverityChart } from "../components/charts/EquipmentSeverityChart";
+import { ReportPageTemplate } from "../components/ReportPageTemplate";
 import { ReportSummary } from "../components/ReportSummary";
-import { useMostExecutedTasksReport } from "../hooks/useMostExecutedTasksReport";
-import { useReportFilters } from "../hooks/useReportFilters";
+import { useMostExecutedTasksReport } from "../hooks/reportHooks";
+import { useReportPage } from "../hooks/useReportPage";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
 
 export function MostExecutedTasksPage() {
-  const filters = useReportFilters();
-  const reportQuery = useMostExecutedTasksReport(filters.lineId, filters.days);
-  const report = reportQuery.data;
+  const {
+    filters,
+    reportQuery,
+    report,
+    setTableSort,
+    isExporting,
+    exportDisabled,
+    handleExportPdf,
+  } = useReportPage({
+    kind: "most-executed-tasks",
+    useReport: useMostExecutedTasksReport,
+    initialSort: { key: "executions", direction: "desc" },
+    buildPdfContext: ({ lineId, lineIds, sort }) => ({
+      lineId,
+      lineIds,
+      sort,
+    }),
+    exportDisabled: ({ isPending, lineId, lineCount }) =>
+      isPending || (!lineId && lineCount === 0),
+  });
+
   const disclaimer =
-    "Datos recalculados desde los planes, tareas e intervenciones del backend para el período seleccionado (intervenciones registradas en la ventana). Se muestran hasta 100 tareas por línea, con técnico creador, planes donde aparece la tarea y fecha de la última ejecución. El backend no guarda duración ni fecha de creación de las tareas.";
+    "Datos recalculados desde los planes, tareas e intervenciones del backend para el período seleccionado (intervenciones registradas en la ventana). Se muestran hasta 100 tareas por línea, con técnico creador, planes donde aparece la tarea y fecha de la última ejecución.";
 
   const columns: Column<ExecutedTaskReportRow>[] = [
     {
@@ -70,7 +84,7 @@ export function MostExecutedTasksPage() {
       align: "center",
       render: (row) =>
         row.complianceRate === null
-          ? "No disponible"
+          ? "—"
           : `${formatNumber(row.complianceRate, 1)}%`,
     },
     {
@@ -118,7 +132,7 @@ export function MostExecutedTasksPage() {
             {row.planCodes.join(", ")}
           </span>
         ) : (
-          <span className={styles.strongCell}>No disponible</span>
+          <span className={styles.strongCell}>—</span>
         ),
     },
     {
@@ -127,32 +141,26 @@ export function MostExecutedTasksPage() {
       accessor: (row) => row.lastExecutedAt,
       sortable: true,
       render: (row) =>
-        row.lastExecutedAt ? formatDateTime(row.lastExecutedAt) : "No disponible",
+        row.lastExecutedAt ? formatDateTime(row.lastExecutedAt) : "—",
     },
   ];
 
   return (
-    <ReportLayout
+    <ReportPageTemplate
+      filters={filters}
+      reportQuery={reportQuery}
+      report={report}
+      onExportPdf={handleExportPdf}
+      isExporting={isExporting}
+      exportDisabled={exportDisabled}
       reportLabel="Reporte 02 · Tareas ejecutadas"
       title="Tareas más ejecutadas en planes finales"
       description="Ranking de tareas por ejecuciones registradas en planes finales, con criticidad, tipo y sistema."
-      lineId={filters.lineId}
-      days={filters.days}
-      lineOptions={filters.lineOptions}
-      onFilterChange={filters.update}
       disclaimer={disclaimer}
+      loadingLabel="Calculando tareas ejecutadas."
+      errorMessage="No fue posible calcular las tareas ejecutadas."
     >
-      {reportQuery.isPending ? (
-        <LoadingState label="Calculando tareas ejecutadas." />
-      ) : null}
-      {reportQuery.isError ? (
-        <ErrorState
-          message="No fue posible calcular las tareas ejecutadas."
-          onRetry={() => void reportQuery.refetch()}
-        />
-      ) : null}
-
-      {report ? (
+      {(report) => (
         <>
           <ReportSummary
             items={[
@@ -193,8 +201,8 @@ export function MostExecutedTasksPage() {
               <div>
                 <h2 className={sharedStyles.panelTitle}>Ranking de tareas</h2>
                 <p className={sharedStyles.panelSubtitle}>
-                  El orden cambia con el filtro de línea; el backend no filtra
-                  por período.
+                  El orden cambia con el filtro de línea y el período
+                  seleccionado.
                 </p>
               </div>
               <Badge tone="neutral">{report.rows.length} tareas</Badge>
@@ -209,12 +217,13 @@ export function MostExecutedTasksPage() {
                 getRowId={(row) => `${row.lineName}-${row.taskId}`}
                 caption="Tareas más ejecutadas en planes finales"
                 initialSort={{ key: "executions", direction: "desc" }}
+                onSortChange={setTableSort}
                 emptyMessage="No hay ejecuciones para los filtros seleccionados."
               />
             </div>
           </section>
         </>
-      ) : null}
-    </ReportLayout>
+      )}
+    </ReportPageTemplate>
   );
 }

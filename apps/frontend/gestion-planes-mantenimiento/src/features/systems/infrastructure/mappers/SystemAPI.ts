@@ -33,16 +33,14 @@ const statusMap: Record<
 /**
  * Convierte un equipo del backend al modelo ``System`` del frontend.
  *
- * ``code`` y ``criticality`` no existen en la API, así que quedan en ``null`` y la interfaz
- * muestra el aviso correspondiente. Los nombres de línea se resuelven con ``GET /lines`` usando
- * los ``line_ids`` reales.
+ * La criticidad se calcula en el servicio con las lecturas de sensores. Los nombres de línea se
+ * resuelven con ``GET /lines`` usando los ``line_ids`` reales.
  */
 export class SystemMapper {
   static toDomain(
     api: EquipmentAPI,
     lines: LineLookupAPI[],
     criticality: System["criticality"] = null,
-    criticalityNote: string | null = null,
   ): System {
     const lineIds = api.line_ids.map((id) => String(id));
     const lineNames = lineIds
@@ -52,13 +50,12 @@ export class SystemMapper {
     return {
       id: String(api.id_equipment),
       name: api.name,
-      code: null,
+      description: api.description,
       lineId: lineIds[0] ?? "",
       lineName: lineNames.length > 0 ? lineNames.join(", ") : "Sin línea asignada",
       lineIds,
       lineNames,
       criticality,
-      criticalityNote,
       status: statusMap[api.operational_status],
       statusUpdatedAt: new Date(api.status_date),
     };

@@ -31,7 +31,7 @@ function round(value: number, decimals: number): number {
  * Valor simulado y determinista por sistema, sensor y segundo.
  * Se mantiene dentro de los rangos plausibles que valida el backend.
  */
-export function simulatedSensorValue(
+function simulatedSensorValue(
   systemId: string,
   sensorType: RawSensorType,
   timestampMs: number,

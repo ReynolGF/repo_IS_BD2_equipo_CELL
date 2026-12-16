@@ -1,8 +1,5 @@
 import { CRITICALITY_LABELS } from "#/shared/types/domain";
-import {
-  CRITICALITY_COLORS,
-  CRITICALITY_DISPLAY_ORDER,
-} from "./chartTheme";
+import { CRITICALITY_COLORS, CRITICALITY_DISPLAY_ORDER } from "./chartTheme";
 import type { PlanSystemDatum, SeverityCounts } from "./chartTypes";
 import styles from "../../styles/report-charts.module.css";
 
@@ -24,12 +21,7 @@ export function SystemSeverityChart({
       system.counts !== null,
   );
   if (!hasCounts) {
-    return (
-      <p className={styles.chartEmpty}>
-        No disponible: el backend no desglosa la criticidad por sistema dentro
-        de cada plan.
-      </p>
-    );
+    return null;
   }
   const max = Math.max(
     1,

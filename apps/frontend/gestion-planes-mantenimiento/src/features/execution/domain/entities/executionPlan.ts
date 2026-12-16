@@ -1,8 +1,4 @@
-import type {
-  Criticality,
-  InterventionResult,
-  TaskType,
-} from "#/shared/types/domain";
+import type { Criticality, InterventionResult, TaskType } from "#/shared/types/domain";
 
 export type ExecutionStatus = "asignado" | "en-ejecucion" | "completado";
 
@@ -21,6 +17,12 @@ export interface ExecutionTask {
 }
 
 export type CompatManualResult = "confirmed" | "corrected" | "discarded";
+
+export const MANUAL_RESULT_LABELS: Record<CompatManualResult, string> = {
+  confirmed: "Confirmado (conforme)",
+  corrected: "Corregido",
+  discarded: "Descartado",
+};
 
 export interface ExecutionReinspection {
   id: string;
@@ -74,7 +76,7 @@ export interface OperatorLine {
   process: string;
 }
 
-export interface OperatorPlanSummary {
+interface OperatorPlanSummary {
   id: string;
   code: string;
   lineId: string;

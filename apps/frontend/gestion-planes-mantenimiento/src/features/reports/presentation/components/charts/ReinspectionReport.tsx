@@ -1,16 +1,15 @@
 import { CRITICALITY_LABELS, TASK_TYPE_LABELS } from "#/shared/types/domain";
-import type { Criticality } from "#/shared/types/domain";
-import { CRITICALITY_COLORS, TASK_TYPE_COLORS } from "./chartTheme";
 import type {
-  ComplianceDatum,
-  LineReinspectionDatum,
-  ReinspectionGapDatum,
-  ReinspectionTaskDatum,
-} from "./chartTypes";
+  LineReinspectionBullet,
+  LineReinspectionSection,
+  ReinspectionGapRow,
+  ReinspectionTaskRow,
+} from "../../../domain/entities/reports";
+import { CRITICALITY_COLORS, TASK_TYPE_COLORS } from "./chartTheme";
 import styles from "../../styles/report-charts.module.css";
 
 interface ReinspectionReportProps {
-  lines: LineReinspectionDatum[];
+  lines: LineReinspectionSection[];
 }
 
 /**
@@ -35,7 +34,7 @@ export function ReinspectionReport({ lines }: ReinspectionReportProps) {
   );
 }
 
-function LineReinspectionCard({ line }: { line: LineReinspectionDatum }) {
+function LineReinspectionCard({ line }: { line: LineReinspectionSection }) {
   return (
     <article className={styles.lineInsightCard}>
       <header className={styles.lineInsightHead}>
@@ -105,8 +104,7 @@ function LineReinspectionCard({ line }: { line: LineReinspectionDatum }) {
             </div>
           ) : (
             <p className={styles.chartEmpty}>
-              No disponible: el backend no desglosa el cumplimiento por tipo de
-              tarea.
+              Sin intervenciones por tipo de tarea en el período.
             </p>
           )}
         </section>
@@ -165,7 +163,7 @@ function LineReinspectionCard({ line }: { line: LineReinspectionDatum }) {
 function BulletChart({
   bullets,
 }: {
-  bullets: Array<ComplianceDatum & { criticality: Criticality }>;
+  bullets: LineReinspectionBullet[];
 }) {
   return (
     <div className={styles.bulletChart}>
@@ -207,7 +205,7 @@ function TaskTable({
   tasks,
   lineName,
 }: {
-  tasks: ReinspectionTaskDatum[];
+  tasks: ReinspectionTaskRow[];
   lineName: string;
 }) {
   return (
@@ -269,7 +267,7 @@ function TaskTable({
   );
 }
 
-function GapRow({ gap }: { gap: ReinspectionGapDatum }) {
+function GapRow({ gap }: { gap: ReinspectionGapRow }) {
   const left = Math.min(gap.operatorRate, gap.shiftAverage);
   const width = Math.abs(gap.operatorRate - gap.shiftAverage);
 

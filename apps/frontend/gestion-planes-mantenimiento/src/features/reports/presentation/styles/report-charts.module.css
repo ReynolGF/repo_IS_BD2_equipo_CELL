@@ -1130,18 +1130,6 @@
   }
 }
 
-@media print {
-  .planPerformance,
-  .lineInsightCard {
-    break-inside: avoid;
-    box-shadow: none;
-  }
-
-  .chartEmpty {
-    min-height: 80px;
-  }
-}
-
 .planPerformanceMeta {
   display: flex;
   flex-wrap: wrap;

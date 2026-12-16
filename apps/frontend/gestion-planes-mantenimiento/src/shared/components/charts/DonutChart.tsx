@@ -1,6 +1,6 @@
 import styles from "./charts.module.css";
 
-export interface DonutDatum {
+interface DonutDatum {
   label: string;
   value: number;
   color: string;

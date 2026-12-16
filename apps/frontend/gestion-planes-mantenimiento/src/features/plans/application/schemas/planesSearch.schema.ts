@@ -8,5 +8,3 @@ export const plansSearchSchema = z
     line: z.string().catch(""),
   })
   .catch({ view: "board", q: "", status: "", line: "" });
-
-export type PlansSearch = z.infer<typeof plansSearchSchema>;

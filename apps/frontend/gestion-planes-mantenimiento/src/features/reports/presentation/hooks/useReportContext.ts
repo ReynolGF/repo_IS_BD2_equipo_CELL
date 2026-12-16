@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useAuthorization } from "#/features/auth";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import type { ReportDays, ReportFilter } from "../../domain/entities/reports";
 
 export function useReportContext(lineId: string, days: ReportDays) {

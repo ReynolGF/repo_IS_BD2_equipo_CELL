@@ -1,13 +1,10 @@
-import type {
-  InterventionResult,
-  Criticality,
-  TaskType,
-} from "#/shared/types/domain";
+import { INTERVENTION_RESULT_FROM_API } from "#/shared/domain/interventionResults";
+import type { PlanStatus } from "#/shared/types/domain";
+import { formatPlanCode } from "#/shared/utils/formatPlanCode";
 import type {
   Plan,
   PlanAssignedOperator,
   PlanReview,
-  PlanStatus,
   PlanTask,
   PlanValidation,
 } from "../../domain/entities/plan";
@@ -29,18 +26,6 @@ const statusMap: Record<PlanStatusAPI, PlanStatus> = {
   in_execution: "en-ejecucion",
   completed: "completado",
 };
-
-export const resultMap: Record<PlanInterventionAPI["result"], InterventionResult> = {
-  fulfilled: "conforme",
-  partial: "con-observaciones",
-  unfulfilled: "no-ejecutada",
-};
-
-export function makeCode(idPlan: number, creationDate: string): string {
-  const year = new Date(creationDate).getFullYear();
-  if (!Number.isFinite(year)) return `PM-${idPlan}`;
-  return `PM-${year}-${String(idPlan).padStart(3, "0")}`;
-}
 
 function latestInterventions(
   interventions: PlanInterventionAPI[],
@@ -69,12 +54,14 @@ function toTask(
     title: api.description,
     equipmentId: String(api.id_equipment),
     equipmentName: api.equipment_name,
-    type: api.type as TaskType,
-    criticality: api.criticality_level as Criticality,
+    type: api.type,
+    criticality: api.criticality_level,
     assigneeId: assignee?.id ?? null,
     assigneeName: assignee?.name ?? null,
     completed: Boolean(intervention),
-    result: intervention ? resultMap[intervention.result] : null,
+    result: intervention
+      ? INTERVENTION_RESULT_FROM_API[intervention.result]
+      : null,
     completedAt: intervention?.occurred_at ?? null,
   };
 }
@@ -128,7 +115,7 @@ export class PlanMapper {
 
     return {
       id: String(plan.id_plan),
-      code: makeCode(plan.id_plan, plan.creation_date),
+      code: formatPlanCode(plan.id_plan, plan.creation_date),
       lineId: String(plan.id_line),
       lineName: plan.line_name,
       createdAt: plan.creation_date,
@@ -137,7 +124,7 @@ export class PlanMapper {
         plan.status === "approved" && assignedOperators.length > 0
           ? "asignado"
           : statusMap[plan.status],
-      criticality: plan.criticality_level as Criticality,
+      criticality: plan.criticality_level,
       parameters: {
         preventiveShare: plan.preventive_percentage,
         correctiveShare: plan.corrective_percentage,

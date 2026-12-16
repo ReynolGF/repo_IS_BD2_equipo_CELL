@@ -291,9 +291,23 @@
 }
 
 .submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 48px;
+  border: none;
   border-radius: 12px;
+  background: var(--primary);
+  color: var(--text-on-primary);
   font-size: var(--text-base);
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: var(--shadow-primary);
+}
+
+.submit:disabled {
+  cursor: wait;
 }
 
 .divider {
@@ -427,4 +441,17 @@
   .demoGrid {
     grid-template-columns: 1fr;
   }
+}
+
+.formEyebrow {
+  color: var(--primary);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.fieldErrorText {
+  display: block;
+  margin-top: 6px;
 }

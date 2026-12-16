@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useAuthorization } from "#/features/auth";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import type { ExecutionScope } from "../../domain/repositories/ExecutionRepository";
 
 export function useExecutionScope(): ExecutionScope | null {

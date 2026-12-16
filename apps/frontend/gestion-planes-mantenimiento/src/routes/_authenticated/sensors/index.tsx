@@ -1,32 +1,15 @@
-import { sensorsSearchSchema } from "#/features/sensores/application/schemas/sensorsSearch.schema";
+import { createFileRoute } from "@tanstack/react-router";
 import {
-  SensorsPage,
-  type SensorsSearch,
-} from "#/features/sensores/presentation/pages/SensorsPage";
-import { PermissionGate } from "#/shared/layout/PermissionGate";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+  sensorsSearchSchema,
+} from "#/features/sensores/application/schemas/sensorsSearch.schema";
+import {
+  SensorsRoutePage,
+} from "#/features/sensores/presentation/pages/SensorsRoutePage";
+import type { SensorsSearch } from "#/features/sensores/presentation/pages/SensorsPage";
 
 export const Route = createFileRoute("/_authenticated/sensors/")({
   validateSearch: (search: Record<string, unknown>): SensorsSearch =>
     sensorsSearchSchema.parse(search),
-  component: RouteComponent,
+  staticData: { permission: "sensors.view" },
+  component: SensorsRoutePage,
 });
-
-function RouteComponent() {
-  const search = Route.useSearch();
-  const navigate = useNavigate();
-  return (
-    <PermissionGate permission="sensors.view">
-      <SensorsPage
-        search={search}
-        onSearchChange={(patch) =>
-          void navigate({
-            to: "/sensors",
-            search: { ...search, ...patch },
-            replace: true,
-          })
-        }
-      />
-    </PermissionGate>
-  );
-}

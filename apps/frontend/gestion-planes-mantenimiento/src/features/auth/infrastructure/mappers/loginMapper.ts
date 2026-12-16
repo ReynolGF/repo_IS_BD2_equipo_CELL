@@ -1,5 +1,5 @@
-import type { Role } from "../../domain/models/Role";
-import type { SessionUser } from "../../domain/models/SessionUser";
+import type { Role } from "#/shared/domain/auth/Role";
+import type { SessionUser } from "#/shared/domain/auth/SessionUser";
 
 /** Usuario tal como lo devuelve ``GET /auth/me`` del backend FastAPI. */
 export interface UserAPI {
@@ -17,7 +17,13 @@ export interface UserAPI {
   id_admin?: number | null;
 }
 
-const ApiRoles: Record<UserAPI["occupation"], Role> = {
+export interface LineAccess {
+  lineIds: string[];
+  generateLineIds?: string[];
+  validateLineIds?: string[];
+}
+
+const API_ROLES: Record<UserAPI["occupation"], Role> = {
   administrator: "admin",
   plant_manager: "boss",
   technician: "technician",
@@ -25,19 +31,27 @@ const ApiRoles: Record<UserAPI["occupation"], Role> = {
 };
 
 /** Convierte el usuario de la API al usuario de sesión del frontend. */
-export const loginMapper = (
+export function loginMapper(
   user: UserAPI,
-  lineIds: string[] = [],
-): SessionUser => {
+  access: LineAccess = { lineIds: [] },
+): SessionUser {
   return {
     id: String(user.id_user),
     name: user.name,
     email: user.email,
-    role: ApiRoles[user.occupation] as Role,
-    lineIds,
-    technicianId:
-      user.id_technician != null ? String(user.id_technician) : undefined,
-    operatorId:
-      user.id_operator != null ? String(user.id_operator) : undefined,
+    role: API_ROLES[user.occupation],
+    lineIds: access.lineIds,
+    ...(access.generateLineIds
+      ? { generateLineIds: access.generateLineIds }
+      : {}),
+    ...(access.validateLineIds
+      ? { validateLineIds: access.validateLineIds }
+      : {}),
+    ...(user.id_technician != null
+      ? { technicianId: String(user.id_technician) }
+      : {}),
+    ...(user.id_operator != null
+      ? { operatorId: String(user.id_operator) }
+      : {}),
   };
-};
+}

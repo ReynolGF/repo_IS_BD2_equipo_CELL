@@ -1,16 +1,15 @@
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { useAuthorization } from "#/features/auth";
+import { isOperator } from "#/shared/domain/auth/accessSpecs";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import { Badge } from "#/shared/components/Badge";
 import { Button } from "#/shared/components/Button";
 import { DataTable } from "#/shared/components/DataTable";
 import type { Column } from "#/shared/components/DataTable";
 import { InterventionResultBadge } from "#/shared/components/DomainBadge";
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-} from "#/shared/components/States";
+import { EmptyState } from "#/shared/components/EmptyState";
+import { ErrorState } from "#/shared/components/ErrorState";
+import { LoadingState } from "#/shared/components/LoadingState";
 import { formatDateTime } from "#/shared/utils/formatDateTime";
 import type { ExecutionIntervention } from "../../domain/entities/executionPlan";
 import { usePlanInterventions } from "../hooks/usePlanInterventions";
@@ -30,10 +29,10 @@ export function PlanInterventionsPanel({
   allowReinspectionRequest = false,
 }: PlanInterventionsPanelProps) {
   const query = usePlanInterventions(planId);
-  const { user } = useAuthorization();
+  const { user, can } = useAuthorization();
   const [selected, setSelected] = useState<ExecutionIntervention | null>(null);
   const canRequest =
-    allowReinspectionRequest && user?.role === "operator" && user.operatorId;
+    allowReinspectionRequest && can(isOperator) && Boolean(user?.operatorId);
 
   const columns: Column<ExecutionIntervention>[] = [
     {
@@ -90,7 +89,6 @@ export function PlanInterventionsPanel({
             size="small"
             icon={<RotateCcw size={13} aria-hidden="true" />}
             onClick={() => setSelected(row)}
-            data-print-hide
           >
             Solicitar reinspección
           </Button>

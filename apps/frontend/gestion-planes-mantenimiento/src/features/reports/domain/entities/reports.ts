@@ -1,5 +1,4 @@
-import type { Criticality, TaskType } from "#/shared/types/domain";
-import type { PlanStatus } from "#/features/plans/domain/entities/plan";
+import type { Criticality, PlanStatus, TaskType } from "#/shared/types/domain";
 
 export type ReportDays = 30 | 90 | 365;
 
@@ -8,7 +7,7 @@ export interface ReportFilter {
   days: ReportDays;
 }
 
-export interface ReportChartDatum {
+interface ReportChartDatum {
   label: string;
   value: number;
   color?: string;
@@ -85,6 +84,7 @@ export interface ValidatedPlanReportRow {
   planCreatedByName: string | null;
   planCriticality: Criticality | null;
   lineName: string;
+  reviewerId: string;
   reviewerName: string;
   reviewedAt: Date;
   observations: string;
@@ -100,7 +100,7 @@ export interface ValidatedPlanReport {
   };
 }
 
-export interface OperatorSeverityDatum {
+interface OperatorSeverityDatum {
   name: string;
   assigned: number;
   completed: number;
@@ -144,12 +144,12 @@ export interface PlanPerformanceSystem {
   counts: EquipmentSeverityCounts | null;
 }
 
-export interface PlanPerformanceDistribution {
+interface PlanPerformanceDistribution {
   type: TaskType;
   value: number;
 }
 
-export interface PlanPerformanceSystemShare {
+interface PlanPerformanceSystemShare {
   name: string;
   value: number;
 }
@@ -190,7 +190,7 @@ export interface PlanPerformanceReport {
   };
 }
 
-export interface ComplianceBreakdown {
+interface ComplianceBreakdown {
   total: number;
   completed: number;
   rate: number;
@@ -228,7 +228,7 @@ export interface ReinspectionGapRow {
   shiftOperators: number | null;
 }
 
-export interface ReinspectionCorrelation {
+interface ReinspectionCorrelation {
   interventions: number;
   coefficient: number | null;
   interpretation: string;

@@ -27,19 +27,9 @@
   color: var(--primary);
 }
 
-.kpiDanger {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
 .kpiWarning {
   background: var(--warning-soft);
   color: var(--warning);
-}
-
-.kpiSuccess {
-  background: var(--success-soft);
-  color: var(--success);
 }
 
 .kpi div {
@@ -67,12 +57,6 @@
   font-size: 0.68rem;
   font-weight: 500;
   color: var(--text-muted);
-}
-
-.kpiText {
-  font-size: var(--text-sm) !important;
-  font-weight: 600 !important;
-  white-space: normal !important;
 }
 
 .kpiStatus {

@@ -1,58 +1,3 @@
-.statsRow {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.stat {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 15px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
-  backdrop-filter: blur(16px);
-}
-
-.statIcon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 12px;
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-
-.statSuccess {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.statWarning {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
-.stat strong {
-  display: block;
-  font-size: 1.3rem;
-  font-weight: 680;
-  letter-spacing: -0.03em;
-  color: var(--text);
-  line-height: 1.1;
-}
-
-.stat span {
-  display: block;
-  margin-top: 2px;
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
 .personCell {
   display: flex;
   align-items: center;
@@ -122,14 +67,9 @@
   color: var(--primary);
 }
 
-@media (max-width: 1000px) {
-  .statsRow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .statsRow {
-    grid-template-columns: 1fr;
-  }
+.nameLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }

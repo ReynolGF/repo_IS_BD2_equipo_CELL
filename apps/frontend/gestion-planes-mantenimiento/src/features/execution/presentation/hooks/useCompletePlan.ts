@@ -1,6 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuthorization } from "#/features/auth";
-import { completeExecutionPlan } from "../..";
+import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
+import {
+  executionKeys,
+  planKeys,
+  reportKeys,
+} from "#/shared/query/queryKeys";
+import { invalidateKeys } from "#/shared/query/invalidateKeys";
+import { executionUseCases } from "../../composition";
 
 export function useCompletePlan() {
   const { user } = useAuthorization();
@@ -8,12 +14,13 @@ export function useCompletePlan() {
   return useMutation({
     mutationFn: (planId: string) => {
       if (!user) throw new Error("La sesión no está disponible.");
-      return completeExecutionPlan.execute(user, planId);
+      return executionUseCases.completeExecutionPlan(user, planId);
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["execution"] });
-      void queryClient.invalidateQueries({ queryKey: ["plans"] });
-      void queryClient.invalidateQueries({ queryKey: ["reports"] });
-    },
+    onSuccess: () =>
+      invalidateKeys(queryClient, [
+        executionKeys.all,
+        planKeys.all,
+        reportKeys.all,
+      ]),
   });
 }

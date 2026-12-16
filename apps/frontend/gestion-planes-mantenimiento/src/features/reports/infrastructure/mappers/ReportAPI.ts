@@ -20,14 +20,14 @@ export interface BackendReportQuery {
   order?: "asc" | "desc";
 }
 
-export type BackendReportColumnType =
+type BackendReportColumnType =
   | "text"
   | "number"
   | "percent"
   | "date"
   | "boolean";
 
-export interface BackendReportColumn {
+interface BackendReportColumn {
   key: string;
   label: string;
   type: BackendReportColumnType;
@@ -40,12 +40,12 @@ export interface BackendReportTable {
   rows: Array<Record<string, unknown>>;
 }
 
-export interface BackendReportChartSeries {
+interface BackendReportChartSeries {
   name: string;
   values: Array<number | null>;
 }
 
-export interface BackendReportChart {
+interface BackendReportChart {
   kind: "bar" | "line";
   title: string;
   labels: string[];
@@ -58,19 +58,6 @@ export interface BackendReport {
   filters: Record<string, unknown>;
   tables: BackendReportTable[];
   chart: BackendReportChart | null;
-}
-
-export interface PageAPI<T> {
-  items: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-/** Línea tal como la devuelve ``GET /lines``. */
-export interface LineAPI {
-  id_line: number;
-  name: string;
 }
 
 /** Usuario técnico tal como lo devuelve ``GET /users?occupation=technician``. */
@@ -105,7 +92,7 @@ export interface ReportPlanTaskAPI {
   creator_name: string;
 }
 
-export interface ReportPlanValidationAPI {
+interface ReportPlanValidationAPI {
   id_validation?: number;
   validation_date?: string;
   observations?: string | null;
@@ -117,23 +104,6 @@ export interface ReportPlanValidationAPI {
 export interface ReportPlanDetailAPI extends ReportPlanSummaryAPI {
   tasks: ReportPlanTaskAPI[];
   validations: ReportPlanValidationAPI[];
-}
-
-export interface OperatorPlanItemAPI {
-  assignment_date?: string;
-  plan: ReportPlanSummaryAPI;
-}
-
-export interface OperatorLinePlansAPI {
-  line?: { id_line?: number; name?: string };
-  plans: OperatorPlanItemAPI[];
-}
-
-/** Tarea tal como la devuelve ``GET /lines/{id}/tasks``. */
-export interface LineTaskAPI {
-  id_task: number;
-  id_creator_technician: number;
-  creator_name: string;
 }
 
 export interface ReportInterventionAPI {

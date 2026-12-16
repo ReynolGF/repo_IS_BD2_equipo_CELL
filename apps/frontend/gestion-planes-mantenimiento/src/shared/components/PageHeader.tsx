@@ -29,7 +29,7 @@ export function PageHeader({
         ) : null}
       </div>
       {actions ? (
-        <div className={styles.pageActions} data-print-hide>
+        <div className={styles.pageActions}>
           {actions}
         </div>
       ) : null}

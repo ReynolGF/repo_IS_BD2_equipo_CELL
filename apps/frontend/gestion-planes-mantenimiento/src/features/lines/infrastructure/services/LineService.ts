@@ -1,19 +1,20 @@
 import { ApiError } from "#/shared/errors/ApiError";
-import { HttpClient } from "#/shared/http/httpClient";
+import { BaseHttpService } from "#/shared/http/BaseHttpService";
+import type { HttpClient } from "#/shared/http/httpClient";
 import type { Line } from "../../domain/models/Line";
-import type { CreateLineCommand } from "../../domain/repositories/CreateLineCommand";
-import type { LineRepository } from "../../domain/repositories/LineRepository";
-import type { UpdateLineCommand } from "../../domain/repositories/UpdateLineCommand";
-import { LineMapper, type LineAPI } from "../mappers/LineAPI";
-
-const httpClient = new HttpClient();
-
-interface Page<T> {
-  items: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
+import type {
+  CreateLineCommand,
+  LineRepository,
+  UpdateLineCommand,
+} from "../../domain/repositories/LineRepository";
+import { LineMapper } from "../mappers/LineAPI";
+import {
+  interventionListSchema,
+  lineApiSchema,
+  linePageSchema,
+  operatorLinePlansSchema,
+  planPageSchema,
+} from "../schemas/lineApi.schema";
 
 interface PlanAPI {
   id_plan: number;
@@ -27,19 +28,29 @@ interface PlanAPI {
     | "completed";
 }
 
-interface OperatorLinePlansAPI {
-  line: { id_line: number };
-  plans: Array<{ plan: PlanAPI }>;
+interface LineStats {
+  activePlans: number;
+  compliance: number;
 }
 
 const ACTIVE_PLAN_STATUSES = new Set(["approved", "in_execution"]);
+const INTERVENTION_PLAN_STATUSES = new Set([
+  "approved",
+  "in_execution",
+  "completed",
+]);
 
-export class LineService implements LineRepository {
+export class LineService extends BaseHttpService implements LineRepository {
+  constructor(http: HttpClient) {
+    super(http);
+  }
+
   async createLine(line: CreateLineCommand): Promise<Line> {
-    const { data } = await httpClient.post<LineAPI>("/lines", {
-      name: line.name,
-      production_process: line.process,
-    });
+    const data = await this.postValidated(
+      "/lines",
+      { name: line.name, production_process: line.process },
+      lineApiSchema,
+    );
     return LineMapper.toDomain(data);
   }
 
@@ -48,75 +59,116 @@ export class LineService implements LineRepository {
     if (line.name !== undefined) payload.name = line.name;
     if (line.process !== undefined) payload.production_process = line.process;
 
-    const { data } = await httpClient.patch<LineAPI>(
+    const data = await this.patchValidated(
       `/lines/${line.id}`,
       payload,
+      lineApiSchema,
     );
     return LineMapper.toDomain(data);
   }
 
   async deleteLine(lineId: string): Promise<void> {
-    await httpClient.delete(`/lines/${lineId}`);
+    await this.deleteRequest(`/lines/${lineId}`);
   }
 
   async getLineById(lineId: string): Promise<Line> {
-    const [{ data }, activePlans] = await Promise.all([
-      httpClient.get<LineAPI>(`/lines/${lineId}`),
-      this.loadActivePlanCounts(),
+    const [line, stats] = await Promise.all([
+      this.getValidated(`/lines/${lineId}`, lineApiSchema),
+      this.loadLineStats(),
     ]);
+    const current = stats.get(line.id_line);
     return LineMapper.toDomain(
-      data,
-      activePlans === null ? null : (activePlans.get(data.id_line) ?? 0),
+      line,
+      current?.activePlans ?? 0,
+      current?.compliance ?? 0,
     );
   }
 
   async getAllLines(): Promise<Line[]> {
-    const [{ data }, activePlans] = await Promise.all([
-      httpClient.get<Page<LineAPI>>("/lines?limit=200"),
-      this.loadActivePlanCounts(),
+    const [page, stats] = await Promise.all([
+      this.getValidated("/lines?limit=200", linePageSchema),
+      this.loadLineStats(),
     ]);
-    return data.items.map((line) =>
-      LineMapper.toDomain(
+    return page.items.map((line) => {
+      const current = stats.get(line.id_line);
+      return LineMapper.toDomain(
         line,
-        activePlans === null ? null : (activePlans.get(line.id_line) ?? 0),
-      ),
-    );
+        current?.activePlans ?? 0,
+        current?.compliance ?? 0,
+      );
+    });
   }
 
   /**
-   * Cuenta los planes aprobados o en ejecución por línea.
+   * Calcula por línea los planes activos y el cumplimiento.
    *
-   * Admin, jefe y técnico usan ``GET /plans``. El operario no tiene permiso sobre ese endpoint,
-   * así que se usa ``GET /operators/me/plans``. Si ninguno responde, se devuelve ``null`` para
-   * que la interfaz muestre “No disponible” en vez de un cero falso.
+   * Los planes activos son los aprobados o en ejecución. El cumplimiento es el porcentaje de
+   * intervenciones cumplidas sobre las registradas en los planes finales de la línea; si aún
+   * no hay intervenciones se muestra 0 %. Admin, jefe y técnico usan ``GET /plans``; el operario
+   * usa ``GET /operators/me/plans`` porque no tiene permiso sobre el listado general.
    */
-  private async loadActivePlanCounts(): Promise<Map<number, number> | null> {
+  private async loadLineStats(): Promise<Map<number, LineStats>> {
     const plans = await this.loadPlans();
-    if (plans === null) return null;
+    const stats = new Map<number, LineStats>();
+    const ensure = (idLine: number): LineStats => {
+      const current = stats.get(idLine) ?? { activePlans: 0, compliance: 0 };
+      stats.set(idLine, current);
+      return current;
+    };
 
-    const counts = new Map<number, number>();
     for (const plan of plans) {
       if (ACTIVE_PLAN_STATUSES.has(plan.status)) {
-        counts.set(plan.id_line, (counts.get(plan.id_line) ?? 0) + 1);
+        ensure(plan.id_line).activePlans += 1;
       }
     }
-    return counts;
+
+    const finalPlans = plans.filter((plan) =>
+      INTERVENTION_PLAN_STATUSES.has(plan.status),
+    );
+    const totals = new Map<number, { total: number; fulfilled: number }>();
+    await Promise.all(
+      finalPlans.map(async (plan) => {
+        try {
+          const interventions = await this.getValidated(
+            `/plans/${plan.id_plan}/interventions`,
+            interventionListSchema,
+          );
+          const current = totals.get(plan.id_line) ?? {
+            total: 0,
+            fulfilled: 0,
+          };
+          current.total += interventions.length;
+          current.fulfilled += interventions.filter(
+            (item) => item.result === "fulfilled",
+          ).length;
+          totals.set(plan.id_line, current);
+        } catch {
+          // Sin acceso a las intervenciones del plan no suma al cumplimiento de la línea.
+        }
+      }),
+    );
+
+    for (const [idLine, current] of totals) {
+      ensure(idLine).compliance =
+        current.total > 0
+          ? Math.round((current.fulfilled / current.total) * 100)
+          : 0;
+    }
+    return stats;
   }
 
-  private async loadPlans(): Promise<PlanAPI[] | null> {
+  private async loadPlans(): Promise<PlanAPI[]> {
     try {
-      const { data } = await httpClient.get<Page<PlanAPI>>("/plans?limit=200");
-      return data.items;
+      const page = await this.getValidated("/plans?limit=200", planPageSchema);
+      return page.items;
     } catch (error) {
-      if (!(error instanceof ApiError) || error.statusCode !== 403) return null;
+      if (!(error instanceof ApiError) || error.statusCode !== 403) throw error;
     }
 
-    try {
-      const { data } =
-        await httpClient.get<OperatorLinePlansAPI[]>("/operators/me/plans");
-      return data.flatMap((group) => group.plans.map((item) => item.plan));
-    } catch {
-      return null;
-    }
+    const groups = await this.getValidated(
+      "/operators/me/plans",
+      operatorLinePlansSchema,
+    );
+    return groups.flatMap((group) => group.plans.map((item) => item.plan));
   }
 }

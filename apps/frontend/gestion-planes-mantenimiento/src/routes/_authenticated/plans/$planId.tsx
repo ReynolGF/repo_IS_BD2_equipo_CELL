@@ -1,16 +1,9 @@
-import { PlanDetailPage } from "#/features/plans/presentation/pages/PlanDetailPage";
-import { PermissionGate } from "#/shared/layout/PermissionGate";
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  PlanDetailRoutePage,
+} from "#/features/plans/presentation/pages/PlanDetailRoutePage";
 
 export const Route = createFileRoute("/_authenticated/plans/$planId")({
-  component: RouteComponent,
+  staticData: { permission: "plans.view" },
+  component: PlanDetailRoutePage,
 });
-
-function RouteComponent() {
-  const { planId } = Route.useParams();
-  return (
-    <PermissionGate permission="plans.view">
-      <PlanDetailPage planId={planId} />
-    </PermissionGate>
-  );
-}

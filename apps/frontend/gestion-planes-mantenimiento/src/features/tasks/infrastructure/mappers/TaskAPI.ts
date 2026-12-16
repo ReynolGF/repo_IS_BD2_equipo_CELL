@@ -1,11 +1,10 @@
-import type { Criticality } from "#/shared/types/domain";
-import type { MaintenanceType } from "../../domain/models/MaintenanceType";
+import type { Criticality, TaskType } from "#/shared/types/domain";
 
 /** Tarea tal como la devuelve la API FastAPI. */
 export interface TaskAPI {
   id_task: number;
   description: string;
-  type: MaintenanceType;
+  type: TaskType;
   criticality_level: Criticality;
   id_equipment: number;
   equipment_name: string;

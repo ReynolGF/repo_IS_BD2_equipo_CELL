@@ -1,43 +1,11 @@
 import type {
   Criticality,
   InterventionResult,
+  PlanStatus,
   TaskType,
 } from "#/shared/types/domain";
 
-/** Estados de plan que consume la interfaz. */
-export type PlanStatus =
-  | "borrador"
-  | "pendiente-revision"
-  | "rechazado"
-  | "aprobado"
-  | "asignado"
-  | "en-ejecucion"
-  | "completado";
-
-export const PLAN_STATUS_TONES: Record<
-  PlanStatus,
-  "neutral" | "info" | "success" | "warning" | "danger" | "primary" | "accent"
-> = {
-  borrador: "neutral",
-  "pendiente-revision": "warning",
-  rechazado: "danger",
-  aprobado: "success",
-  asignado: "info",
-  "en-ejecucion": "primary",
-  completado: "success",
-};
-
-export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
-  borrador: "Borrador",
-  "pendiente-revision": "Pendiente de revisión",
-  rechazado: "Rechazado",
-  aprobado: "Aprobado",
-  asignado: "Asignado",
-  "en-ejecucion": "En ejecución",
-  completado: "Completado",
-};
-
-export interface PlanParameters {
+interface PlanParameters {
   /** Porcentaje real de tareas preventivas. */
   preventiveShare: number;
   /** Porcentaje real de tareas correctivas. */

@@ -1,11 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, Download, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "#/shared/components/Button";
 import { PageHeader } from "#/shared/components/PageHeader";
 import { Note } from "#/shared/components/Note";
-import { PrintFooter, PrintHeader } from "#/shared/components/PrintHeader";
-import { usePdfExport } from "#/shared/hooks/usePdfExport";
 import type { ReportDays } from "../../domain/entities/reports";
 import sharedStyles from "#/shared/styles/components.module.css";
 import styles from "../styles/reports.module.css";
@@ -20,8 +18,9 @@ interface ReportLayoutProps {
   onFilterChange: (patch: { lineId?: string; days?: ReportDays }) => void;
   filterControls?: ReactNode;
   disclaimer: string;
-  /** Muchos endpoints de reportes no admiten filtrar por período. */
-  periodAvailable?: boolean;
+  onExportPdf: () => void;
+  isExporting?: boolean;
+  exportDisabled?: boolean;
   children: ReactNode;
 }
 
@@ -35,28 +34,21 @@ export function ReportLayout({
   onFilterChange,
   filterControls,
   disclaimer,
-  periodAvailable = true,
+  onExportPdf,
+  isExporting = false,
+  exportDisabled = false,
   children,
 }: ReportLayoutProps) {
-  const { exportPdf } = usePdfExport();
   const lineName =
     lineOptions.find(([id]) => id === lineId)?.[1] ??
     "Todas las líneas autorizadas";
-  const periodLabel = periodAvailable
-    ? `últimos ${days} días`
-    : "no disponible en el backend";
+  const periodLabel = `últimos ${days} días`;
 
   return (
     <div className={sharedStyles.page}>
-      <Link to="/reports" className={styles.backLink} data-print-hide>
+      <Link to="/reports" className={styles.backLink}>
         <ArrowLeft size={15} aria-hidden="true" /> Todos los reportes
       </Link>
-
-      <PrintHeader
-        title={title}
-        subtitle={reportLabel}
-        filters={[`Línea: ${lineName}`, `Período: ${periodLabel}`]}
-      />
 
       <PageHeader
         eyebrow={reportLabel}
@@ -65,16 +57,22 @@ export function ReportLayout({
         actions={
           <Button
             variant="secondary"
-            icon={<Download size={16} aria-hidden="true" />}
-            onClick={exportPdf}
-            data-print-hide
+            icon={
+              isExporting ? (
+                <Loader2 size={16} className="spin" aria-hidden="true" />
+              ) : (
+                <Download size={16} aria-hidden="true" />
+              )
+            }
+            onClick={onExportPdf}
+            disabled={isExporting || exportDisabled}
           >
-            Exportar PDF
+            {isExporting ? "Generando PDF…" : "Exportar PDF"}
           </Button>
         }
       />
 
-      <div className={sharedStyles.toolbar} data-print-hide>
+      <div className={sharedStyles.toolbar}>
         <div className={sharedStyles.toolbarGroup}>
           <select
             className="select"
@@ -90,33 +88,21 @@ export function ReportLayout({
               </option>
             ))}
           </select>
-          {periodAvailable ? (
-            <select
-              className="select"
-              style={{ width: "auto" }}
-              aria-label="Período del reporte"
-              value={days}
-              onChange={(event) =>
-                onFilterChange({
-                  days: Number(event.target.value) as ReportDays,
-                })
-              }
-            >
-              <option value={30}>últimos 30 días</option>
-              <option value={90}>últimos 90 días</option>
-              <option value={365}>último año</option>
-            </select>
-          ) : (
-            <select
-              className="select"
-              style={{ width: "auto" }}
-              aria-label="Período del reporte no disponible"
-              value="all"
-              disabled
-            >
-              <option value="all">Sin filtro de período (no disponible)</option>
-            </select>
-          )}
+          <select
+            className="select"
+            style={{ width: "auto" }}
+            aria-label="Período del reporte"
+            value={days}
+            onChange={(event) =>
+              onFilterChange({
+                days: Number(event.target.value) as ReportDays,
+              })
+            }
+          >
+            <option value={30}>últimos 30 días</option>
+            <option value={90}>últimos 90 días</option>
+            <option value={365}>último año</option>
+          </select>
           {filterControls}
         </div>
         <span className={styles.filterSummary}>
@@ -127,10 +113,6 @@ export function ReportLayout({
       {children}
 
       <Note>{disclaimer}</Note>
-
-      <div className="print-only">
-        <PrintFooter />
-      </div>
     </div>
   );
 }

@@ -1,15 +1,7 @@
 import { DashboardPage } from "#/features/dashboard/presentation/pages/DashboardPage";
-import { PermissionGate } from "#/shared/layout/PermissionGate";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/")({
-  component: RouteComponent,
+  staticData: { permission: "dashboard.view" },
+  component: DashboardPage,
 });
-
-function RouteComponent() {
-  return (
-    <PermissionGate permission="dashboard.view">
-      <DashboardPage />
-    </PermissionGate>
-  );
-}

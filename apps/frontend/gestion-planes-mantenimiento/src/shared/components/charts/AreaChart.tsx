@@ -1,7 +1,7 @@
 import { useId } from "react";
 import styles from "./charts.module.css";
 
-export interface ChartPoint {
+interface ChartPoint {
   label: string;
   value: number;
 }

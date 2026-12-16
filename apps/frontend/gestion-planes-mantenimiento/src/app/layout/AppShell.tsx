@@ -17,12 +17,8 @@ import { BrandMark } from "#/shared/components/BrandMark";
 import { Avatar } from "#/shared/components/Avatar";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import { useLogout } from "#/features/auth/presentation/hooks/useLogout";
-import {
-  SessionUnavailableState,
-} from "#/features/auth/presentation/components/SessionUnavailableState";
-import {
-  clearPrivateState,
-} from "#/features/auth/presentation/utils/clearPrivateState";
+import { SessionUnavailableState } from "#/features/auth/presentation/components/SessionUnavailableState";
+import { clearPrivateState } from "#/features/auth/presentation/utils/clearPrivateState";
 import { useSessionStore } from "#/features/auth/presentation/store/sessionStore";
 import { ROLES } from "#/shared/domain/auth/Role";
 import { useToastStore } from "../state/toastStore";
@@ -132,7 +128,10 @@ export function AppShell({ children }: PropsWithChildren) {
       ) : null}
       <aside
         id="app-sidebar"
-        className={[styles.sidebar, sidebarOpen ? styles.sidebarOpen : undefined]
+        className={[
+          styles.sidebar,
+          sidebarOpen ? styles.sidebarOpen : undefined,
+        ]
           .filter(Boolean)
           .join(" ")}
         aria-label="Navegación principal"
@@ -224,13 +223,6 @@ export function AppShell({ children }: PropsWithChildren) {
             </button>
             <span className={styles.today}>{todayLabel}</span>
             <NotificationsMenu />
-            <div className={styles.topbarUser}>
-              <Avatar name={user.name} soft />
-              <div>
-                <strong>{user.name.split(" ")[0]}</strong>
-                <span>{ROLES[user.role]}</span>
-              </div>
-            </div>
           </div>
         </header>
 

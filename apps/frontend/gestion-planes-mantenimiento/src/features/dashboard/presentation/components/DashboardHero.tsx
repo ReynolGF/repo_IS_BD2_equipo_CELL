@@ -3,7 +3,13 @@
  */
 
 import { Link } from "@tanstack/react-router";
-import { Activity, ArrowRight, CalendarDays, Factory, Sparkles } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  CalendarDays,
+  Factory,
+  Sparkles,
+} from "lucide-react";
 import { canReadSensors } from "#/shared/domain/auth/accessSpecs";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import type { DashboardSummary } from "../../domain/models/DashboardSummary";
@@ -37,18 +43,14 @@ export function DashboardHero({
   return (
     <section className={styles.hero}>
       <div className={styles.heroCopy}>
-        <span className={styles.heroEyebrow}>
-          <Sparkles size={13} aria-hidden="true" /> Panel de operación ·
-          Planta Sur
-        </span>
         <h1>
           {greeting}, {firstName}.
           <br />
           Tu planta, <span>en control</span>.
         </h1>
         <p>
-          Planes, ejecución y señales de los equipos en una sola lectura. Lo
-          que requiere tu atención está primero.
+          Planes, ejecución y señales de los equipos en una sola lectura. Lo que
+          requiere tu atención está primero.
         </p>
 
         <div className={styles.heroActions}>
@@ -91,10 +93,6 @@ export function DashboardHero({
         </div>
 
         <div className={styles.heroMeta}>
-          <span className={styles.heroLive}>
-            <span className={styles.liveDot} aria-hidden="true" /> Operación
-            conectada
-          </span>
           <span>
             <CalendarDays size={13} aria-hidden="true" /> {todayLabel}
           </span>

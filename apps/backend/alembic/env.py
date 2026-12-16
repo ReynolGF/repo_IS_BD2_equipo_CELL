@@ -15,7 +15,8 @@ config = context.config
 config.set_main_option("sqlalchemy.url", get_settings().sql_database_url.replace("%", "%%"))
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # False: no silenciar los loggers de la aplicación (p. ej. app.core.events) al migrar.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 

@@ -7,14 +7,15 @@ Este documento describe la organización real de directorios y archivos del repo
 
 ```text
 repo_IS_BD2_equipo_CELL/
-├── README.md                      Arranque general (Docker, admin inicial, backend)
+├── README.md                      Arranque general (Docker con frontend + API, seed demo, desarrollo local)
 ├── CONTRIBUTING.md                Convenciones de ramas, commits y PRs
-├── docker-compose.yml             postgres:16, mongo:7, redis:7, api (FastAPI) — frontend comentado
-├── .env.example                   Variables de entorno de ejemplo (BD, JWT, CORS)
+├── docker-compose.yml             postgres:16, mongo:7, redis:7, api (FastAPI) y frontend (Nginx)
+├── .env.example                   Variables de entorno de ejemplo (BD, JWT, CORS, puertos del host, VITE_API_URL)
 ├── package.json / package-lock.json   Dependencia axios declarada en la raíz (ver dependencies.md)
-├── docs/                          Documentación previa del backend (9 archivos .md)
-    ├── backend/Documentación previa del backend (9 archivos .md)
-    └── frontend/Documentación Frontend
+├── docs/                          Documentación del proyecto
+    ├── backend/                   Documentación del backend (guía de demostración, decisiones, etc.)
+    ├── frontend/                  Documentación del frontend
+    └── Documentation.md           Documento técnico unificado
 ├── .github/                       CODEOWNERS, plantillas de issue/PR, workflow backend-ci.yml
 └── apps/
     ├── backend/                   API FastAPI (Python 3.12)
@@ -34,7 +35,7 @@ apps/backend/
 ├── alembic.ini / alembic/         Migraciones (versions/3f1c2a9d7b10_esquema_inicial.py)
 ├── Dockerfile
 ├── app/
-│   ├── main.py                    FastAPI(title, version 0.7.0), CORS, routers, exception handlers
+│   ├── main.py                    FastAPI(title, version 1.0.0), CORS, routers, exception handlers, eventos
 │   ├── api/                       auth, authorizations, deps, equipment, execution, health, lines,
 │   │                              plans, reinspections, reports, sensors, tasks, users
 │   ├── core/                      config (Settings/.env), database, exceptions, security (JWT/bcrypt), text
@@ -50,7 +51,7 @@ apps/backend/
 │   │                              plan_generation, plan_states, reinspections, reports, report_pdf, sensors,
 │   │                              sensor_validation, status_cache, tasks, users
 │   ├── generators/                plan_generator, strategies (proximity / most_critical)
-│   └── scripts/                   create_admin, migrate_sensor_readings
+│   └── scripts/                   create_admin, migrate_sensor_readings, seed_demo, simulate_readings, load_test
 └── tests/
     ├── unit/                      15 archivos de prueba (+ __init__.py): config, deps, health, schemas,
     │                              plan_balance, plan_generator, plan_schemas, report_output, security,
@@ -72,6 +73,9 @@ apps/backend/
 | `vitest.config.ts`                                           | Entorno `jsdom` (URL `http://localhost:8000/`), setup `src/test/setup.ts`, `globals: false`, cobertura V8 con umbrales 85/80/85/85 y reportes `text`, `json-summary`, `html`.    |
 | `tsconfig.json` / `tsconfig.app.json` / `tsconfig.node.json` | Proyecto TS con `paths: { "#/*": ["./src/*"] }`, `target es2023`, `moduleResolution bundler`, `verbatimModuleSyntax`, `noUnusedLocals/Parameters`, `jsx react-jsx`, sin emisión. |
 | `.oxlintrc.json`                                             | Plugins `react`, `typescript`, `oxc`; reglas `react/rules-of-hooks: error` y `react/only-export-components: warn`.                                                               |
+| `Dockerfile`                                                 | Imagen multi-stage del frontend: `node:24-alpine` instala con `npm ci` y compila (`VITE_API_URL` como `ARG`), `nginx:1.27-alpine` sirve `dist/`.                                  |
+| `nginx.conf`                                                 | Fallback del SPA (`try_files $uri $uri/ /index.html`) y caché de `/assets/`.                                                                                                     |
+| `.dockerignore`                                              | Excluye del contexto de build `node_modules`, `dist`, `.tanstack`, `coverage`, logs y `.git`.                                                                                    |
 | `index.html`                                                 | Documento base en `es`, `#app`, título “MantenIA · Planes de mantenimiento”, favicon.                                                                                            |
 | `public/favicon.svg`                                         | Icono.                                                                                                                                                                           |
 | `.tanstack/`                                                 | Artefactos temporales del plugin de rutas.                                                                                                                                       |

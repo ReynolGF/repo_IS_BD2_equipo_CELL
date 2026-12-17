@@ -79,52 +79,86 @@ respuestas, gestión de caché con TanStack Query y control de acceso de UI basa
   activos y fecha local, autorizaciones por línea en técnicos, reinspecciones solo
   `pendiente`/`atendida`, filtrado por todas las líneas de un equipo y textos coherentes
   con las reglas reales.
-- **Backend:** FastAPI 0.7.0 con fases 2–7 implementadas (usuarios/seguridad, líneas/
-  equipos/tareas, planes, ejecución/reinspecciones, sensores/caché, reportes). Las pruebas
-  de integración requieren Docker/PostgreSQL/MongoDB/Redis y, según la documentación
-  previa del equipo, no se habían ejecutado contra servicios reales en el entorno del
-  asistente que las escribió.
+- **Backend:** FastAPI 1.0.0 con fases 2–8 implementadas (usuarios/seguridad, líneas/equipos/
+  tareas, planes, ejecución/reinspecciones, sensores/caché, reportes y cierre con `seed_demo`,
+  `simulate_readings` y `load_test`). Las pruebas de integración requieren
+  Docker/PostgreSQL/MongoDB/Redis (`pytest`).
 - **Estado de validación del frontend tras la alineación:** `oxlint` sin errores,
   `tsc -b` sin errores, `vitest run` 56/56 archivos y 853/853 pruebas, `vite build`
   exitoso.
 
-## Arranque rápido (todo el sistema con Docker)
+## Arranque rápido: toda la aplicación con Docker (recomendado)
 
-Requisitos: Git y Docker (con Compose).
+Requisitos: Git y Docker Desktop con Docker Compose (en Windows, backend WSL 2).
 
 ```bash
 git clone <url-del-repo>
 cd <repo>
-cp .env.example .env
-docker compose up --build
+cp .env.example .env                    # Windows: copy .env.example .env
+docker compose up --build -d
 ```
 
-| URL                                | Qué es                                   |
-| ---------------------------------- | ---------------------------------------- |
-| http://localhost:8000/health       | La API está viva                         |
-| http://localhost:8000/health/ready | Conexión con PostgreSQL, MongoDB y Redis |
-| http://localhost:8000/docs         | Documentación Swagger                    |
+| Servicio   | URL / puerto              | Qué es                                                     |
+| ---------- | ------------------------- | ---------------------------------------------------------- |
+| `frontend` | http://localhost:3000     | SPA React compilada y servida por Nginx                    |
+| `api`      | http://localhost:8000     | API FastAPI; Swagger en http://localhost:8000/docs         |
+| `api`      | http://localhost:8000/health/ready | Comprueba PostgreSQL, MongoDB y Redis            |
+| `postgres` | `localhost:5433` (host)   | PostgreSQL 16 (desde Docker se usa `postgres:5432`)        |
+| `mongo`    | `localhost:27018` (host)  | MongoDB 7 (desde Docker se usa `mongo:27017`)              |
+| `redis`    | `localhost:6380` (host)   | Redis 7 (desde Docker se usa `redis:6379`)                 |
 
-En Windows, usar `copy .env.example .env` en lugar de `cp`.
+El frontend se compila con `VITE_API_URL=http://localhost:8000` (configurable en `.env`; si cambia
+la URL pública de la API hay que reconstruir con `docker compose up --build -d`). Los puertos del
+host para las bases (`POSTGRES_HOST_PORT`, `MONGO_HOST_PORT`, `REDIS_HOST_PORT`) evitan chocar con
+instalaciones locales como PostgreSQL en 5432.
 
-### Crear el primer administrador
-
-Solo un administrador puede crear usuarios, así que el primero se crea por consola (pide la
-contraseña sin mostrarla):
+### Datos de demostración
 
 ```bash
-docker compose exec api python -m app.scripts.create_admin --name "Ana Pérez" --email ana@planta.com
+docker compose exec api python -m app.scripts.seed_demo
+docker compose exec api python -m app.scripts.simulate_readings --hours 24 --interval-seconds 60
 ```
 
-Después, en http://localhost:8000/docs: `POST /auth/login`, copiar el `access_token` y pulsar
-**Authorize** para probar el resto de endpoints. Más detalles en
-[docs/seguridad-y-usuarios.md](docs/seguridad-y-usuarios.md).
+`seed_demo` crea 8 usuarios, 2 líneas, 4 equipos, 12 tareas, 2 planes, intervenciones y una
+reinspección; `simulate_readings` genera lecturas históricas de sensores. Ambos son idempotentes.
 
-## Desarrollo del backend (sin Docker para la API)
+Cuentas de demostración (contraseña común `demo-clave-1`, configurable con `--password`); los
+botones de cuenta demo del login autocompletan estas mismas credenciales:
 
-Levantar solo las bases de datos y ejecutar la API en local:
+| Perfil         | Correo                |
+| -------------- | --------------------- |
+| Administrador  | `admin@demo.cell`     |
+| Jefe de planta | `jefe@demo.cell`      |
+| Técnico        | `tecnico1@demo.cell`  |
+| Operario       | `operario1@demo.cell` |
+
+También se pueden crear administradores adicionales con
+`docker compose exec api python -m app.scripts.create_admin --name "Ana Pérez" --email ana@planta.com`.
+
+### Comandos útiles
 
 ```bash
+docker compose ps
+docker compose logs -f api frontend
+docker compose stop                  # detener sin borrar datos
+docker compose up -d                 # volver a arrancar
+docker compose up --build -d         # reconstruir tras cambios de código o .env
+docker compose down                  # quitar contenedores (conserva volúmenes)
+docker compose down -v               # quitar contenedores y borrar bases de datos
+```
+
+Para producción, definir `APP_ENV=production` y una `SECRET_KEY` propia de al menos 32 caracteres;
+sin ella la API no arranca. Ajustar también `CORS_ORIGINS` y `VITE_API_URL` al dominio real.
+
+## Desarrollo sin Docker para la aplicación (opcional)
+
+### Backend local
+
+Con las bases levantadas con Docker (puertos del host 5433, 27018 y 6380 por defecto, definidos en
+`.env.example`):
+
+```bash
+copy .env.example .env          # una sola vez
 docker compose up -d postgres mongo redis
 
 cd apps/backend
@@ -145,7 +179,7 @@ pytest                        # todas (las de integración requieren Docker)
 pytest -m "not integration"   # solo las unitarias
 ```
 
-## Migraciones de base de datos
+### Migraciones de base de datos
 
 El esquema lo gestiona Alembic (`apps/backend/alembic/versions/`). Con Docker se aplican solas al
 arrancar la API (`alembic upgrade head`). Sin Docker, desde `apps/backend` y con el entorno
@@ -167,28 +201,32 @@ La primera migración (`3f1c2a9d7b10_esquema_inicial.py`) está escrita a mano y
 `tests/integration/test_migrations.py` comprueba que produce exactamente el esquema de los
 modelos; si cambias un modelo sin migración, esa prueba falla.
 
-## Arranque rapido Frontend
+### Frontend local
 
 ```bash
 cd apps/frontend/gestion-planes-mantenimiento
 npm install
-npm run dev
-# Vite en http://localhost:5173 (CORS permitido por .env.example)
+npm run dev                     # Vite en http://localhost:5173 (CORS permitido en .env.example)
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
 
 ## Más información
 
 - Convenciones de ramas, commits y PRs: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Decisiones del backend: [docs/decisiones-backend.md](docs/backend/decisiones-backend.md)
+- Decisiones del backend: [docs/backend/decisiones-backend.md](docs/backend/decisiones-backend.md)
+- Guía de demostración: [docs/backend/guia-de-demostracion.md](docs/backend/guia-de-demostracion.md)
 
 ### Cómo leer documentación Frontend
 
-1. Empezar por [`architecture.md`](./architecture.md) para el mapa mental.
-2. Seguir por [`project-structure.md`](./project-structure.md) y [`routing.md`](./routing.md).
-3. Para desarrollar una funcionalidad: [`functional-modules.md`](./functional-modules.md) →
-   [`data-flows.md`](./data-flows.md) → [`services.md`](./services.md) y [`hooks.md`](./hooks.md).
-4. Para tocar API, autenticación o datos: [`api-integration.md`](./api-integration.md),
-   [`authentication.md`](./authentication.md), [`data-models.md`](./data-models.md).
+1. Empezar por [`architecture.md`](./docs/frontend/architecture.md) para el mapa mental.
+2. Seguir por [`project-structure.md`](./docs/frontend/project-structure.md) y [`routing.md`](./docs/frontend/routing.md).
+3. Para desarrollar una funcionalidad: [`functional-modules.md`](./docs/frontend/functional-modules.md) →
+   [`data-flows.md`](./docs/frontend/data-flows.md) → [`services.md`](./docs/frontend/services.md) y [`hooks.md`](./docs/frontend/hooks.md).
+4. Para tocar API, autenticación o datos: [`api-integration.md`](./docs/frontend/api-integration.md),
+   [`authentication.md`](./docs/frontend/authentication.md), [`data-models.md`](./docs/frontend/data-models.md).
 
 ---
 
@@ -639,14 +677,15 @@ Este documento describe la organización real de directorios y archivos del repo
 
 ```text
 repo_IS_BD2_equipo_CELL/
-├── README.md                      Arranque general (Docker, admin inicial, backend)
+├── README.md                      Arranque general (Docker con frontend + API, seed demo, desarrollo local)
 ├── CONTRIBUTING.md                Convenciones de ramas, commits y PRs
-├── docker-compose.yml             postgres:16, mongo:7, redis:7, api (FastAPI) — frontend comentado
-├── .env.example                   Variables de entorno de ejemplo (BD, JWT, CORS)
+├── docker-compose.yml             postgres:16, mongo:7, redis:7, api (FastAPI) y frontend (Nginx)
+├── .env.example                   Variables de entorno de ejemplo (BD, JWT, CORS, puertos del host, VITE_API_URL)
 ├── package.json / package-lock.json   Dependencia axios declarada en la raíz (ver dependencies.md)
 ├── docs/
-     ├── backend/Documentación previa del backend (9 archivos .md)
-     └── frontend/Documentación Frontend
+     ├── backend/Documentación del backend
+     ├── frontend/Documentación del frontend
+     └── Documentation.md           Documento técnico unificado
 ├── .github/                       CODEOWNERS, plantillas de issue/PR, workflow backend-ci.yml
 └── apps/
     ├── backend/                   API FastAPI (Python 3.12)
@@ -666,7 +705,7 @@ apps/backend/
 ├── alembic.ini / alembic/         Migraciones (versions/3f1c2a9d7b10_esquema_inicial.py)
 ├── Dockerfile
 ├── app/
-│   ├── main.py                    FastAPI(title, version 0.7.0), CORS, routers, exception handlers
+│   ├── main.py                    FastAPI(title, version 1.0.0), CORS, routers, exception handlers, eventos
 │   ├── api/                       auth, authorizations, deps, equipment, execution, health, lines,
 │   │                              plans, reinspections, reports, sensors, tasks, users
 │   ├── core/                      config (Settings/.env), database, exceptions, security (JWT/bcrypt), text
@@ -682,7 +721,7 @@ apps/backend/
 │   │                              plan_generation, plan_states, reinspections, reports, report_pdf, sensors,
 │   │                              sensor_validation, status_cache, tasks, users
 │   ├── generators/                plan_generator, strategies (proximity / most_critical)
-│   └── scripts/                   create_admin, migrate_sensor_readings
+│   └── scripts/                   create_admin, migrate_sensor_readings, seed_demo, simulate_readings, load_test
 └── tests/
     ├── unit/                      15 archivos de prueba (+ __init__.py): config, deps, health, schemas,
     │                              plan_balance, plan_generator, plan_schemas, report_output, security,
@@ -1179,7 +1218,7 @@ flowchart TB
 
 | Componente                | Props | Notas                                                                                                                                                   |
 | ------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LoginPage`               | —     | Página pública; formulario con validación `loginRequestSchema`, cuentas demo que rellenan credenciales (`demo1234`), toast de éxito y navegación a `/`. |
+| `LoginPage`               | -     | Página pública; formulario con validación `loginRequestSchema`, cuentas demo que rellenan credenciales (`admin@demo.cell`, `jefe@demo.cell`, `tecnico1@demo.cell`, `operario1@demo.cell` / `demo-clave-1`), toast de éxito y navegación a `/`. |
 | `LoginBrandPanel`         | —     | Panel de marca estático (features y métricas demostrativas).                                                                                            |
 | `SessionUnavailableState` | —     | Estado de sesión no restaurada sobre `StatusPage`.                                                                                                      |
 
@@ -2544,9 +2583,9 @@ sequenceDiagram
 
 Detalles de `LoginPage`:
 
-- Cuentas de demostración (solo autocompletan correo y contraseña `demo1234`):
-  `admin@plantasur.demo`, `jefe@plantasur.demo`, `tecnico@plantasur.demo`,
-  `operario@plantasur.demo`.
+- Cuentas de demostración (solo autocompletan correo y contraseña `demo-clave-1`; coinciden
+  con las creadas por `seed_demo` del backend): `admin@demo.cell`, `jefe@demo.cell`,
+  `tecnico1@demo.cell`, `operario1@demo.cell`.
 - Validación de formulario con `loginRequestSchema` (correo normalizado a minúsculas y
   contraseña no vacía de hasta 128 caracteres) y `validateForm`; errores por campo y error
   general (`role="alert"`).
@@ -4169,13 +4208,13 @@ limpiar en el futuro (ver [`audit-report.md`](./audit-report.md)).
 
 ## 3. Infraestructura y servicios (`docker-compose.yml`)
 
-| Servicio   | Imagen                 | Puertos                 | Notas                                                                                                                                                                                                                     |
-| ---------- | ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `postgres` | `postgres:16`          | `5432:5432`             | Volumen `pgdata`, healthcheck `pg_isready`; credenciales desde `.env`/valores por defecto.                                                                                                                                |
-| `mongo`    | `mongo:7`              | `27017:27017`           | Volumen `mongodata`, healthcheck `mongosh ping`.                                                                                                                                                                          |
-| `redis`    | `redis:7`              | `6380:6379` (host 6380) | Healthcheck `redis-cli ping`; dentro de Docker la API usa `redis://redis:6379/0`.                                                                                                                                         |
-| `api`      | build `./apps/backend` | `8000:8000`             | `env_file: .env`, URLs internas a `postgres`/`mongo`/`redis`, comando `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload`, volúmenes de `app/` y `alembic/`, depende de servicios healthy. |
-| `frontend` | —                      | —                       | Servicio comentado en el archivo; no hay Dockerfile de frontend.                                                                                                                                                          |
+| Servicio   | Imagen                                                     | Puertos                                | Notas                                                                                                                                                                                                                     |
+| ---------- | ---------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `postgres` | `postgres:16`                                              | `${POSTGRES_HOST_PORT:-5433}:5432`     | Volumen `pgdata`, healthcheck `pg_isready`; credenciales desde `.env`/valores por defecto. El host 5433 evita chocar con PostgreSQL local en 5432; dentro de Docker la API usa `postgres:5432`.                           |
+| `mongo`    | `mongo:7`                                                  | `${MONGO_HOST_PORT:-27018}:27017`      | Volumen `mongodata`, healthcheck `mongosh ping`; dentro de Docker la API usa `mongo:27017`.                                                                                                                               |
+| `redis`    | `redis:7`                                                  | `${REDIS_HOST_PORT:-6380}:6379`        | Healthcheck `redis-cli ping`; dentro de Docker la API usa `redis://redis:6379/0`.                                                                                                                                         |
+| `api`      | build `./apps/backend`                                     | `8000:8000`                            | `env_file: .env`, URLs internas a `postgres`/`mongo`/`redis`, comando `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload`, volúmenes de `app/` y `alembic/`, healthcheck en `/health`, depende de servicios healthy. |
+| `frontend` | build `./apps/frontend/gestion-planes-mantenimiento`      | `3000:80`                              | Imagen multi-stage: `node:24-alpine` ejecuta `npm ci` y `npm run build` con el build arg `VITE_API_URL`; `nginx:1.27-alpine` sirve `dist/`. `nginx.conf` aplica fallback del SPA (`try_files ... /index.html`) y caché a `/assets/`; `.dockerignore` excluye `node_modules`, `dist`, `.tanstack`, `coverage`. Depende de `api` healthy. |
 
 ## 4. Variables de entorno
 
@@ -4184,14 +4223,17 @@ limpiar en el futuro (ver [`audit-report.md`](./audit-report.md)).
 | Variable                                              | Valor de ejemplo                                                              | Uso                                                                   |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `postgres` / `postgres` / `sistema_mantenimiento`                             | Inicialización de PostgreSQL y URLs de Docker Compose.                |
-| `POSTGRES_DATABASE_URL`                               | `postgresql+psycopg://postgres:postgres@localhost:5432/sistema_mantenimiento` | Conexión SQLAlchemy (Docker la sobrescribe a host `postgres`).        |
-| `MONGO_DB_URL`                                        | `mongodb://localhost:27017`                                                   | MongoDB (Docker: `mongodb://mongo:27017`).                            |
+| `POSTGRES_HOST_PORT` / `MONGO_HOST_PORT` / `REDIS_HOST_PORT` | `5433` / `27018` / `6380`                                               | Puertos del host publicados por `docker-compose.yml` para las bases (opcionales; dentro de Docker se usan los nombres de servicio). |
+| `POSTGRES_DATABASE_URL`                               | `postgresql+psycopg://postgres:postgres@localhost:5433/sistema_mantenimiento` | Conexión SQLAlchemy para la API local (Docker la sobrescribe a host `postgres`). |
+| `MONGO_DB_URL`                                        | `mongodb://localhost:27018`                                                   | MongoDB para la API local (Docker: `mongodb://mongo:27017`).          |
 | `MONGO_DB_NAME`                                       | `mantenimiento`                                                               | Base de MongoDB.                                                      |
-| `REDIS_URL`                                           | `redis://localhost:6379/0`                                                    | Redis (Docker: `redis://redis:6379/0`).                               |
+| `REDIS_URL`                                           | `redis://localhost:6380/0`                                                    | Redis para la API local (Docker: `redis://redis:6379/0`).             |
+| `APP_ENV`                                             | `development`                                                                 | `development`/`test` admiten la clave por defecto; otros valores exigen una `SECRET_KEY` propia de al menos 32 caracteres. |
 | `SECRET_KEY`                                          | `change_this_secret_key`                                                      | Firma JWT; **cambiar en entornos no locales** (mínimo 32 caracteres). |
 | `ALGORITHM`                                           | `HS256`                                                                       | Algoritmo JWT.                                                        |
 | `ACCESS_TOKEN_EXPIRE_MINUTES`                         | `60`                                                                          | Expiración del token de acceso.                                       |
 | `CORS_ORIGINS`                                        | `http://localhost:3000,http://localhost:5173`                                 | Orígenes permitidos (separados por comas).                            |
+| `VITE_API_URL`                                        | `http://localhost:8000`                                                       | URL pública de la API que `docker compose` pasa como build arg al frontend. |
 
 `Settings` lee, en este orden de prioridad (el último gana): `<raíz>/.env`,
 `apps/backend/.env` y variables de entorno reales. `_use_psycopg_driver` convierte
@@ -4203,8 +4245,10 @@ limpiar en el futuro (ver [`audit-report.md`](./audit-report.md)).
 | -------------- | ----------------------- | ----------------------------------------------------------------------------------- |
 | `VITE_API_URL` | `http://localhost:8000` | URL base de la API; se valida con Zod al cargar el módulo (`shared/config/env.ts`). |
 
-No hay archivo `.env.example` dentro del frontend; la variable se documenta en
-`shared/config/env.ts`.
+Vite incrusta `VITE_API_URL` en el bundle durante el build. En Docker se pasa como `ARG` desde
+`docker-compose.yml` (`VITE_API_URL` del `.env` raíz o `http://localhost:8000` por defecto); si
+cambia la URL pública de la API hay que reconstruir el frontend (`docker compose up --build -d`).
+Dentro del frontend no hay `.env.example` propio.
 
 ## 5. Entorno verificado
 
@@ -4213,7 +4257,7 @@ No hay archivo `.env.example` dentro del frontend; la variable se documenta en
 | Node.js         | v24.21.0                                                          |
 | npm             | 11.19.0                                                           |
 | SO              | Windows (PowerShell)                                              |
-| Python / Docker | No ejecutados en esta auditoría (solo validaciones del frontend). |
+| Python / Docker | No ejecutados en la auditoría inicial; los archivos Docker del frontend se añadieron y el `docker-compose.yml` se validó como YAML, pero `docker compose up` no se ejecutó porque Docker no estaba instalado en el entorno. |
 
 ---
 

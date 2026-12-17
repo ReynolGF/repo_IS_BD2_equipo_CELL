@@ -119,11 +119,17 @@ limpiar en el futuro (ver [`audit-report.md`](./audit-report.md)).
 
 | Servicio | Imagen | Puertos | Notas |
 |---|---|---|---|
-| `postgres` | `postgres:16` | `5432:5432` | Volumen `pgdata`, healthcheck `pg_isready`; credenciales desde `.env`/valores por defecto. |
-| `mongo` | `mongo:7` | `27017:27017` | Volumen `mongodata`, healthcheck `mongosh ping`. |
-| `redis` | `redis:7` | `6380:6379` (host 6380) | Healthcheck `redis-cli ping`; dentro de Docker la API usa `redis://redis:6379/0`. |
-| `api` | build `./apps/backend` | `8000:8000` | `env_file: .env`, URLs internas a `postgres`/`mongo`/`redis`, comando `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload`, volúmenes de `app/` y `alembic/`, depende de servicios healthy. |
-| `frontend` | — | — | Servicio comentado en el archivo; no hay Dockerfile de frontend. |
+| `postgres` | `postgres:16` | `${POSTGRES_HOST_PORT:-5433}:5432` | Volumen `pgdata`, healthcheck `pg_isready`; credenciales desde `.env`/valores por defecto. El host 5433 evita chocar con PostgreSQL local en 5432; dentro de Docker la API usa `postgres:5432`. |
+| `mongo` | `mongo:7` | `${MONGO_HOST_PORT:-27018}:27017` | Volumen `mongodata`, healthcheck `mongosh ping`; dentro de Docker la API usa `mongo:27017`. |
+| `redis` | `redis:7` | `${REDIS_HOST_PORT:-6380}:6379` | Healthcheck `redis-cli ping`; dentro de Docker la API usa `redis://redis:6379/0`. |
+| `api` | build `./apps/backend` | `8000:8000` | `env_file: .env`, URLs internas a `postgres`/`mongo`/`redis`, comando `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload`, volúmenes de `app/` y `alembic/`, healthcheck en `/health`, depende de servicios healthy. |
+| `frontend` | build `./apps/frontend/gestion-planes-mantenimiento` | `3000:80` | Imagen multi-stage: `node:24-alpine` ejecuta `npm ci` y `npm run build` con el build arg `VITE_API_URL`; `nginx:1.27-alpine` sirve `dist/`. `nginx.conf` aplica fallback del SPA (`try_files ... /index.html`) y caché a `/assets/`; `.dockerignore` excluye `node_modules`, `dist`, `.tanstack`, `coverage`. Depende de `api` healthy. |
+
+El frontend queda disponible en `http://localhost:3000` (mismo origen que ya contempla
+`CORS_ORIGINS` por defecto) y la API en `http://localhost:8000`. Para cargar datos de
+demostración tras `docker compose up --build -d` se ejecutan
+`docker compose exec api python -m app.scripts.seed_demo` y
+`docker compose exec api python -m app.scripts.simulate_readings`.
 
 ## 4. Variables de entorno
 
@@ -132,14 +138,17 @@ limpiar en el futuro (ver [`audit-report.md`](./audit-report.md)).
 | Variable | Valor de ejemplo | Uso |
 |---|---|---|
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `postgres` / `postgres` / `sistema_mantenimiento` | Inicialización de PostgreSQL y URLs de Docker Compose. |
-| `POSTGRES_DATABASE_URL` | `postgresql+psycopg://postgres:postgres@localhost:5432/sistema_mantenimiento` | Conexión SQLAlchemy (Docker la sobrescribe a host `postgres`). |
-| `MONGO_DB_URL` | `mongodb://localhost:27017` | MongoDB (Docker: `mongodb://mongo:27017`). |
+| `POSTGRES_HOST_PORT` / `MONGO_HOST_PORT` / `REDIS_HOST_PORT` | `5433` / `27018` / `6380` | Puertos del host publicados por `docker-compose.yml` para las bases (opcionales; dentro de Docker se usan los nombres de servicio). |
+| `POSTGRES_DATABASE_URL` | `postgresql+psycopg://postgres:postgres@localhost:5433/sistema_mantenimiento` | Conexión SQLAlchemy para la API local (Docker la sobrescribe a host `postgres`). |
+| `MONGO_DB_URL` | `mongodb://localhost:27018` | MongoDB para la API local (Docker: `mongodb://mongo:27017`). |
 | `MONGO_DB_NAME` | `mantenimiento` | Base de MongoDB. |
-| `REDIS_URL` | `redis://localhost:6379/0` | Redis (Docker: `redis://redis:6379/0`). |
+| `REDIS_URL` | `redis://localhost:6380/0` | Redis para la API local (Docker: `redis://redis:6379/0`). |
+| `APP_ENV` | `development` | `development`/`test` admiten la clave por defecto; otros valores exigen una `SECRET_KEY` propia de al menos 32 caracteres. |
 | `SECRET_KEY` | `change_this_secret_key` | Firma JWT; **cambiar en entornos no locales** (mínimo 32 caracteres). |
 | `ALGORITHM` | `HS256` | Algoritmo JWT. |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` | Expiración del token de acceso. |
 | `CORS_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Orígenes permitidos (separados por comas). |
+| `VITE_API_URL` | `http://localhost:8000` | URL pública de la API que `docker compose` pasa como build arg al frontend. |
 
 `Settings` lee, en este orden de prioridad (el último gana): `<raíz>/.env`,
 `apps/backend/.env` y variables de entorno reales. `_use_psycopg_driver` convierte
@@ -151,8 +160,10 @@ limpiar en el futuro (ver [`audit-report.md`](./audit-report.md)).
 |---|---|---|
 | `VITE_API_URL` | `http://localhost:8000` | URL base de la API; se valida con Zod al cargar el módulo (`shared/config/env.ts`). |
 
-No hay archivo `.env.example` dentro del frontend; la variable se documenta en
-`shared/config/env.ts`.
+Vite incrusta `VITE_API_URL` en el bundle durante el build. En Docker se pasa como `ARG`
+desde `docker-compose.yml` (`VITE_API_URL` del `.env` raíz o `http://localhost:8000` por
+defecto); si cambia la URL pública de la API hay que reconstruir el frontend
+(`docker compose up --build -d`). Dentro del frontend no hay `.env.example` propio.
 
 ## 5. Entorno verificado
 
@@ -161,4 +172,4 @@ No hay archivo `.env.example` dentro del frontend; la variable se documenta en
 | Node.js | v24.21.0 |
 | npm | 11.19.0 |
 | SO | Windows (PowerShell) |
-| Python / Docker | No ejecutados en esta auditoría (solo validaciones del frontend). |
+| Python / Docker | No ejecutados en la auditoría inicial; los archivos Docker del frontend se añadieron y el `docker-compose.yml` se validó como YAML, pero `docker compose up` no se ejecutó porque Docker no estaba instalado en el entorno. |

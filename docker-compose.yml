@@ -5,7 +5,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-sistema_mantenimiento}
-    ports: ["5432:5432"]
+    # Puerto del host opcional para conectar desde herramientas o ejecutar la API fuera de
+    # Docker. Por defecto 5433 para no chocar con un PostgreSQL instalado en el host.
+    # Dentro de la red de Docker siempre se usa postgres:5432.
+    ports: ["${POSTGRES_HOST_PORT:-5433}:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-sistema_mantenimiento}"]
@@ -15,7 +18,8 @@ services:
 
   mongo:
     image: mongo:7
-    ports: ["27017:27017"]
+    # Puerto del host opcional (por defecto 27018); dentro de Docker se usa mongo:27017.
+    ports: ["${MONGO_HOST_PORT:-27018}:27017"]
     volumes: [mongodata:/data/db]
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
@@ -25,7 +29,8 @@ services:
 
   redis:
     image: redis:7
-    ports: ["6380:6379"]
+    # Puerto del host opcional (por defecto 6380); dentro de Docker se usa redis:6379.
+    ports: ["${REDIS_HOST_PORT:-6380}:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -47,13 +52,25 @@ services:
       # Permite crear migraciones dentro del contenedor y que aparezcan en su carpeta local.
       - ./apps/backend/alembic:/code/alembic
     ports: ["8000:8000"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
     depends_on:
       postgres: {condition: service_healthy}
       mongo: {condition: service_healthy}
       redis: {condition: service_healthy}
 
-  # frontend:
-  #   Lo añade el equipo de frontend cuando lo necesite (build: ./apps/frontend).
+  frontend:
+    build:
+      context: ./apps/frontend/gestion-planes-mantenimiento
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports: ["3000:80"]
+    depends_on:
+      api: {condition: service_healthy}
 
 volumes:
   pgdata:

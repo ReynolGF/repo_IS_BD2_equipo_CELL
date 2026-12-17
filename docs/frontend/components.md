@@ -67,7 +67,7 @@ flowchart TB
 
 | Componente | Props | Notas |
 |---|---|---|
-| `LoginPage` | — | Página pública; formulario con validación `loginRequestSchema`, cuentas demo que rellenan credenciales (`demo1234`), toast de éxito y navegación a `/`. |
+| `LoginPage` | - | Página pública; formulario con validación `loginRequestSchema`, cuentas demo que rellenan credenciales (`admin@demo.cell`, `jefe@demo.cell`, `tecnico1@demo.cell`, `operario1@demo.cell` / `demo-clave-1`), toast de éxito y navegación a `/`. |
 | `LoginBrandPanel` | — | Panel de marca estático (features y métricas demostrativas). |
 | `SessionUnavailableState` | — | Estado de sesión no restaurada sobre `StatusPage`. |
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+﻿import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LoginPage } from "./LoginPage";
@@ -44,7 +44,7 @@ describe("LoginPage", () => {
     expect(loginSpy).not.toHaveBeenCalled();
 
     await user.type(screen.getByLabelText("Correo electrónico"), "no-es-correo");
-    await user.type(screen.getByLabelText("Contraseña"), "demo1234");
+    await user.type(screen.getByLabelText("Contraseña"), "demo-clave-1");
     await user.click(submit);
     expect(
       screen.getByText("Ingresa un correo electrónico válido."),
@@ -61,10 +61,10 @@ describe("LoginPage", () => {
 
     await user.click(screen.getByRole("button", { name: /Técnico/ }));
     expect(screen.getByLabelText("Correo electrónico")).toHaveValue(
-      "tecnico@plantasur.demo",
+      "tecnico1@demo.cell",
     );
     const password = screen.getByLabelText("Contraseña");
-    expect(password).toHaveValue("demo1234");
+    expect(password).toHaveValue("demo-clave-1");
     expect(password).toHaveAttribute("type", "password");
     expect(screen.queryByText("Ingresa tu correo electrónico.")).not.toBeInTheDocument();
 
@@ -86,15 +86,15 @@ describe("LoginPage", () => {
     const { router } = renderLogin();
     await user.type(
       await screen.findByLabelText("Correo electrónico"),
-      "  admin@plantasur.demo ",
+      "  admin@demo.cell ",
     );
-    await user.type(screen.getByLabelText("Contraseña"), "demo1234");
+    await user.type(screen.getByLabelText("Contraseña"), "demo-clave-1");
     await user.click(screen.getByRole("button", { name: /Iniciar sesión/ }));
 
     await waitFor(() =>
       expect(spy).toHaveBeenCalledWith({
-        email: "admin@plantasur.demo",
-        password: "demo1234",
+        email: "admin@demo.cell",
+        password: "demo-clave-1",
       }),
     );
     await waitFor(() =>
@@ -119,9 +119,9 @@ describe("LoginPage", () => {
     renderLogin();
     await user.type(
       await screen.findByLabelText("Correo electrónico"),
-      "admin@plantasur.demo",
+      "admin@demo.cell",
     );
-    await user.type(screen.getByLabelText("Contraseña"), "demo1234");
+    await user.type(screen.getByLabelText("Contraseña"), "demo-clave-1");
     const submit = screen.getByRole("button", { name: /Iniciar sesión/ });
     await user.click(submit);
     const pending = await screen.findByRole("button", { name: "Verificando." });
@@ -144,14 +144,14 @@ describe("LoginPage", () => {
     renderLogin();
     await user.type(
       await screen.findByLabelText("Correo electrónico"),
-      "admin@plantasur.demo",
+      "admin@demo.cell",
     );
     await user.type(screen.getByLabelText("Contraseña"), "mala-clave");
     await user.click(screen.getByRole("button", { name: /Iniciar sesión/ }));
     const alert = await screen.findByText("Credenciales rechazadas");
     expect(alert).toBeInTheDocument();
     expect(screen.getByLabelText("Correo electrónico")).toHaveValue(
-      "admin@plantasur.demo",
+      "admin@demo.cell",
     );
     expect(screen.getByLabelText("Contraseña")).toHaveValue("mala-clave");
     expect(screen.getByLabelText("Correo electrónico")).toHaveAttribute(
@@ -162,7 +162,7 @@ describe("LoginPage", () => {
     await user.click(screen.getByRole("button", { name: /Operario/ }));
     expect(screen.queryByText("Credenciales rechazadas")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Correo electrónico")).toHaveValue(
-      "operario@plantasur.demo",
+      "operario1@demo.cell",
     );
   });
 

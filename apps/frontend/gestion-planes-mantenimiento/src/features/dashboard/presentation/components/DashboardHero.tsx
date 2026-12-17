@@ -8,7 +8,6 @@ import {
   ArrowRight,
   CalendarDays,
   Factory,
-  Sparkles,
 } from "lucide-react";
 import { canReadSensors } from "#/shared/domain/auth/accessSpecs";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";

@@ -1,9 +1,15 @@
 /**
- * Hooks de TanStack Query para planes: consulta de lista/detalle y mutaciones que actualizan el detalle en caché e invalidan planes y panel.
+ * Hooks de TanStack Query para planes: consulta de lista/detalle y mutaciones que actualizan el detalle en caché e invalidan planes, ejecución, panel, reportes y operarios (también en otras pestañas).
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { dashboardKeys, planKeys } from "#/shared/query/queryKeys";
+import {
+  dashboardKeys,
+  executionKeys,
+  operatorKeys,
+  planKeys,
+  reportKeys,
+} from "#/shared/query/queryKeys";
 import { invalidateKeys } from "#/shared/query/invalidateKeys";
 import type {
   AssignPlanDto,
@@ -39,7 +45,14 @@ function usePlanMutation<TDto>(mutationFn: (dto: TDto) => Promise<Plan>) {
     mutationFn,
     onSuccess: (plan) => {
       queryClient.setQueryData(planKeys.detail(plan.id), plan);
-      invalidateKeys(queryClient, [planKeys.all, dashboardKeys.all]);
+      // Los cambios de estado o asignación también afectan a ejecución, reportes, panel y operarios.
+      invalidateKeys(queryClient, [
+        planKeys.all,
+        executionKeys.all,
+        dashboardKeys.all,
+        reportKeys.all,
+        operatorKeys.all,
+      ]);
     },
   });
 }
@@ -47,7 +60,7 @@ function usePlanMutation<TDto>(mutationFn: (dto: TDto) => Promise<Plan>) {
 /**
  * Mutación de generación de plan.
  *
- * Al tener éxito guarda el plan en la caché de su detalle e invalida `planKeys.all` y `dashboardKeys.all`.
+ * Al tener éxito guarda el plan en la caché de su detalle e invalida `planKeys.all`, `executionKeys.all`, `dashboardKeys.all`, `reportKeys.all` y `operatorKeys.all`.
  */
 export const useGeneratePlan = () =>
   usePlanMutation<GeneratePlanDto>((dto) => planUseCases.generatePlan(dto));

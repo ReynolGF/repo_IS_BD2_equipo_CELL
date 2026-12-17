@@ -36,6 +36,7 @@ export const planReadSchema = z.object({
   id_creator_technician: z.number().int(),
   creator_name: z.string(),
   id_origin_revision: z.number().int().nullable(),
+  is_assigned: z.boolean().default(false),
 });
 
 const planTaskSchema = z.object({

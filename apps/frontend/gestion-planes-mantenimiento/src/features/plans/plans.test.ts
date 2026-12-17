@@ -47,6 +47,7 @@ export const planSummaryApi = (
   id_creator_technician: 10,
   creator_name: "Laura Técnica",
   id_origin_revision: null,
+  is_assigned: false,
   ...overrides,
 });
 
@@ -630,6 +631,30 @@ describe("PlanMapper", () => {
     ).toBe("aprobado");
   });
 
+  it("usa is_assigned del backend para derivar asignado aunque no pueda leer asignaciones (técnico)", () => {
+    expect(
+      PlanMapper.toDomain(
+        planDetailApi({ status: "approved", is_assigned: true }),
+        [],
+        null,
+      ).status,
+    ).toBe("asignado");
+    expect(
+      PlanMapper.toDomain(
+        planDetailApi({ status: "generated", is_assigned: true }),
+        [],
+        null,
+      ).status,
+    ).toBe("borrador");
+    expect(
+      PlanMapper.toDomain(
+        planDetailApi({ status: "approved", is_assigned: false }),
+        [],
+        null,
+      ).assignedOperators,
+    ).toEqual([]);
+  });
+
   it("toma la intervención más reciente por tarea y asigna responsable solo con un operario", () => {
     const interventions = [
       interventionApi({
@@ -840,6 +865,27 @@ describe("PlanService", () => {
     expect(plan.assignedOperators).toEqual([]);
   });
 
+  it("un técnico ve el plan como asignado con is_assigned aunque /assignments responda 403", async () => {
+    const { service } = createPlanService({
+      detail: planDetailApi({ status: "approved", is_assigned: true }),
+      assignmentsError: new Error("403"),
+    });
+    const plan = await service.getPlanById("7");
+    expect(plan.status).toBe("asignado");
+    expect(plan.assignedOperators).toEqual([]);
+  });
+
+  it("tolera una API antigua sin is_assigned en el resumen", async () => {
+    const legacy = planSummaryApi();
+    delete legacy.is_assigned;
+    const { service, http } = createPlanService({ detail: planDetailApi() });
+    http.get.mockImplementationOnce(async () => ({
+      data: { items: [legacy], total: 1, limit: 200, offset: 0 },
+    }));
+    const plans = await service.getAllPlans();
+    expect(plans[0]?.status).toBe("pendiente-revision");
+  });
+
   it("genera plan con todos los campos opcionales y sin ellos", async () => {
     const { service, http } = createPlanService();
     await service.generatePlan({
@@ -985,6 +1031,9 @@ describe("planHooks", () => {
     expect(setData).toHaveBeenCalledWith(planKeys.detail("7"), plan);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["plans"] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["dashboard"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["execution"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["reports"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["operators"] });
   });
 
   it("una mutación fallida no actualiza caché ni invalida", async () => {

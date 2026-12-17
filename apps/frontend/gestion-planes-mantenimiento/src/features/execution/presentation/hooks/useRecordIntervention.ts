@@ -1,11 +1,13 @@
 /**
- * Hook de mutación para registrar una intervención; invalida ejecución, planes y reportes.
+ * Hook de mutación para registrar una intervención; invalida ejecución, planes, reportes, panel y operarios.
  */
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import {
+  dashboardKeys,
   executionKeys,
+  operatorKeys,
   planKeys,
   reportKeys,
 } from "#/shared/query/queryKeys";
@@ -16,7 +18,7 @@ import { executionUseCases } from "../../composition";
 /**
  * Mutación de registro de intervención.
  *
- * @returns Resultado de `useMutation`; llama a `executionUseCases.recordIntervention(user, request)` y al tener éxito invalida `executionKeys.all`, `planKeys.all` y `reportKeys.all`.
+ * @returns Resultado de `useMutation`; llama a `executionUseCases.recordIntervention(user, request)` y al tener éxito invalida `executionKeys.all`, `planKeys.all`, `reportKeys.all`, `dashboardKeys.all` y `operatorKeys.all` (también en otras pestañas).
  */
 export function useRecordIntervention() {
   const { user } = useAuthorization();
@@ -31,6 +33,8 @@ export function useRecordIntervention() {
         executionKeys.all,
         planKeys.all,
         reportKeys.all,
+        dashboardKeys.all,
+        operatorKeys.all,
       ]),
   });
 }

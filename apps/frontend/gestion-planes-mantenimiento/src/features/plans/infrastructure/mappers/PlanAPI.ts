@@ -47,6 +47,8 @@ export interface PlanSummaryAPI {
   id_creator_technician: number;
   creator_name: string;
   id_origin_revision: number | null;
+  /** El plan tiene al menos una asignación a operario (estado visual «asignado»). */
+  is_assigned?: boolean;
 }
 
 /**

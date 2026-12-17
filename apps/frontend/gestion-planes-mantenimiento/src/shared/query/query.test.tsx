@@ -34,6 +34,84 @@ describe("invalidateKeys", () => {
   });
 });
 
+describe("crossTabSync", () => {
+  it("emite las claves invalidadas a otras pestañas del mismo navegador", async () => {
+    vi.resetModules();
+    const postMessage = vi.fn();
+    class FakeChannel {
+      postMessage = postMessage;
+      addEventListener = vi.fn();
+      removeEventListener = vi.fn();
+      close = vi.fn();
+    }
+    vi.stubGlobal("BroadcastChannel", FakeChannel);
+    const { invalidateKeys: invalidateWithSync } = await import(
+      "./invalidateKeys"
+    );
+    const invalidateQueries = vi.fn();
+    const client = { invalidateQueries } as unknown as QueryClient;
+    invalidateWithSync(client, [["plans"], ["execution"]]);
+    expect(invalidateQueries).toHaveBeenCalledTimes(2);
+    expect(postMessage).toHaveBeenCalledWith({
+      type: "invalidate",
+      keys: [["plans"], ["execution"]],
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("invalida la caché local al recibir una invalidación de otra pestaña sin reemitirla", async () => {
+    vi.resetModules();
+    const handlers: Array<(event: { data: unknown }) => void> = [];
+    const postMessage = vi.fn();
+    class FakeChannel {
+      postMessage = postMessage;
+      addEventListener(type: string, callback: (event: { data: unknown }) => void) {
+        if (type === "message") handlers.push(callback);
+      }
+      removeEventListener = vi.fn();
+      close = vi.fn();
+    }
+    vi.stubGlobal("BroadcastChannel", FakeChannel);
+    const { listenForCrossTabInvalidation } = await import("./crossTabSync");
+    const invalidateQueries = vi.fn();
+    const client = { invalidateQueries } as unknown as QueryClient;
+    const stop = listenForCrossTabInvalidation(client);
+    handlers[0]?.({
+      data: { type: "invalidate", keys: [["plans"], ["dashboard"]] },
+    });
+    expect(invalidateQueries).toHaveBeenCalledTimes(2);
+    expect(invalidateQueries).toHaveBeenNthCalledWith(1, {
+      queryKey: ["plans"],
+    });
+    expect(invalidateQueries).toHaveBeenNthCalledWith(2, {
+      queryKey: ["dashboard"],
+    });
+    expect(postMessage).not.toHaveBeenCalled();
+
+    handlers[0]?.({ data: { type: "otro-mensaje" } });
+    handlers[0]?.({ data: null });
+    expect(invalidateQueries).toHaveBeenCalledTimes(2);
+    stop();
+    vi.unstubAllGlobals();
+  });
+
+  it("sin BroadcastChannel (jsdom) invalidar localmente no falla", async () => {
+    vi.resetModules();
+    vi.stubGlobal("BroadcastChannel", undefined);
+    const { invalidateKeys: invalidateWithoutSync } = await import(
+      "./invalidateKeys"
+    );
+    const { listenForCrossTabInvalidation } = await import("./crossTabSync");
+    const invalidateQueries = vi.fn();
+    const client = { invalidateQueries } as unknown as QueryClient;
+    invalidateWithoutSync(client, [["plans"]]);
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["plans"] });
+    const stop = listenForCrossTabInvalidation(client);
+    expect(() => stop()).not.toThrow();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("queryKeys", () => {
   it("genera claves jerárquicas y estables por dominio", () => {
     expect(dashboardKeys.summary("admin", ["1", "2"], "20")).toEqual([

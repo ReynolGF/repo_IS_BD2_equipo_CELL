@@ -26,6 +26,11 @@
 | `GET /reinspections/{id}` | autor, técnicos de la línea, jefe, admin | Estado y resultado |
 | `POST /reinspections/{id}/resolve` | técnico autorizado en la línea | Resuelve |
 
+`PlanRead` y `PlanDetail` (en `GET /plans` y `GET /plans/{id}`) incluyen `is_assigned: bool`,
+derivado de `plan_operator_assignment`. Así cualquier rol que puede leer el plan conoce el estado
+visual «asignado» sin acceder al listado nominal de asignaciones, que sigue siendo solo para
+administrador y jefe de planta (`GET /plans/{id}/assignments` responde 403 a técnicos y operarios).
+
 ## Reglas
 
 - **Asignación**: plan en `approved` o `in_execution`; operario activo y de la línea del plan (422 si no); un operario no puede tener dos planes el mismo día (409, indica el otro plan); repetir la misma asignación es idempotente. No se quitan asignaciones de planes finalizados (409).

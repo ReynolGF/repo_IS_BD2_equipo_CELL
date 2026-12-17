@@ -207,6 +207,29 @@ def test_solo_el_administrador_asigna(
         assert api_client.get(url, headers=auth_headers(user)).status_code == 403
 
 
+def test_el_tecnico_ve_si_el_plan_esta_asignado_sin_listar_asignaciones(
+    api_client: TestClient, world: SimpleNamespace, auth_headers: Headers
+) -> None:
+    detail_url = f"/plans/{world.plan.id_plan}"
+    before = api_client.get(detail_url, headers=auth_headers(world.tech_a))
+    assert before.status_code == 200
+    assert before.json()["is_assigned"] is False
+
+    assert _assign(api_client, auth_headers, world, world.op1).status_code == 201
+
+    after = api_client.get(detail_url, headers=auth_headers(world.tech_a))
+    assert after.status_code == 200
+    assert after.json()["is_assigned"] is True
+    listing = api_client.get("/plans", headers=auth_headers(world.tech_a))
+    assert listing.status_code == 200
+    assert [plan["is_assigned"] for plan in listing.json()["items"]] == [True]
+    # El listado nominal de asignaciones sigue restringido a administrador y jefe.
+    assert (
+        api_client.get(f"{detail_url}/assignments", headers=auth_headers(world.tech_a)).status_code
+        == 403
+    )
+
+
 def test_un_operario_no_recibe_dos_planes_el_mismo_dia(
     api_client: TestClient, session: Session, world: SimpleNamespace, auth_headers: Headers
 ) -> None:

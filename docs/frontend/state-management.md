@@ -20,14 +20,23 @@ queries: {
   staleTime: 30_000,          // 30 s
   gcTime: 5 * 60_000,         // 5 min
   retry: 1,
-  refetchOnWindowFocus: false,
+  refetchOnWindowFocus: true, // revalida al volver a la pestaña
+  refetchOnReconnect: true,   // revalida al recuperar la conexión
 }
 mutations: { retry: 0 }
 ```
 
-`main.tsx` monta `<QueryClientProvider client={queryClient}>`; `clearPrivateState()`
-llama a `queryClient.clear()` al cerrar sesión o expirar. En pruebas se usa
+`main.tsx` monta `<QueryClientProvider client={queryClient}>`, registra
+`listenForCrossTabInvalidation(queryClient)` y `clearPrivateState()` llama a
+`queryClient.clear()` al cerrar sesión o expirar. En pruebas se usa
 `createTestQueryClient()` (`retry: false`, `gcTime: Infinity`, `staleTime: 0`).
+
+**Sincronización entre pestañas (`src/shared/query/crossTabSync.ts`).** Cada pestaña tiene su
+propio `QueryClient` y su propia sesión (`sessionStorage`). Por eso `invalidateKeys` emite las
+familias de claves invalidadas por `BroadcastChannel` (`cell-query-sync`, solo nombres de claves,
+nunca datos); la pestaña receptora invalida esas claves en su propio `QueryClient` y reconsulta
+con su propio token. No se reemite el mensaje, así que no hay bucles. Si `BroadcastChannel` no
+existe (jsdom), la emisión es un no-op.
 
 ### 1.2 Claves de caché (`src/shared/query/queryKeys.ts`)
 
@@ -61,16 +70,17 @@ línea.
 | CRUD tareas | `taskKeys.all`, `dashboardKeys.all`, `reportKeys.all` |
 | CRUD/baja operarios | `operatorKeys.all`, `shiftKeys.all`, `executionKeys.all`, `dashboardKeys.all` |
 | CRUD/baja técnicos | `technicianKeys.all`, `dashboardKeys.all` |
-| Generar/validar/revisar/asignar plan | `setQueryData(planKeys.detail(id), plan)` + invalida `planKeys.all`, `dashboardKeys.all` |
-| Cerrar plan | `executionKeys.all`, `planKeys.all`, `reportKeys.all` |
-| Registrar intervención | `executionKeys.all`, `planKeys.all`, `reportKeys.all` |
-| Solicitar/resolver reinspección | `executionKeys.all`, `reportKeys.all` |
+| Generar/validar/revisar/asignar plan | `setQueryData(planKeys.detail(id), plan)` + invalida `planKeys.all`, `executionKeys.all`, `dashboardKeys.all`, `reportKeys.all`, `operatorKeys.all` |
+| Cerrar plan | `executionKeys.all`, `planKeys.all`, `reportKeys.all`, `dashboardKeys.all`, `operatorKeys.all` |
+| Registrar intervención | `executionKeys.all`, `planKeys.all`, `reportKeys.all`, `dashboardKeys.all`, `operatorKeys.all` |
+| Solicitar/resolver reinspección | `executionKeys.all`, `reportKeys.all`, `dashboardKeys.all` |
 | Ingesta de lecturas | `sensorReadingKeys.all`, `sensorKeys.all`, `systemKeys.all` |
 | Cambiar estado operativo | `sensorReadingKeys.statusAll`, `systemKeys.all`, `sensorKeys.all`, `dashboardKeys.all` |
 
 `createCrudHooks` (`shared/query/createCrudHooks.ts`) implementa el patrón para los cinco
 catálogos; `invalidateKeys(queryClient, keys)` ejecuta
-`queryClient.invalidateQueries({ queryKey })` en bloque (sin `await`).
+`queryClient.invalidateQueries({ queryKey })` en bloque (sin `await`) y avisa por
+`BroadcastChannel` al resto de pestañas del mismo navegador.
 
 ### 1.4 Refresco automático
 
@@ -79,7 +89,7 @@ catálogos; `invalidateKeys(queryClient, keys)` ejecuta
 | `useLiveSensors` | 1000 ms | 0 | sin refresco en segundo plano, `retry: 1` |
 | `useSensorSeries` | 30 000 ms | 15 000 ms | histórico |
 | `useSystemReadings` con `live: true` | 1000 ms | defecto | lecturas crudas en vivo |
-| `useDashboardSummary`, resto | sin intervalo | 30 s global | se refrescan al invalidar o enfocar según configuración |
+| `useDashboardSummary`, resto | sin intervalo | 30 s global | se refrescan al invalidarse (propia pestaña o aviso `BroadcastChannel` de otra), al recuperar el foco o al reconectar |
 
 ## 2. Zustand
 

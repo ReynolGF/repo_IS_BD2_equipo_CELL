@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
 
@@ -5,8 +6,8 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.exceptions import ConflictError
-from app.db.enums import DecisionRevision, PlanStatus, TaskType
-from app.schemas.plans import PlanGenerate, RevisionCreate, ValidationCreate
+from app.db.enums import Criticality, DecisionRevision, PlanStatus, TaskType
+from app.schemas.plans import PlanGenerate, PlanRead, RevisionCreate, ValidationCreate
 from app.services.plan_states import ALLOWED_TRANSITIONS, FINAL_STATES, can_transition, transition
 
 
@@ -126,6 +127,35 @@ def test_aprobar_no_admite_criterios() -> None:
 def test_observaciones_vacias_se_guardan_como_ausentes() -> None:
     assert ValidationCreate(observations="   ").observations is None
     assert ValidationCreate(observations=" ok  bien ").observations == "ok bien"
+
+
+# --- Lectura de planes: estado visual «asignado» ----------------------------------------------
+
+
+def _plan_read(assignments: list[object]) -> PlanRead:
+    plan = SimpleNamespace(
+        id_plan=1,
+        creation_date=datetime(2026, 6, 1, tzinfo=UTC),
+        status=PlanStatus.approved,
+        criticality_level=Criticality.high,
+        preventive_percentage=50,
+        corrective_percentage=30,
+        predictive_percentage=20,
+        system_coverage=2,
+        total_task_count=10,
+        id_line=1,
+        id_creator_technician=10,
+        id_origin_revision=None,
+        assignments=assignments,
+        line=SimpleNamespace(name="Línea 1"),
+        creator_technician=SimpleNamespace(user=SimpleNamespace(name="Laura Técnica")),
+    )
+    return PlanRead.from_plan(plan)  # type: ignore[arg-type]
+
+
+def test_plan_read_indica_si_tiene_asignaciones() -> None:
+    assert _plan_read([]).is_assigned is False
+    assert _plan_read([object()]).is_assigned is True
 
 
 # --- Máquina de estados ----------------------------------------------------------------------

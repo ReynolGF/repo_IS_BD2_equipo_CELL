@@ -54,6 +54,8 @@ const planSummarySchema = z.object({
   id_creator_technician: z.number().int(),
   creator_name: z.string(),
   id_origin_revision: z.number().int().nullable(),
+  // Estado visual «asignado» derivado por el backend; si la API aún no lo envía, se asume false.
+  is_assigned: z.boolean().default(false),
 });
 
 /**

@@ -101,11 +101,11 @@ function toAssignedOperator(api: PlanAssignmentAPI): PlanAssignedOperator {
  * Mapper de planes.
  *
  * `toDomain(plan, interventions, assignments)`:
- * - Traduce estados (`generated`→`borrador`, `validated`→`pendiente-revision`, etc.) y deriva `asignado` si el plan está `approved` con asignaciones.
+ * - Traduce estados (`generated`→`borrador`, `validated`→`pendiente-revision`, etc.) y deriva `asignado` si el plan está `approved` y el backend indica `is_assigned` o hay asignaciones visibles.
  * - Calcula `progress` y marca cada tarea con la intervención más reciente por `id_task`.
  * - Calcula `parameters.systemCoverage` como porcentaje redondeado de sistemas sobre tareas.
  * - Ordena revisiones y validaciones de más reciente a más antigua.
- * - Si `assignments` es `null` (técnico sin permiso) no inventa operarios asignados.
+ * - Si `assignments` es `null` (técnico sin permiso) no inventa operarios asignados, pero sí usa `is_assigned` para el estado visual.
  */
 export class PlanMapper {
   static toDomain(
@@ -135,7 +135,8 @@ export class PlanMapper {
       createdAt: plan.creation_date,
       createdByName: plan.creator_name,
       status:
-        plan.status === "approved" && assignedOperators.length > 0
+        plan.status === "approved" &&
+        (Boolean(plan.is_assigned) || assignedOperators.length > 0)
           ? "asignado"
           : statusMap[plan.status],
       criticality: plan.criticality_level,

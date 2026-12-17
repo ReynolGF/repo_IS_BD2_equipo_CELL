@@ -137,7 +137,7 @@ endpoints existen en el backend (`apps/backend/app/api/*.py`).
 |---|---|
 | `GET /plans?limit=200`, `GET /plans/{id}` | Listado y detalle. |
 | `GET /plans/{id}/interventions` | Avance y resultado por tarea (si 403/error → `[]`). |
-| `GET /plans/{id}/assignments` | Operarios asignados (si 403/error → `null`; técnico/operario no tienen permiso). |
+| `GET /plans/{id}/assignments` | Operarios asignados (si 403/error → `null`; técnico/operario no tienen permiso). El estado visual «asignado» se deriva de `is_assigned` que el backend envía en `PlanRead`/`PlanDetail`, visible para todos los roles que leen el plan. |
 | `POST /plans/generate` | Generación (`id_line`, `criticality_level`, `preventive_percentage`, `corrective_percentage`, `predictive_percentage`, `system_coverage`, `total_task_count`, opcionales `id_origin_revision`, `task_ids`, `strategy`). |
 | `POST /plans/{id}/validate` | `{ observations }`. |
 | `POST /plans/{id}/review` | `{ decision: "approve" \| "request_new_plan", observations, new_generation_criteria }`. |
@@ -284,7 +284,7 @@ transacción. Porcentajes: redondeo al entero más cercano y suma 99-101 (si no,
 | Método y ruta | Quién | Qué hace |
 |---|---|---|
 | `POST /plans/{id}/assignments` | Admin | Asigna operario + fecha (201); plan `approved`/`in_execution`; operario activo de la línea (422); un plan por operario/día (409); idempotente. |
-| `GET /plans/{id}/assignments` | Admin, jefe | Lista asignaciones. |
+| `GET /plans/{id}/assignments` | Admin, jefe | Lista asignaciones (técnico/operario: 403). `is_assigned` viaja en el plan para todos los roles. |
 | `DELETE /plans/{id}/assignments/{id_operator}/{fecha}` | Admin | Quita asignación (204); 409 en planes finalizados. |
 | `GET /operators/me/plans?from_date=` | Operario | Sus planes agrupados por línea. |
 | `POST /plans/{id}/interventions` | Operario asignado | `{id_task, result, observations}` (201); tarea del plan (422); plan `approved`/`in_execution` (409); fecha/hora del servidor; primera intervención → `in_execution`. |

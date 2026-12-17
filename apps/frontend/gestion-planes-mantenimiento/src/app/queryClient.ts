@@ -7,7 +7,7 @@ import { QueryClient } from "@tanstack/react-query";
 /**
  * Instancia única de `QueryClient`.
  *
- * Política por defecto: consultas con `staleTime` de 30 s, `gcTime` de 5 min, un reintento y sin recarga al recuperar foco; mutaciones sin reintentos. Se comparte entre el `QueryClientProvider` de `main.tsx` y los servicios que invalidan caché.
+ * Política por defecto: consultas con `staleTime` de 30 s, `gcTime` de 5 min, un reintento y recarga automática al recuperar el foco o la conexión; mutaciones sin reintentos. Se comparte entre el `QueryClientProvider` de `main.tsx` y los servicios que invalidan caché.
  */
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,7 +15,8 @@ export const queryClient = new QueryClient({
       staleTime: 30_000,
       gcTime: 5 * 60_000,
       retry: 1,
-      refetchOnWindowFocus: false,
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
     },
     mutations: {
       retry: 0,

@@ -225,7 +225,8 @@ No existe `/shifts` en el backend: el turno es `operator.shift`.
 
 - `getAllPlans()`: `GET /plans?limit=200` y `getPlanById` por cada plan.
 - `getPlanById(id)`: en paralelo `GET /plans/{id}`, `GET /plans/{id}/interventions`
-  (fallo → `[]`) y `GET /plans/{id}/assignments` (fallo → `null`). `PlanMapper.toDomain`.
+  (fallo → `[]`) y `GET /plans/{id}/assignments` (fallo → `null`). `PlanMapper.toDomain` deriva
+  `asignado` con `is_assigned` del plan (aunque las asignaciones sean `null`) o con las asignaciones visibles.
 - `generatePlan`: `POST /plans/generate` con `id_line`, `criticality_level`, porcentajes,
   `system_coverage`, `total_task_count` y opcionales `id_origin_revision`, `task_ids`,
   `strategy`; recarga el detalle.

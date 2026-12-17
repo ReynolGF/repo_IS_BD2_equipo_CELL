@@ -165,10 +165,13 @@ class PlanRead(BaseModel):
     id_creator_technician: int
     creator_name: str
     id_origin_revision: int | None
+    is_assigned: bool = Field(
+        description="Si el plan ya tiene al menos una asignación a un operario (estado visual «asignado»)"
+    )
 
     @classmethod
     def from_plan(cls, plan: Plan) -> Self:
-        """Construye la respuesta a partir del modelo (con línea y creador ya cargados)."""
+        """Construye la respuesta a partir del modelo (con línea, creador y asignaciones cargados)."""
         return cls(
             id_plan=plan.id_plan,
             creation_date=plan.creation_date,
@@ -184,6 +187,7 @@ class PlanRead(BaseModel):
             id_creator_technician=plan.id_creator_technician,
             creator_name=plan.creator_technician.user.name,
             id_origin_revision=plan.id_origin_revision,
+            is_assigned=bool(plan.assignments),
         )
 
 

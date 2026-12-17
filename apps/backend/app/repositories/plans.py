@@ -14,6 +14,8 @@ from app.models.users import PlantManager, Technician
 _SUMMARY = (
     joinedload(Plan.line),
     joinedload(Plan.creator_technician).joinedload(Technician.user),
+    # Las asignaciones solo se usan para derivar ``is_assigned`` en PlanRead.
+    selectinload(Plan.assignments),
 )
 _DETAIL = (
     *_SUMMARY,

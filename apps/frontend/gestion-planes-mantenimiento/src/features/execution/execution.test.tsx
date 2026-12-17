@@ -74,6 +74,7 @@ const planRead = (overrides: Partial<PlanReadAPI> = {}): PlanReadAPI => ({
   id_creator_technician: 10,
   creator_name: "Laura",
   id_origin_revision: null,
+  is_assigned: false,
   ...overrides,
 });
 
@@ -1399,6 +1400,8 @@ describe("hooks de ejecución", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["execution"] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["plans"] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["reports"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["dashboard"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["operators"] });
   });
 
   it("useRecordIntervention valida sesión y delega en el caso de uso", async () => {
@@ -1437,6 +1440,9 @@ describe("hooks de ejecución", () => {
     );
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["execution"] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["reports"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["plans"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["dashboard"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["operators"] });
   });
 
   it("useCompatReinspections y useCompatReinspection consultan según filtros e id", async () => {

@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from datetime import date
 
 from sqlalchemy import ColumnElement, func, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.db.enums import ReinspectionStatus
 from app.models.execution import Intervention, Reinspection
@@ -53,6 +53,7 @@ def list_assignments_of_operator(
             joinedload(PlanOperatorAssignment.plan).options(
                 joinedload(Plan.line),
                 joinedload(Plan.creator_technician).joinedload(Technician.user),
+                selectinload(Plan.assignments),
             )
         )
         .order_by(PlanOperatorAssignment.assignment_date, PlanOperatorAssignment.id_plan)

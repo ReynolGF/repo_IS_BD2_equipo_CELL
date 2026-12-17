@@ -1,11 +1,13 @@
 /**
- * Hook de mutación para cerrar un plan en ejecución; invalida ejecución, planes y reportes.
+ * Hook de mutación para cerrar un plan en ejecución; invalida ejecución, planes, reportes, panel y operarios.
  */
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuthorization } from "#/features/auth/presentation/hooks/useAuthorization";
 import {
+  dashboardKeys,
   executionKeys,
+  operatorKeys,
   planKeys,
   reportKeys,
 } from "#/shared/query/queryKeys";
@@ -15,7 +17,7 @@ import { executionUseCases } from "../../composition";
 /**
  * Mutación de cierre de plan.
  *
- * @returns Resultado de `useMutation`; usa `executionUseCases.completeExecutionPlan(user, planId)` y al tener éxito invalida `executionKeys.all`, `planKeys.all` y `reportKeys.all`.
+ * @returns Resultado de `useMutation`; usa `executionUseCases.completeExecutionPlan(user, planId)` y al tener éxito invalida `executionKeys.all`, `planKeys.all`, `reportKeys.all`, `dashboardKeys.all` y `operatorKeys.all` (también en otras pestañas).
  */
 export function useCompletePlan() {
   const { user } = useAuthorization();
@@ -30,6 +32,8 @@ export function useCompletePlan() {
         executionKeys.all,
         planKeys.all,
         reportKeys.all,
+        dashboardKeys.all,
+        operatorKeys.all,
       ]),
   });
 }

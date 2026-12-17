@@ -12,6 +12,12 @@ export default defineConfig({
       autoCodeSplitting: true,
     }),
     react(),
-    babel({ presets: [reactCompilerPreset()] }),
+    // React Compiler extrae las `mutationFn` de la fábrica `createCrudHooks` a nivel de módulo y
+    // pierde el cierre sobre `config` (`ReferenceError: config is not defined` al mutar). Se
+    // excluye solo ese archivo del preset; el resto de la app sigue optimizado.
+    babel({
+      exclude: [/shared[\\/]query[\\/]createCrudHooks\.ts$/],
+      presets: [reactCompilerPreset()],
+    }),
   ],
 });

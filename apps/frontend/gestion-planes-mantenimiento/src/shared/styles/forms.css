@@ -88,3 +88,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+.formStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.checkboxGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.checkboxRowGroup {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}

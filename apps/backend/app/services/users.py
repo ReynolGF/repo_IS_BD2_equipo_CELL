@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError
 from app.core.security import hash_password
 from app.db.enums import Occupation, PlanStatus
+from app.models.infrastructure import LineAssignment
 from app.models.plans import Plan, PlanOperatorAssignment
 from app.models.users import Administrator, Operator, PlantManager, Technician, User
 from app.repositories import users as users_repo
@@ -112,6 +113,15 @@ def _release_operator_plans(db: Session, operator: Operator) -> None:
     )
 
 
+def _release_operator_lines(db: Session, operator: Operator) -> None:
+    """Elimina las asignaciones de un operario a líneas de producción.
+
+    Se ejecuta en la misma transacción que la baja. Reactivar al operario no las restituye: el
+    administrador debe volver a asignarlo a las líneas que correspondan.
+    """
+    db.execute(delete(LineAssignment).where(LineAssignment.id_operator == operator.id_operator))
+
+
 def _apply_profile_changes(user: User, changes: dict[str, object]) -> None:
     """Aplica los cambios de los campos de perfil, comprobando que correspondan al rol."""
     for field, role in _PROFILE_FIELDS.items():
@@ -131,8 +141,8 @@ def _apply_profile_changes(user: User, changes: dict[str, object]) -> None:
 def update_user(db: Session, user: User, data: UserUpdate, actor: User) -> User:
     """Modifica los campos enviados de un usuario.
 
-    Al dar de baja a un operario se le desasigna de todos los planes no finalizados. Reactivarlo
-    no restituye esas asignaciones.
+    Al dar de baja a un operario se le desasigna de todos los planes no finalizados y se eliminan
+    sus asignaciones a líneas. Reactivarlo no restituye ninguna de las dos.
 
     Raises:
         ConflictError: El nuevo correo ya lo usa otro usuario.
@@ -160,6 +170,7 @@ def update_user(db: Session, user: User, data: UserUpdate, actor: User) -> User:
         user.is_active = is_active
         if not is_active and user.operator is not None:
             _release_operator_plans(db, user.operator)
+            _release_operator_lines(db, user.operator)
 
     _apply_profile_changes(user, changes)
 

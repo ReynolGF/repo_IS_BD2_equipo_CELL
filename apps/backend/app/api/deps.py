@@ -4,14 +4,16 @@ from collections.abc import Callable
 
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from redis import Redis
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
+from app.core.database import get_db, get_redis
 from app.core.exceptions import AuthenticationError, PermissionDeniedError
 from app.core.security import decode_access_token
 from app.db.enums import Occupation
 from app.models.users import Operator, PlantManager, Technician, User
 from app.repositories import users as users_repo
+from app.services.status_cache import EquipmentStatusCache
 
 # auto_error=False: la falta de cabecera la gestiona get_current_user, así siempre se responde
 # 401 con el mismo formato (según la versión de FastAPI, el valor por defecto daría 403).
@@ -81,3 +83,8 @@ def get_current_manager(user: User = Depends(require_manager)) -> PlantManager:
     if user.manager is None:
         raise PermissionDeniedError("El usuario no tiene perfil de jefe de planta")
     return user.manager
+
+
+def get_status_cache(client: Redis = Depends(get_redis)) -> EquipmentStatusCache:
+    """Dependencia: caché del estado operativo sobre el cliente Redis de la aplicación."""
+    return EquipmentStatusCache(client)

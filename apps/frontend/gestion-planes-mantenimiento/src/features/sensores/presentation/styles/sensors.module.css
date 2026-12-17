@@ -1,0 +1,268 @@
+.kpiRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.kpi {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  backdrop-filter: blur(16px);
+}
+
+.kpiIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.kpiWarning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.kpi div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.kpi span {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.kpi strong {
+  font-size: 1.22rem;
+  font-weight: 680;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.kpi strong small {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.kpiStatus {
+  display: inline-flex;
+  width: max-content;
+  margin-top: 2px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 0.62rem !important;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.kpiStatus[data-tone='success'] {
+  background: var(--success-soft);
+  color: var(--success) !important;
+}
+
+.kpiStatus[data-tone='warning'] {
+  background: var(--warning-soft);
+  color: var(--warning) !important;
+}
+
+.kpiStatus[data-tone='danger'] {
+  background: var(--danger-soft);
+  color: var(--danger) !important;
+}
+
+.kpiLiveNote {
+  font-size: 0.62rem !important;
+  color: var(--text-muted) !important;
+}
+
+.sensorGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(330px, 1fr);
+  gap: var(--space-5);
+  align-items: stretch;
+}
+
+.panelLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.statusList {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.statusList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 6px;
+  border-radius: 9px;
+}
+
+.statusList li:hover {
+  background: var(--primary-softer);
+}
+
+.statusList li + li {
+  border-top: 1px solid var(--divider);
+}
+
+.statusInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.statusInfo strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.statusInfo small {
+  font-size: 0.63rem;
+  color: var(--text-muted);
+}
+
+.statusList :global(svg[role='img']) {
+  flex: none;
+}
+
+.emptyStatus {
+  padding: 20px;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.systemCell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.systemCell strong {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.systemCell small {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.valueCell {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.liveGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.liveChartCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-solid);
+}
+
+.liveChartHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.liveChartTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 650;
+}
+
+.liveChartValue {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 680;
+  color: var(--text);
+  letter-spacing: -0.03em;
+}
+
+.liveChartValue small {
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.liveChartScope {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: 0.63rem;
+}
+
+.liveHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 1100px) {
+  .kpiRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sensorGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .liveGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .kpiRow {
+    grid-template-columns: 1fr;
+  }
+}

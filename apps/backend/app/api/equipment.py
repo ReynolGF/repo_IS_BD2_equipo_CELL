@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_admin, require_role
+from app.api.deps import get_current_user, get_status_cache, require_admin, require_role
 from app.core.database import get_db
 from app.db.enums import Occupation, OperationalStatus
 from app.models.users import User
@@ -14,7 +14,10 @@ from app.schemas.infrastructure import (
     EquipmentStatusUpdate,
     EquipmentUpdate,
 )
+from app.schemas.status import EquipmentStatusRead
+from app.services import equipment_status as status_service
 from app.services import lines as service
+from app.services.status_cache import EquipmentStatusCache
 
 router = APIRouter(prefix="/equipment", tags=["equipment"])
 
@@ -81,16 +84,34 @@ def update_equipment(
     return EquipmentRead.from_equipment(service.update_equipment(db, id_equipment, body))
 
 
+@router.get("/{id_equipment}/status", response_model=EquipmentStatusRead)
+def get_status(
+    id_equipment: int,
+    _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    cache: EquipmentStatusCache = Depends(get_status_cache),
+) -> EquipmentStatusRead:
+    """Consulta el estado operativo vigente, servido desde la caché de Redis cuando está (RF42).
+
+    El campo ``source`` indica si vino de ``cache`` o de ``database``.
+    """
+    return status_service.get_status(db, cache, id_equipment)
+
+
 @router.put("/{id_equipment}/status", response_model=EquipmentRead)
 def update_status(
     id_equipment: int,
     body: EquipmentStatusUpdate,
     _user: User = Depends(_can_change_status),
     db: Session = Depends(get_db),
+    cache: EquipmentStatusCache = Depends(get_status_cache),
 ) -> EquipmentRead:
-    """Actualiza el estado operativo vigente del equipo (técnico o administrador)."""
+    """Actualiza el estado operativo vigente del equipo (técnico o administrador).
+
+    Se guarda en PostgreSQL y después se actualiza la caché.
+    """
     return EquipmentRead.from_equipment(
-        service.update_status(db, id_equipment, body.operational_status)
+        service.update_status(db, id_equipment, body.operational_status, cache)
     )
 
 
@@ -99,6 +120,7 @@ def delete_equipment(
     id_equipment: int,
     _admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
+    cache: EquipmentStatusCache = Depends(get_status_cache),
 ) -> None:
     """Elimina un equipo sin líneas ni tareas (409 si las tiene)."""
-    service.delete_equipment(db, id_equipment)
+    service.delete_equipment(db, id_equipment, cache)

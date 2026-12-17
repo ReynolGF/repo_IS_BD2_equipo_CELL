@@ -16,13 +16,23 @@ import { Route as AuthenticatedExecutionRouteImport } from './routes/_authentica
 import { Route as AuthenticatedLinesRouteImport } from './routes/_authenticated/lines'
 import { Route as AuthenticatedOperatorsRouteImport } from './routes/_authenticated/operators'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
-import { Route as AuthenticatedSensorsRouteImport } from './routes/_authenticated/sensors'
 import { Route as AuthenticatedShiftsRouteImport } from './routes/_authenticated/shifts'
 import { Route as AuthenticatedSystemsRouteImport } from './routes/_authenticated/systems'
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
 import { Route as AuthenticatedTechniciansRouteImport } from './routes/_authenticated/technicians'
+import { Route as AuthenticatedExecutionIndexRouteImport } from './routes/_authenticated/execution/index'
+import { Route as AuthenticatedExecutionReinspectionsRouteImport } from './routes/_authenticated/execution/reinspections'
 import { Route as AuthenticatedPlansIndexRouteImport } from './routes/_authenticated/plans/index'
 import { Route as AuthenticatedPlansPlanIdRouteImport } from './routes/_authenticated/plans/$planId'
+import { Route as AuthenticatedReportsIndexRouteImport } from './routes/_authenticated/reports/index'
+import { Route as AuthenticatedReportsCriticalityReinspectionsRouteImport } from './routes/_authenticated/reports/criticality-reinspections'
+import { Route as AuthenticatedReportsGeneratedPlansRouteImport } from './routes/_authenticated/reports/generated-plans'
+import { Route as AuthenticatedReportsMostExecutedTasksRouteImport } from './routes/_authenticated/reports/most-executed-tasks'
+import { Route as AuthenticatedReportsOperatorPerformanceRouteImport } from './routes/_authenticated/reports/operator-performance'
+import { Route as AuthenticatedReportsPlanPerformanceRouteImport } from './routes/_authenticated/reports/plan-performance'
+import { Route as AuthenticatedReportsValidatedPlansRouteImport } from './routes/_authenticated/reports/validated-plans'
+import { Route as AuthenticatedSensorsIndexRouteImport } from './routes/_authenticated/sensors/index'
+import { Route as AuthenticatedSensorsReadingsRouteImport } from './routes/_authenticated/sensors/readings'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -58,11 +68,6 @@ const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedSensorsRoute = AuthenticatedSensorsRouteImport.update({
-  id: '/sensors',
-  path: '/sensors',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedShiftsRoute = AuthenticatedShiftsRouteImport.update({
   id: '/shifts',
   path: '/shifts',
@@ -84,6 +89,18 @@ const AuthenticatedTechniciansRoute =
     path: '/technicians',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedExecutionIndexRoute =
+  AuthenticatedExecutionIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedExecutionRoute,
+  } as any)
+const AuthenticatedExecutionReinspectionsRoute =
+  AuthenticatedExecutionReinspectionsRouteImport.update({
+    id: '/reinspections',
+    path: '/reinspections',
+    getParentRoute: () => AuthenticatedExecutionRoute,
+  } as any)
 const AuthenticatedPlansIndexRoute = AuthenticatedPlansIndexRouteImport.update({
   id: '/plans/',
   path: '/plans/',
@@ -95,53 +112,135 @@ const AuthenticatedPlansPlanIdRoute =
     path: '/plans/$planId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedReportsIndexRoute =
+  AuthenticatedReportsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedReportsRoute,
+  } as any)
+const AuthenticatedReportsCriticalityReinspectionsRoute =
+  AuthenticatedReportsCriticalityReinspectionsRouteImport.update({
+    id: '/criticality-reinspections',
+    path: '/criticality-reinspections',
+    getParentRoute: () => AuthenticatedReportsRoute,
+  } as any)
+const AuthenticatedReportsGeneratedPlansRoute =
+  AuthenticatedReportsGeneratedPlansRouteImport.update({
+    id: '/generated-plans',
+    path: '/generated-plans',
+    getParentRoute: () => AuthenticatedReportsRoute,
+  } as any)
+const AuthenticatedReportsMostExecutedTasksRoute =
+  AuthenticatedReportsMostExecutedTasksRouteImport.update({
+    id: '/most-executed-tasks',
+    path: '/most-executed-tasks',
+    getParentRoute: () => AuthenticatedReportsRoute,
+  } as any)
+const AuthenticatedReportsOperatorPerformanceRoute =
+  AuthenticatedReportsOperatorPerformanceRouteImport.update({
+    id: '/operator-performance',
+    path: '/operator-performance',
+    getParentRoute: () => AuthenticatedReportsRoute,
+  } as any)
+const AuthenticatedReportsPlanPerformanceRoute =
+  AuthenticatedReportsPlanPerformanceRouteImport.update({
+    id: '/plan-performance',
+    path: '/plan-performance',
+    getParentRoute: () => AuthenticatedReportsRoute,
+  } as any)
+const AuthenticatedReportsValidatedPlansRoute =
+  AuthenticatedReportsValidatedPlansRouteImport.update({
+    id: '/validated-plans',
+    path: '/validated-plans',
+    getParentRoute: () => AuthenticatedReportsRoute,
+  } as any)
+const AuthenticatedSensorsIndexRoute =
+  AuthenticatedSensorsIndexRouteImport.update({
+    id: '/sensors/',
+    path: '/sensors/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSensorsReadingsRoute =
+  AuthenticatedSensorsReadingsRouteImport.update({
+    id: '/sensors/readings',
+    path: '/sensors/readings',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/login': typeof LoginRoute
-  '/execution': typeof AuthenticatedExecutionRoute
+  '/execution': typeof AuthenticatedExecutionRouteWithChildren
   '/lines': typeof AuthenticatedLinesRoute
   '/operators': typeof AuthenticatedOperatorsRoute
-  '/reports': typeof AuthenticatedReportsRoute
-  '/sensors': typeof AuthenticatedSensorsRoute
+  '/reports': typeof AuthenticatedReportsRouteWithChildren
   '/shifts': typeof AuthenticatedShiftsRoute
   '/systems': typeof AuthenticatedSystemsRoute
   '/tasks': typeof AuthenticatedTasksRoute
   '/technicians': typeof AuthenticatedTechniciansRoute
+  '/execution/reinspections': typeof AuthenticatedExecutionReinspectionsRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
+  '/reports/criticality-reinspections': typeof AuthenticatedReportsCriticalityReinspectionsRoute
+  '/reports/generated-plans': typeof AuthenticatedReportsGeneratedPlansRoute
+  '/reports/most-executed-tasks': typeof AuthenticatedReportsMostExecutedTasksRoute
+  '/reports/operator-performance': typeof AuthenticatedReportsOperatorPerformanceRoute
+  '/reports/plan-performance': typeof AuthenticatedReportsPlanPerformanceRoute
+  '/reports/validated-plans': typeof AuthenticatedReportsValidatedPlansRoute
+  '/sensors/readings': typeof AuthenticatedSensorsReadingsRoute
+  '/execution/': typeof AuthenticatedExecutionIndexRoute
   '/plans/': typeof AuthenticatedPlansIndexRoute
+  '/reports/': typeof AuthenticatedReportsIndexRoute
+  '/sensors/': typeof AuthenticatedSensorsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
-  '/execution': typeof AuthenticatedExecutionRoute
   '/lines': typeof AuthenticatedLinesRoute
   '/operators': typeof AuthenticatedOperatorsRoute
-  '/reports': typeof AuthenticatedReportsRoute
-  '/sensors': typeof AuthenticatedSensorsRoute
   '/shifts': typeof AuthenticatedShiftsRoute
   '/systems': typeof AuthenticatedSystemsRoute
   '/tasks': typeof AuthenticatedTasksRoute
   '/technicians': typeof AuthenticatedTechniciansRoute
   '/': typeof AuthenticatedIndexRoute
+  '/execution/reinspections': typeof AuthenticatedExecutionReinspectionsRoute
   '/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
+  '/reports/criticality-reinspections': typeof AuthenticatedReportsCriticalityReinspectionsRoute
+  '/reports/generated-plans': typeof AuthenticatedReportsGeneratedPlansRoute
+  '/reports/most-executed-tasks': typeof AuthenticatedReportsMostExecutedTasksRoute
+  '/reports/operator-performance': typeof AuthenticatedReportsOperatorPerformanceRoute
+  '/reports/plan-performance': typeof AuthenticatedReportsPlanPerformanceRoute
+  '/reports/validated-plans': typeof AuthenticatedReportsValidatedPlansRoute
+  '/sensors/readings': typeof AuthenticatedSensorsReadingsRoute
+  '/execution': typeof AuthenticatedExecutionIndexRoute
   '/plans': typeof AuthenticatedPlansIndexRoute
+  '/reports': typeof AuthenticatedReportsIndexRoute
+  '/sensors': typeof AuthenticatedSensorsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
-  '/_authenticated/execution': typeof AuthenticatedExecutionRoute
+  '/_authenticated/execution': typeof AuthenticatedExecutionRouteWithChildren
   '/_authenticated/lines': typeof AuthenticatedLinesRoute
   '/_authenticated/operators': typeof AuthenticatedOperatorsRoute
-  '/_authenticated/reports': typeof AuthenticatedReportsRoute
-  '/_authenticated/sensors': typeof AuthenticatedSensorsRoute
+  '/_authenticated/reports': typeof AuthenticatedReportsRouteWithChildren
   '/_authenticated/shifts': typeof AuthenticatedShiftsRoute
   '/_authenticated/systems': typeof AuthenticatedSystemsRoute
   '/_authenticated/tasks': typeof AuthenticatedTasksRoute
   '/_authenticated/technicians': typeof AuthenticatedTechniciansRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/execution/reinspections': typeof AuthenticatedExecutionReinspectionsRoute
   '/_authenticated/plans/$planId': typeof AuthenticatedPlansPlanIdRoute
+  '/_authenticated/reports/criticality-reinspections': typeof AuthenticatedReportsCriticalityReinspectionsRoute
+  '/_authenticated/reports/generated-plans': typeof AuthenticatedReportsGeneratedPlansRoute
+  '/_authenticated/reports/most-executed-tasks': typeof AuthenticatedReportsMostExecutedTasksRoute
+  '/_authenticated/reports/operator-performance': typeof AuthenticatedReportsOperatorPerformanceRoute
+  '/_authenticated/reports/plan-performance': typeof AuthenticatedReportsPlanPerformanceRoute
+  '/_authenticated/reports/validated-plans': typeof AuthenticatedReportsValidatedPlansRoute
+  '/_authenticated/sensors/readings': typeof AuthenticatedSensorsReadingsRoute
+  '/_authenticated/execution/': typeof AuthenticatedExecutionIndexRoute
   '/_authenticated/plans/': typeof AuthenticatedPlansIndexRoute
+  '/_authenticated/reports/': typeof AuthenticatedReportsIndexRoute
+  '/_authenticated/sensors/': typeof AuthenticatedSensorsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -152,28 +251,46 @@ export interface FileRouteTypes {
     | '/lines'
     | '/operators'
     | '/reports'
-    | '/sensors'
     | '/shifts'
     | '/systems'
     | '/tasks'
     | '/technicians'
+    | '/execution/reinspections'
     | '/plans/$planId'
+    | '/reports/criticality-reinspections'
+    | '/reports/generated-plans'
+    | '/reports/most-executed-tasks'
+    | '/reports/operator-performance'
+    | '/reports/plan-performance'
+    | '/reports/validated-plans'
+    | '/sensors/readings'
+    | '/execution/'
     | '/plans/'
+    | '/reports/'
+    | '/sensors/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
-    | '/execution'
     | '/lines'
     | '/operators'
-    | '/reports'
-    | '/sensors'
     | '/shifts'
     | '/systems'
     | '/tasks'
     | '/technicians'
     | '/'
+    | '/execution/reinspections'
     | '/plans/$planId'
+    | '/reports/criticality-reinspections'
+    | '/reports/generated-plans'
+    | '/reports/most-executed-tasks'
+    | '/reports/operator-performance'
+    | '/reports/plan-performance'
+    | '/reports/validated-plans'
+    | '/sensors/readings'
+    | '/execution'
     | '/plans'
+    | '/reports'
+    | '/sensors'
   id:
     | '__root__'
     | '/_authenticated'
@@ -182,14 +299,24 @@ export interface FileRouteTypes {
     | '/_authenticated/lines'
     | '/_authenticated/operators'
     | '/_authenticated/reports'
-    | '/_authenticated/sensors'
     | '/_authenticated/shifts'
     | '/_authenticated/systems'
     | '/_authenticated/tasks'
     | '/_authenticated/technicians'
     | '/_authenticated/'
+    | '/_authenticated/execution/reinspections'
     | '/_authenticated/plans/$planId'
+    | '/_authenticated/reports/criticality-reinspections'
+    | '/_authenticated/reports/generated-plans'
+    | '/_authenticated/reports/most-executed-tasks'
+    | '/_authenticated/reports/operator-performance'
+    | '/_authenticated/reports/plan-performance'
+    | '/_authenticated/reports/validated-plans'
+    | '/_authenticated/sensors/readings'
+    | '/_authenticated/execution/'
     | '/_authenticated/plans/'
+    | '/_authenticated/reports/'
+    | '/_authenticated/sensors/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -248,13 +375,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/sensors': {
-      id: '/_authenticated/sensors'
-      path: '/sensors'
-      fullPath: '/sensors'
-      preLoaderRoute: typeof AuthenticatedSensorsRouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/shifts': {
       id: '/_authenticated/shifts'
       path: '/shifts'
@@ -283,6 +403,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTechniciansRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/execution/': {
+      id: '/_authenticated/execution/'
+      path: '/'
+      fullPath: '/execution/'
+      preLoaderRoute: typeof AuthenticatedExecutionIndexRouteImport
+      parentRoute: typeof AuthenticatedExecutionRoute
+    }
+    '/_authenticated/execution/reinspections': {
+      id: '/_authenticated/execution/reinspections'
+      path: '/reinspections'
+      fullPath: '/execution/reinspections'
+      preLoaderRoute: typeof AuthenticatedExecutionReinspectionsRouteImport
+      parentRoute: typeof AuthenticatedExecutionRoute
+    }
     '/_authenticated/plans/': {
       id: '/_authenticated/plans/'
       path: '/plans'
@@ -297,37 +431,148 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlansPlanIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/reports/': {
+      id: '/_authenticated/reports/'
+      path: '/'
+      fullPath: '/reports/'
+      preLoaderRoute: typeof AuthenticatedReportsIndexRouteImport
+      parentRoute: typeof AuthenticatedReportsRoute
+    }
+    '/_authenticated/reports/criticality-reinspections': {
+      id: '/_authenticated/reports/criticality-reinspections'
+      path: '/criticality-reinspections'
+      fullPath: '/reports/criticality-reinspections'
+      preLoaderRoute: typeof AuthenticatedReportsCriticalityReinspectionsRouteImport
+      parentRoute: typeof AuthenticatedReportsRoute
+    }
+    '/_authenticated/reports/generated-plans': {
+      id: '/_authenticated/reports/generated-plans'
+      path: '/generated-plans'
+      fullPath: '/reports/generated-plans'
+      preLoaderRoute: typeof AuthenticatedReportsGeneratedPlansRouteImport
+      parentRoute: typeof AuthenticatedReportsRoute
+    }
+    '/_authenticated/reports/most-executed-tasks': {
+      id: '/_authenticated/reports/most-executed-tasks'
+      path: '/most-executed-tasks'
+      fullPath: '/reports/most-executed-tasks'
+      preLoaderRoute: typeof AuthenticatedReportsMostExecutedTasksRouteImport
+      parentRoute: typeof AuthenticatedReportsRoute
+    }
+    '/_authenticated/reports/operator-performance': {
+      id: '/_authenticated/reports/operator-performance'
+      path: '/operator-performance'
+      fullPath: '/reports/operator-performance'
+      preLoaderRoute: typeof AuthenticatedReportsOperatorPerformanceRouteImport
+      parentRoute: typeof AuthenticatedReportsRoute
+    }
+    '/_authenticated/reports/plan-performance': {
+      id: '/_authenticated/reports/plan-performance'
+      path: '/plan-performance'
+      fullPath: '/reports/plan-performance'
+      preLoaderRoute: typeof AuthenticatedReportsPlanPerformanceRouteImport
+      parentRoute: typeof AuthenticatedReportsRoute
+    }
+    '/_authenticated/reports/validated-plans': {
+      id: '/_authenticated/reports/validated-plans'
+      path: '/validated-plans'
+      fullPath: '/reports/validated-plans'
+      preLoaderRoute: typeof AuthenticatedReportsValidatedPlansRouteImport
+      parentRoute: typeof AuthenticatedReportsRoute
+    }
+    '/_authenticated/sensors/': {
+      id: '/_authenticated/sensors/'
+      path: '/sensors'
+      fullPath: '/sensors/'
+      preLoaderRoute: typeof AuthenticatedSensorsIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/sensors/readings': {
+      id: '/_authenticated/sensors/readings'
+      path: '/sensors/readings'
+      fullPath: '/sensors/readings'
+      preLoaderRoute: typeof AuthenticatedSensorsReadingsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
+interface AuthenticatedExecutionRouteChildren {
+  AuthenticatedExecutionReinspectionsRoute: typeof AuthenticatedExecutionReinspectionsRoute
+  AuthenticatedExecutionIndexRoute: typeof AuthenticatedExecutionIndexRoute
+}
+
+const AuthenticatedExecutionRouteChildren: AuthenticatedExecutionRouteChildren =
+  {
+    AuthenticatedExecutionReinspectionsRoute:
+      AuthenticatedExecutionReinspectionsRoute,
+    AuthenticatedExecutionIndexRoute: AuthenticatedExecutionIndexRoute,
+  }
+
+const AuthenticatedExecutionRouteWithChildren =
+  AuthenticatedExecutionRoute._addFileChildren(
+    AuthenticatedExecutionRouteChildren,
+  )
+
+interface AuthenticatedReportsRouteChildren {
+  AuthenticatedReportsCriticalityReinspectionsRoute: typeof AuthenticatedReportsCriticalityReinspectionsRoute
+  AuthenticatedReportsGeneratedPlansRoute: typeof AuthenticatedReportsGeneratedPlansRoute
+  AuthenticatedReportsMostExecutedTasksRoute: typeof AuthenticatedReportsMostExecutedTasksRoute
+  AuthenticatedReportsOperatorPerformanceRoute: typeof AuthenticatedReportsOperatorPerformanceRoute
+  AuthenticatedReportsPlanPerformanceRoute: typeof AuthenticatedReportsPlanPerformanceRoute
+  AuthenticatedReportsValidatedPlansRoute: typeof AuthenticatedReportsValidatedPlansRoute
+  AuthenticatedReportsIndexRoute: typeof AuthenticatedReportsIndexRoute
+}
+
+const AuthenticatedReportsRouteChildren: AuthenticatedReportsRouteChildren = {
+  AuthenticatedReportsCriticalityReinspectionsRoute:
+    AuthenticatedReportsCriticalityReinspectionsRoute,
+  AuthenticatedReportsGeneratedPlansRoute:
+    AuthenticatedReportsGeneratedPlansRoute,
+  AuthenticatedReportsMostExecutedTasksRoute:
+    AuthenticatedReportsMostExecutedTasksRoute,
+  AuthenticatedReportsOperatorPerformanceRoute:
+    AuthenticatedReportsOperatorPerformanceRoute,
+  AuthenticatedReportsPlanPerformanceRoute:
+    AuthenticatedReportsPlanPerformanceRoute,
+  AuthenticatedReportsValidatedPlansRoute:
+    AuthenticatedReportsValidatedPlansRoute,
+  AuthenticatedReportsIndexRoute: AuthenticatedReportsIndexRoute,
+}
+
+const AuthenticatedReportsRouteWithChildren =
+  AuthenticatedReportsRoute._addFileChildren(AuthenticatedReportsRouteChildren)
+
 interface AuthenticatedRouteChildren {
-  AuthenticatedExecutionRoute: typeof AuthenticatedExecutionRoute
+  AuthenticatedExecutionRoute: typeof AuthenticatedExecutionRouteWithChildren
   AuthenticatedLinesRoute: typeof AuthenticatedLinesRoute
   AuthenticatedOperatorsRoute: typeof AuthenticatedOperatorsRoute
-  AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
-  AuthenticatedSensorsRoute: typeof AuthenticatedSensorsRoute
+  AuthenticatedReportsRoute: typeof AuthenticatedReportsRouteWithChildren
   AuthenticatedShiftsRoute: typeof AuthenticatedShiftsRoute
   AuthenticatedSystemsRoute: typeof AuthenticatedSystemsRoute
   AuthenticatedTasksRoute: typeof AuthenticatedTasksRoute
   AuthenticatedTechniciansRoute: typeof AuthenticatedTechniciansRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedPlansPlanIdRoute: typeof AuthenticatedPlansPlanIdRoute
+  AuthenticatedSensorsReadingsRoute: typeof AuthenticatedSensorsReadingsRoute
   AuthenticatedPlansIndexRoute: typeof AuthenticatedPlansIndexRoute
+  AuthenticatedSensorsIndexRoute: typeof AuthenticatedSensorsIndexRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
-  AuthenticatedExecutionRoute: AuthenticatedExecutionRoute,
+  AuthenticatedExecutionRoute: AuthenticatedExecutionRouteWithChildren,
   AuthenticatedLinesRoute: AuthenticatedLinesRoute,
   AuthenticatedOperatorsRoute: AuthenticatedOperatorsRoute,
-  AuthenticatedReportsRoute: AuthenticatedReportsRoute,
-  AuthenticatedSensorsRoute: AuthenticatedSensorsRoute,
+  AuthenticatedReportsRoute: AuthenticatedReportsRouteWithChildren,
   AuthenticatedShiftsRoute: AuthenticatedShiftsRoute,
   AuthenticatedSystemsRoute: AuthenticatedSystemsRoute,
   AuthenticatedTasksRoute: AuthenticatedTasksRoute,
   AuthenticatedTechniciansRoute: AuthenticatedTechniciansRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedPlansPlanIdRoute: AuthenticatedPlansPlanIdRoute,
+  AuthenticatedSensorsReadingsRoute: AuthenticatedSensorsReadingsRoute,
   AuthenticatedPlansIndexRoute: AuthenticatedPlansIndexRoute,
+  AuthenticatedSensorsIndexRoute: AuthenticatedSensorsIndexRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

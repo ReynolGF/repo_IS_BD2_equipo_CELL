@@ -1,3 +1,7 @@
+/**
+ * Plantilla de página completa para estados de error y 404, con marca, código, diagnóstico y acciones.
+ */
+
 import { Link } from "@tanstack/react-router";
 import { Activity, MapPin } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -5,12 +9,13 @@ import type { ReactNode } from "react";
 import { BrandMark } from "./BrandMark";
 import styles from "../styles/StatusPage.module.css";
 
-export interface StatusPageProps {
+interface StatusPageProps {
   code: string;
   codeCaption: string;
   badge: string;
   title: string;
   description: string;
+  documentTitle: string;
   path?: string;
   supportRef?: string;
   diagnosticTitle: string;
@@ -23,8 +28,10 @@ export interface StatusPageProps {
 }
 
 /**
- * Layout de estado para páginas completas (404 y errores de interfaz).
- * No expone mensajes técnicos ni trazas al usuario.
+ * Página de estado.
+ *
+ * @param props - `code`, `codeCaption`, `badge`, `title`, `description`, `documentTitle`, `path`, `supportRef`, textos de diagnóstico, `icon`, `actions`, `variant` y `compactCode`.
+ * @returns La página con `<title>` propio y el panel de diagnóstico.
  */
 export function StatusPage({
   code,
@@ -32,6 +39,7 @@ export function StatusPage({
   badge,
   title,
   description,
+  documentTitle,
   path,
   supportRef,
   diagnosticTitle,
@@ -45,7 +53,10 @@ export function StatusPage({
   return (
     <>
       <title>
-        {variant === "error" ? "Error inesperado · MantenIA" : "404 · MantenIA"}
+        {documentTitle ??
+          (variant === "error"
+            ? "Error inesperado · MantenIA"
+            : "404 · MantenIA")}
       </title>
       <main className={styles.page}>
         <div className={styles.blueprint} aria-hidden="true" />

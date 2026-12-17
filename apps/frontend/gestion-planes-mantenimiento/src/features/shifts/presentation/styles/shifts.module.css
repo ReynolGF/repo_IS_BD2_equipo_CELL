@@ -1,0 +1,198 @@
+.shiftGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: var(--space-5);
+}
+
+.shiftCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(18px);
+  cursor: pointer;
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out);
+}
+
+.shiftCard:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  box-shadow: var(--shadow-md);
+}
+
+.shiftCard:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.shiftHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.shiftIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 13px;
+  background: var(--gradient-hero);
+  color: #8ee6f1;
+}
+
+.shiftHeader > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.shiftHeader h2 {
+  font-size: var(--text-lg);
+  font-weight: 660;
+  letter-spacing: -0.03em;
+}
+
+.shiftHeader p {
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.shiftLines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.shiftLines span {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-strong);
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+}
+
+.shiftOperators {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--primary-softer);
+}
+
+.shiftOperators li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.shiftOperators li:hover {
+  background: var(--surface-solid);
+}
+
+.operatorMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.operatorMeta strong {
+  font-size: var(--text-xs);
+  color: var(--text);
+}
+
+.operatorMeta span {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+}
+
+.miniProgress {
+  width: 76px;
+  margin-left: auto;
+  flex: none;
+}
+
+.shiftFooter {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+}
+
+.shiftFooter div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.shiftFooter span {
+  font-size: 0.63rem;
+  color: var(--text-muted);
+}
+
+.shiftFooter strong {
+  font-size: var(--text-md);
+  font-weight: 680;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.detailOperatorList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detailOperatorRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-strong);
+}
+
+.detailOperatorMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.detailOperatorMeta strong {
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.detailOperatorMeta span {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.detailOperatorProgress {
+  width: 90px;
+  flex: none;
+}
+
+@media (max-width: 560px) {
+  .shiftGrid {
+    grid-template-columns: 1fr;
+  }
+}

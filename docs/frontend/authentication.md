@@ -70,9 +70,9 @@ sequenceDiagram
 
 Detalles de `LoginPage`:
 
-- Cuentas de demostración (solo autocompletan correo y contraseña `demo1234`):
-  `admin@plantasur.demo`, `jefe@plantasur.demo`, `tecnico@plantasur.demo`,
-  `operario@plantasur.demo`.
+- Cuentas de demostración (solo autocompletan correo y contraseña `demo-clave-1`; coinciden
+  con las creadas por `seed_demo` del backend): `admin@demo.cell`, `jefe@demo.cell`,
+  `tecnico1@demo.cell`, `operario1@demo.cell`.
 - Validación de formulario con `loginRequestSchema` (correo normalizado a minúsculas y
   contraseña no vacía de hasta 128 caracteres) y `validateForm`; errores por campo y error
   general (`role="alert"`).

@@ -36,29 +36,31 @@ interface DemoAccount {
 const DEMO_ACCOUNTS: DemoAccount[] = [
   {
     label: "Administrador",
-    email: "admin@plantasur.demo",
+    email: "admin@demo.cell",
     description: "Gestión y asignación",
     icon: ShieldCheck,
   },
   {
     label: "Jefe de planta",
-    email: "jefe@plantasur.demo",
+    email: "jefe@demo.cell",
     description: "Revisión y aprobación",
     icon: ClipboardCheck,
   },
   {
     label: "Técnico",
-    email: "tecnico@plantasur.demo",
+    email: "tecnico1@demo.cell",
     description: "Tareas y generación",
     icon: Wrench,
   },
   {
     label: "Operario",
-    email: "operario@plantasur.demo",
+    email: "operario1@demo.cell",
     description: "Ejecución de planes",
     icon: HardHat,
   },
 ];
+
+const DEMO_PASSWORD = "demo-clave-1";
 
 /**
  * Pantalla de inicio de sesión.
@@ -106,7 +108,7 @@ export function LoginPage() {
 
   const selectDemoAccount = (account: DemoAccount) => {
     setEmail(account.email);
-    setPassword("demo1234");
+    setPassword(DEMO_PASSWORD);
     setFieldErrors({});
     login.reset();
   };
@@ -140,7 +142,7 @@ export function LoginPage() {
                   type="email"
                   name="email"
                   autoComplete="username"
-                  placeholder="correo@plantasur.demo"
+                  placeholder="correo@demo.cell"
                   value={email}
                   onChange={(event) => {
                     setEmail(event.target.value);
@@ -272,7 +274,7 @@ export function LoginPage() {
               })}
             </div>
             <p className={styles.demoHint}>
-              Contraseña común: <code>demo1234</code>
+              Contraseña común: <code>demo-clave-1</code>
             </p>
           </form>
 

@@ -150,10 +150,25 @@ npm run dev
 # Vite en http://localhost:5173 (CORS permitido por .env.example)
 ```
 
+## Datos de demostración, sensores simulados y prueba de carga
+
+```bash
+docker compose exec api python -m app.scripts.seed_demo              # usuarios, líneas, planes
+docker compose exec api python -m app.scripts.simulate_readings      # lecturas de sensores
+docker compose exec api python -m app.scripts.load_test --email operario1@demo.cell --equipment-id 1
+```
+
+Pasos completos en [docs/guia-de-demostracion.md](docs/guia-de-demostracion.md). Fuera de
+desarrollo, define `APP_ENV=production` y una `SECRET_KEY` propia de 32 caracteres o más.
+
 ## Más información
 
 - Convenciones de ramas, commits y PRs: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Decisiones del backend: [docs/decisiones-backend.md](docs/backend/decisiones-backend.md)
+- Decisiones del backend: [docs/decisiones-backend.md](docs/decisiones-backend.md)
+- Cobertura de requisitos (RF1–RF42 y requisitos de la asignatura): [docs/cobertura-de-requisitos.md](docs/cobertura-de-requisitos.md)
+- Reportes y PDF: [docs/reportes.md](docs/reportes.md)
+- Pendientes: [docs/pendientes.md](docs/pendientes.md)
 
 ### Cómo leer documentación Frontend
 

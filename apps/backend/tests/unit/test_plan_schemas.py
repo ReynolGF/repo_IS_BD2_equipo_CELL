@@ -153,7 +153,7 @@ def test_un_plan_validado_puede_ser_rechazado() -> None:
 
 @pytest.mark.parametrize("final", sorted(FINAL_STATES))
 def test_los_estados_finales_no_admiten_ningun_cambio(final: PlanStatus) -> None:
-    plan = SimpleNamespace(status=final)
+    plan = SimpleNamespace(id_plan=1, status=final)
     for new in PlanStatus:
         assert not can_transition(final, new)
         with pytest.raises(ConflictError):
@@ -169,6 +169,6 @@ def test_no_se_puede_saltar_estados_ni_retroceder() -> None:
 
 
 def test_transition_cambia_el_estado() -> None:
-    plan = SimpleNamespace(status=PlanStatus.generated)
+    plan = SimpleNamespace(id_plan=1, status=PlanStatus.generated)
     transition(plan, PlanStatus.validated)  # type: ignore[arg-type]
     assert plan.status is PlanStatus.validated

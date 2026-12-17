@@ -18,11 +18,12 @@ from app.api import (
     users,
 )
 from app.core.config import get_settings
+from app.core.events import log_plan_status_change, plan_status_events
 from app.core.exceptions import register_exception_handlers
 
 settings = get_settings()
 
-app = FastAPI(title=settings.app_name, version="0.7.0")
+app = FastAPI(title=settings.app_name, version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -33,6 +34,7 @@ app.add_middleware(
 )
 
 register_exception_handlers(app)
+plan_status_events.subscribe(log_plan_status_change)
 
 app.include_router(health.router)
 app.include_router(auth.router)
